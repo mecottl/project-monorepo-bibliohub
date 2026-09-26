@@ -16,7 +16,10 @@
   </ol>
 
   @if (paso() === 1) {
-    <div class="carrito-checkout__layout">
+    <div
+      class="carrito-checkout__layout"
+      [class.carrito-checkout__layout--vacio]="carrito().items.length === 0"
+    >
       <div class="carrito-checkout__principal">
         @if (carrito().items.length > 0) {
           <button type="button" class="carrito-checkout__vaciar" (click)="vaciarCarrito()">

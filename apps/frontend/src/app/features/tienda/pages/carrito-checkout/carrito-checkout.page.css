@@ -60,6 +60,12 @@
   align-items: start;
 }
 
+/* Carrito vacío: una sola columna centrada (sin el hueco del resumen). */
+.carrito-checkout__layout--vacio {
+  grid-template-columns: minmax(0, 640px);
+  justify-content: center;
+}
+
 @media (max-width: 720px) {
   .carrito-checkout__layout {
     grid-template-columns: 1fr;

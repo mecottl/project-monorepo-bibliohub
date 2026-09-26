@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { loadStripe, Stripe, StripeElements } from '@stripe/stripe-js';
 import { STRIPE_PUBLISHABLE_KEY } from '@core/api.config';
@@ -23,7 +23,7 @@ type Paso = 1 | 2 | 3;
 
 @Component({
   selector: 'app-carrito-checkout',
-  imports: [EmptyStateComponent, ReactiveFormsModule, CurrencyPipe],
+  imports: [EmptyStateComponent, ReactiveFormsModule, CurrencyPipe, RouterLink],
   templateUrl: './carrito-checkout.page.html',
   styleUrl: './carrito-checkout.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
