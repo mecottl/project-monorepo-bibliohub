@@ -24,6 +24,16 @@ export class BookCardComponent {
   libro = input.required<Libro>();
 
   agregado = signal(false);
+  agregando = signal(false);
+
+  /** Etiqueta sobre la portada según el stock. */
+  etiqueta = computed(() => {
+    const stock = this.libro().stockActual;
+    if (stock <= 0) return { texto: 'Agotado', tipo: 'agotado' };
+    if (stock <= 5) return { texto: `Últimas ${stock} unidades`, tipo: 'poco' };
+    return null;
+  });
+  agotado = computed(() => this.libro().stockActual <= 0);
 
   autores = computed(() =>
     (this.libro().libroAutores ?? [])
@@ -38,10 +48,18 @@ export class BookCardComponent {
       return;
     }
 
-    this.carritoService.agregarItem(this.libro().id).subscribe(() => {
-      this.agregado.set(true);
-      this.toast.exito(`«${this.libro().titulo}» se agregó al carrito`);
-      setTimeout(() => this.agregado.set(false), 1500);
+    this.agregando.set(true);
+    this.carritoService.agregarItem(this.libro().id).subscribe({
+      next: () => {
+        this.agregando.set(false);
+        this.agregado.set(true);
+        this.toast.exito(`«${this.libro().titulo}» se agregó al carrito`);
+        setTimeout(() => this.agregado.set(false), 1500);
+      },
+      error: () => {
+        this.agregando.set(false);
+        this.toast.error('No se pudo agregar el libro al carrito');
+      },
     });
   }
 }

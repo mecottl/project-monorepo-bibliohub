@@ -8,6 +8,8 @@
       [hint]="hoy().ventas + ' ventas'"
       [delta]="deltaHoy()"
       deltaLabel="vs. ayer"
+      [serie]="serieMonto7()"
+      [cargando]="loading()"
     />
     <app-stat-card
       label="Últimos 7 días"
@@ -15,6 +17,8 @@
       [hint]="semana().ventas + ' ventas'"
       [delta]="deltaSemana()"
       deltaLabel="vs. 7 días previos"
+      [serie]="serieMonto7()"
+      [cargando]="loading()"
     />
     <app-stat-card
       label="Ticket promedio (7 días)"
@@ -22,6 +26,8 @@
       [hint]="'Sin ventas previas'"
       [delta]="deltaTicket()"
       deltaLabel="vs. 7 días previos"
+      [serie]="serieTicket7()"
+      [cargando]="loading()"
     />
     <app-stat-card
       label="Libros con stock bajo"
@@ -30,6 +36,7 @@
       [linkTexto]="stockBajo().length ? 'Ver libros con stock bajo →' : null"
       linkRuta="/inventario"
       [linkParams]="{ stockBajo: 1 }"
+      [cargando]="loading()"
     />
   </div>
 
@@ -40,7 +47,27 @@
           <h2 class="font-display">Ventas</h2>
           <span class="dashboard__sub">Últimos 30 días</span>
         </div>
-        <strong class="dashboard__total font-display">{{ moneda(total30()) }}</strong>
+        <div class="dashboard__cabecera-der">
+          <div class="dashboard__vista" role="group" aria-label="Tipo de gráfica">
+            <button
+              type="button"
+              [class.is-activa]="tipoGrafica() === 'line'"
+              [attr.aria-pressed]="tipoGrafica() === 'line'"
+              (click)="tipoGrafica.set('line')"
+            >
+              Línea
+            </button>
+            <button
+              type="button"
+              [class.is-activa]="tipoGrafica() === 'bar'"
+              [attr.aria-pressed]="tipoGrafica() === 'bar'"
+              (click)="tipoGrafica.set('bar')"
+            >
+              Barras
+            </button>
+          </div>
+          <strong class="dashboard__total font-display">{{ moneda(total30()) }}</strong>
+        </div>
       </header>
       <div class="dashboard__chart">
         <app-chart [config]="chartVentas()" />

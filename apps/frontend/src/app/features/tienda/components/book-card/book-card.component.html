@@ -17,6 +17,9 @@
   </button>
   <a class="book-card__link" [routerLink]="['/libro', libro().id]">
     <div class="book-card__cover">
+      @if (etiqueta(); as e) {
+        <span class="book-card__etiqueta book-card__etiqueta--{{ e.tipo }}">{{ e.texto }}</span>
+      }
       @if (libro().imagenUrl) {
         <img
           class="book-card__cover-img"
@@ -35,7 +38,21 @@
       <p class="book-card__price">{{ libro().precioVenta | currency }}</p>
     </div>
   </a>
-  <button type="button" class="btn-primary book-card__btn" (click)="agregarAlCarrito()">
-    {{ agregado() ? 'Agregado ✓' : 'Agregar al carrito' }}
+  <button
+    type="button"
+    class="btn-primary book-card__btn"
+    [class.is-cargando]="agregando()"
+    [disabled]="agotado() || agregando()"
+    [attr.aria-busy]="agregando()"
+    (click)="agregarAlCarrito()"
+  >
+    @if (agregando()) {
+      <span class="book-card__spinner" aria-hidden="true"></span>
+      Agregando…
+    } @else if (agotado()) {
+      Agotado
+    } @else {
+      {{ agregado() ? 'Agregado ✓' : 'Agregar al carrito' }}
+    }
   </button>
 </article>

@@ -1,18 +1,32 @@
 <div class="stat-card" role="group" [attr.aria-label]="label()">
   <span class="stat-card-label">{{ label() }}</span>
-  <span class="stat-card-value font-display">{{ value() }}</span>
-  <div class="stat-card-pie">
-    @if (tendencia(); as t) {
-      <span class="stat-card-delta stat-card-delta--{{ t }}">
-        {{ t === 'sube' ? '▲' : t === 'baja' ? '▼' : '•' }} {{ deltaTexto() }}
-      </span>
-      @if (deltaLabel()) {
-        <span class="stat-card-hint">{{ deltaLabel() }}</span>
+  @if (cargando()) {
+    <app-skeleton ancho="60%" alto="32px" />
+    <app-skeleton ancho="40%" alto="18px" radio="999px" />
+  } @else {
+    <div class="stat-card-cuerpo">
+      <span class="stat-card-value font-display">{{ value() }}</span>
+      @if (barras().length) {
+        <span class="stat-card-barras" aria-hidden="true">
+          @for (alto of barras(); track $index; let ultimo = $last) {
+            <span class="barra" [class.barra--actual]="ultimo" [style.height.%]="alto"></span>
+          }
+        </span>
       }
-    } @else if (hint()) {
-      <span class="stat-card-hint">{{ hint() }}</span>
-    }
-  </div>
+    </div>
+    <div class="stat-card-pie">
+      @if (tendencia(); as t) {
+        <span class="stat-card-delta stat-card-delta--{{ t }}">
+          {{ t === 'sube' ? '▲' : t === 'baja' ? '▼' : '•' }} {{ deltaTexto() }}
+        </span>
+        @if (deltaLabel()) {
+          <span class="stat-card-hint">{{ deltaLabel() }}</span>
+        }
+      } @else if (hint()) {
+        <span class="stat-card-hint">{{ hint() }}</span>
+      }
+    </div>
+  }
   @if (linkTexto() && linkRuta()) {
     <a class="stat-card-link" [routerLink]="linkRuta()" [queryParams]="linkParams()">{{
       linkTexto()

@@ -105,3 +105,73 @@
 .book-card__deseo.is-active svg {
   fill: currentColor;
 }
+
+/* Etiqueta de stock sobre la portada */
+.book-card__cover {
+  position: relative;
+}
+
+.book-card__etiqueta {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 1;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--color-superficie);
+  box-shadow: var(--shadow-card);
+}
+
+.book-card__etiqueta--poco {
+  color: var(--color-aviso-texto);
+}
+
+.book-card__etiqueta--agotado {
+  color: var(--color-error-texto);
+}
+
+/* Botón con estado de carga */
+.book-card__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.book-card__spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: book-card-giro 0.7s linear infinite;
+}
+
+@keyframes book-card-giro {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .book-card__spinner {
+    animation: none;
+  }
+}
+
+/* Micro-interacción: la tarjeta se eleva un poco al pasar el cursor */
+.book-card {
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .book-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-modal);
+  }
+}

@@ -82,3 +82,30 @@
 .stat-card-link:hover {
   text-decoration: underline;
 }
+
+.stat-card-cuerpo {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Mini barras estilo "Insight Cards": la última (valor actual) en el color de acento. */
+.stat-card-barras {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 34px;
+  flex: none;
+}
+
+.barra {
+  display: block;
+  width: 5px;
+  border-radius: 2px;
+  background: var(--color-beige);
+}
+
+.barra--actual {
+  background: var(--color-cafe-medio);
+}

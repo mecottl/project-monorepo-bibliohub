@@ -29,7 +29,11 @@ import { ListaSkeletonComponent } from '@shared/ui/skeleton/lista-skeleton.compo
             <p class="cuenta-hint">Realizado el {{ pedido.fecha | date: 'dd/MM/yyyy HH:mm' }}</p>
 
             @if (pedido.origen !== 'tienda') {
-              <app-pedido-tracker [estado]="pedido.estado" [tipoEntrega]="pedido.tipoEntrega" />
+              <app-pedido-tracker
+                [vertical]="true"
+                [estado]="pedido.estado"
+                [tipoEntrega]="pedido.tipoEntrega"
+              />
             }
 
             <div>

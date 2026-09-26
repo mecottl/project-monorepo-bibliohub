@@ -41,27 +41,48 @@
   }
 }
 
+/* Bento: la primera categoría destaca (2x2) y otras dos ocupan doble ancho. */
 .libros-page__categorias {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 20px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-auto-rows: 150px;
+  gap: 16px;
 }
 
 .categoria-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  width: 120px;
+  position: relative;
+  display: block;
+  border-radius: var(--border-radius-lg);
+  overflow: hidden;
+  background: linear-gradient(160deg, var(--color-beige), var(--color-cafe-claro));
+  box-shadow: var(--shadow-card);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.categoria-card:nth-child(1) {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+.categoria-card:nth-child(4),
+.categoria-card:nth-child(7) {
+  grid-column: span 2;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .categoria-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-modal);
+  }
+  .categoria-card:hover .categoria-card__cover img {
+    transform: scale(1.05);
+  }
 }
 
 .categoria-card__cover {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 1;
-  border-radius: var(--border-radius-md);
-  overflow: hidden;
-  background: linear-gradient(160deg, var(--color-beige), var(--color-cafe-claro));
+  position: absolute;
+  inset: 0;
 }
 
 .categoria-card__cover img {
@@ -70,10 +91,45 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform 0.4s ease;
+}
+
+/* Degradado para que la etiqueta se lea sobre cualquier portada */
+.categoria-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0) 60%);
+  pointer-events: none;
 }
 
 .categoria-card__label {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--color-negro-suave);
+  position: absolute;
+  left: 16px;
+  bottom: 14px;
+  right: 16px;
+  z-index: 1;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.categoria-card:nth-child(1) .categoria-card__label {
+  font-size: 26px;
+}
+
+@media (max-width: 900px) {
+  .libros-page__categorias {
+    grid-template-columns: repeat(2, 1fr);
+    grid-auto-rows: 140px;
+  }
+  .categoria-card:nth-child(1) {
+    grid-column: span 2;
+    grid-row: span 1;
+  }
+  .categoria-card:nth-child(4),
+  .categoria-card:nth-child(7) {
+    grid-column: span 1;
+  }
 }

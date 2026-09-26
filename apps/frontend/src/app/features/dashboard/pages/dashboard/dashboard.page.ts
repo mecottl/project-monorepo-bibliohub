@@ -67,6 +67,21 @@ export class DashboardPage {
       });
   }
 
+  // Series diarias para las mini barras de los KPI (últimos 7 días).
+  serieMonto7 = computed(() =>
+    this.serie()
+      .slice(-7)
+      .map((d) => d.monto),
+  );
+  serieTicket7 = computed(() =>
+    this.serie()
+      .slice(-7)
+      .map((d) => (d.ventas ? d.monto / d.ventas : 0)),
+  );
+
+  // Vista de la gráfica de ventas: curva o barras.
+  tipoGrafica = signal<'line' | 'bar'>('line');
+
   hoy = computed(() => this.periodo(29, 29));
   ayer = computed(() => this.periodo(28, 28));
   semana = computed(() => this.periodo(23, 29));
@@ -87,7 +102,7 @@ export class DashboardPage {
   total30 = computed(() => this.serie().reduce((acc, d) => acc + d.monto, 0));
 
   chartVentas = computed<ChartConfiguration>(() => ({
-    type: 'line',
+    type: this.tipoGrafica(),
     data: {
       labels: this.serie().map((d) =>
         new Date(`${d.fecha}T00:00:00`).toLocaleDateString('es-MX', {
@@ -100,8 +115,9 @@ export class DashboardPage {
           label: 'Ventas',
           data: this.serie().map((d) => d.monto),
           borderColor: COLOR_PRIMARIO,
-          backgroundColor: gradienteArea(COLOR_PRIMARIO),
-          fill: true,
+          backgroundColor:
+            this.tipoGrafica() === 'line' ? gradienteArea(COLOR_PRIMARIO) : COLOR_PRIMARIO,
+          fill: this.tipoGrafica() === 'line',
           cubicInterpolationMode: 'monotone',
           pointBackgroundColor: '#ffffff',
           pointBorderColor: COLOR_PRIMARIO,

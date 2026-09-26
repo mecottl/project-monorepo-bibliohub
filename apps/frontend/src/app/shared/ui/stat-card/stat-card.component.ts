@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { SkeletonComponent } from '@shared/ui/skeleton/skeleton.component';
 
 @Component({
   selector: 'app-stat-card',
-  imports: [RouterLink],
+  imports: [RouterLink, SkeletonComponent],
   templateUrl: './stat-card.component.html',
   styleUrl: './stat-card.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -19,6 +20,15 @@ export class StatCardComponent {
   linkTexto = input<string | null>(null);
   linkRuta = input<string | null>(null);
   linkParams = input<Record<string, string | number> | null>(null);
+  // Serie corta para las mini barras (la última barra es el valor actual y se resalta).
+  serie = input<number[]>([]);
+  cargando = input(false);
+
+  barras = computed(() => {
+    const datos = this.serie();
+    const max = Math.max(...datos, 0);
+    return datos.map((valor) => (max > 0 ? Math.max((valor / max) * 100, 6) : 6));
+  });
 
   tendencia = computed<'sube' | 'baja' | 'igual' | null>(() => {
     const d = this.delta();
