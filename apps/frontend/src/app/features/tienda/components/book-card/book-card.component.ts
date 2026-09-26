@@ -3,6 +3,7 @@ import { CurrencyPipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '@core/auth/auth.service';
 import { CarritoService } from '@domain/carrito/carrito.service';
+import { CarritoPanelService } from '@domain/carrito/carrito-panel.service';
 import { ListaDeseosService } from '@domain/lista-deseos/lista-deseos.service';
 import { Libro } from '@domain/catalogo/catalogo.model';
 import { ToastService } from '@core/toast/toast.service';
@@ -19,6 +20,7 @@ export class BookCardComponent {
   private readonly auth = inject(AuthService);
   private readonly carritoService = inject(CarritoService);
   private readonly router = inject(Router);
+  private readonly panel = inject(CarritoPanelService);
   readonly deseos = inject(ListaDeseosService);
 
   libro = input.required<Libro>();
@@ -53,7 +55,10 @@ export class BookCardComponent {
       next: () => {
         this.agregando.set(false);
         this.agregado.set(true);
-        this.toast.exito(`«${this.libro().titulo}» se agregó al carrito`);
+        this.toast.exito(`«${this.libro().titulo}» se agregó al carrito`, {
+          etiqueta: 'Ver carrito',
+          ejecutar: () => this.panel.abrir(),
+        });
         setTimeout(() => this.agregado.set(false), 1500);
       },
       error: () => {

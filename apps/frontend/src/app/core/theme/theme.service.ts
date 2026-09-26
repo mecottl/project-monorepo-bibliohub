@@ -13,11 +13,9 @@ function guardado(): Tema | null {
   }
 }
 
-const consulta = () => window.matchMedia('(prefers-color-scheme: dark)');
-
-/** Tema efectivo: la elección manual guardada o, si no hay, la preferencia del sistema. */
+/** Tema efectivo: la elección manual guardada o, si no hay, el claro (no se sigue al sistema). */
 function resolver(): Tema {
-  return guardado() ?? (consulta().matches ? 'oscuro' : 'claro');
+  return guardado() ?? 'claro';
 }
 
 /** Se llama antes de arrancar Angular (main.ts) para que la primera pintura ya use el tema correcto. */
@@ -29,13 +27,6 @@ export function iniciarTema(): void {
 export class ThemeService {
   readonly tema = signal<Tema>(resolver());
   readonly esOscuro = computed(() => this.tema() === 'oscuro');
-
-  constructor() {
-    // Mientras el usuario no elija a mano, se sigue al sistema en vivo.
-    consulta().addEventListener('change', () => {
-      if (!guardado()) this.aplicar(resolver());
-    });
-  }
 
   alternar(): void {
     const nuevo: Tema = this.esOscuro() ? 'claro' : 'oscuro';

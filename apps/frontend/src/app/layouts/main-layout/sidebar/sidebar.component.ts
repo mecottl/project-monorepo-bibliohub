@@ -18,6 +18,7 @@ import { CarritoIconComponent } from '@shared/icons/carrito-icon.component';
 import { UsuarioIconComponent } from '@shared/icons/usuario-icon.component';
 import { VolverIconComponent } from '@shared/icons/volver-icon.component';
 import { LogoutIconComponent } from '@shared/icons/logout-icon.component';
+import { ThemeToggleComponent } from '@shared/ui/theme-toggle/theme-toggle.component';
 
 @Component({
   selector: 'app-sidebar',
@@ -40,6 +41,7 @@ import { LogoutIconComponent } from '@shared/icons/logout-icon.component';
     UsuarioIconComponent,
     CarritoIconComponent,
     LogoutIconComponent,
+    ThemeToggleComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sidebar.component.html',

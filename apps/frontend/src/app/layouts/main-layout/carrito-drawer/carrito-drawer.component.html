@@ -1,0 +1,96 @@
+@if (panel.abierto()) {
+  <div class="drawer__fondo" (click)="panel.cerrar()" aria-hidden="true"></div>
+  <aside
+    #dialogo
+    id="carrito-panel"
+    class="drawer"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="carrito-panel-titulo"
+  >
+    <header class="drawer__cabecera">
+      <h2 id="carrito-panel-titulo" class="font-display">
+        Tu carrito
+        @if (carrito().totalItems > 0) {
+          <span class="drawer__contador">{{ carrito().totalItems }}</span>
+        }
+      </h2>
+      <button
+        type="button"
+        class="drawer__cerrar"
+        aria-label="Cerrar carrito"
+        (click)="panel.cerrar()"
+      >
+        ×
+      </button>
+    </header>
+
+    <div class="drawer__cuerpo">
+      @if (carrito().items.length === 0) {
+        <app-empty-state
+          icono="carrito"
+          title="Tu carrito está vacío"
+          description="Agrega libros y aparecerán aquí."
+        >
+          <a routerLink="/inicio" class="btn-primary">Explorar libros</a>
+        </app-empty-state>
+      } @else {
+        <ul class="drawer__lista">
+          @for (item of carrito().items; track item.libroId) {
+            <li class="drawer__item">
+              @if (item.libro.imagenUrl) {
+                <img [src]="item.libro.imagenUrl" [alt]="'Portada de ' + item.libro.titulo" />
+              } @else {
+                <span class="drawer__sin-imagen" aria-hidden="true">{{ item.libro.titulo }}</span>
+              }
+              <div class="drawer__info">
+                <p class="drawer__titulo">{{ item.libro.titulo }}</p>
+                <p class="drawer__precio">{{ item.libro.precioVenta | currency }}</p>
+                <div
+                  class="drawer__cantidad"
+                  role="group"
+                  [attr.aria-label]="'Cantidad de ' + item.libro.titulo"
+                >
+                  <button
+                    type="button"
+                    aria-label="Quitar una unidad"
+                    (click)="cambiarCantidad(item.libroId, item.cantidad - 1)"
+                  >
+                    −
+                  </button>
+                  <span aria-live="polite">{{ item.cantidad }}</span>
+                  <button
+                    type="button"
+                    aria-label="Agregar una unidad"
+                    [disabled]="item.cantidad >= item.libro.stockActual"
+                    (click)="cambiarCantidad(item.libroId, item.cantidad + 1)"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+              <div class="drawer__lado">
+                <strong>{{ item.subtotal | currency }}</strong>
+                <button type="button" class="drawer__quitar" (click)="quitar(item.libroId)">
+                  Quitar
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+
+    @if (carrito().items.length > 0) {
+      <footer class="drawer__pie">
+        <div class="drawer__subtotal">
+          <span>Subtotal</span>
+          <strong>{{ carrito().subtotal | currency }}</strong>
+        </div>
+        <p class="drawer__nota">El envío y los puntos se calculan al pagar.</p>
+        <button type="button" class="btn-primary" (click)="irAPagar()">Ir a pagar →</button>
+        <a routerLink="/carrito" class="btn-outline drawer__ver">Ver carrito completo</a>
+      </footer>
+    }
+  </aside>
+}

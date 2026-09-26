@@ -120,3 +120,14 @@
   color: var(--color-cafe-oscuro);
   border-left-color: var(--color-cafe-oscuro);
 }
+
+.sidebar__fila-inferior {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sidebar__logout {
+  flex: 1;
+  min-width: 0;
+}

@@ -2,8 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeService, esOscuro, iniciarTema, token } from './theme.service';
 
-// El entorno de pruebas no siempre trae localStorage/matchMedia: se sustituyen por dobles simples.
-function instalarDobles(sistemaOscuro = false) {
+// El entorno de pruebas no siempre trae localStorage: se sustituye por un doble simple.
+function instalarDobles() {
   const datos = new Map<string, string>();
   vi.stubGlobal('localStorage', {
     getItem: (k: string) => datos.get(k) ?? null,
@@ -11,10 +11,6 @@ function instalarDobles(sistemaOscuro = false) {
     removeItem: (k: string) => void datos.delete(k),
     clear: () => datos.clear(),
   });
-  vi.stubGlobal('matchMedia', () => ({
-    matches: sistemaOscuro,
-    addEventListener: () => undefined,
-  }));
   return datos;
 }
 
@@ -33,10 +29,11 @@ describe('ThemeService', () => {
     expect(esOscuro()).toBe(false);
   });
 
-  it('sin elección guardada sigue la preferencia del sistema', () => {
-    instalarDobles(true);
+  it('sin elección guardada el tema es el claro, aunque el sistema sea oscuro', () => {
+    instalarDobles();
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => undefined }));
     iniciarTema();
-    expect(esOscuro()).toBe(true);
+    expect(esOscuro()).toBe(false);
   });
 
   it('alternar cambia el atributo, la señal y guarda la elección', () => {

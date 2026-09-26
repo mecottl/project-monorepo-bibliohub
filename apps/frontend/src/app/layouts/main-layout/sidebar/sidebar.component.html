@@ -133,12 +133,15 @@
           Volver al panel admin
         </button>
       }
-      @if (auth.isAuthenticated()) {
-        <button type="button" class="sidebar__nav-item" (click)="logout.emit()">
-          <svg-logout class="sidebar__nav-icon" />
-          Cerrar sesión
-        </button>
-      }
+      <div class="sidebar__fila-inferior">
+        @if (auth.isAuthenticated()) {
+          <button type="button" class="sidebar__nav-item sidebar__logout" (click)="logout.emit()">
+            <svg-logout class="sidebar__nav-icon" />
+            Cerrar sesión
+          </button>
+        }
+        <app-theme-toggle />
+      </div>
     </div>
   </nav>
 </aside>

@@ -3,6 +3,7 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { AuthService } from '@core/auth/auth.service';
 import { CatalogoBusquedaService } from '@domain/catalogo/catalogo-busqueda.service';
+import { CarritoDrawerComponent } from '@layouts/main-layout/carrito-drawer/carrito-drawer.component';
 import { SidebarComponent } from '@layouts/main-layout/sidebar/sidebar.component';
 import { TopbarComponent } from '@layouts/main-layout/topbar/topbar.component';
 
@@ -23,7 +24,7 @@ const RUTAS_ADMIN = [
 
 @Component({
   selector: 'app-main-layout',
-  imports: [RouterOutlet, SidebarComponent, TopbarComponent],
+  imports: [RouterOutlet, SidebarComponent, TopbarComponent, CarritoDrawerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './main-layout.component.html',
   styleUrl: './main-layout.component.css',
