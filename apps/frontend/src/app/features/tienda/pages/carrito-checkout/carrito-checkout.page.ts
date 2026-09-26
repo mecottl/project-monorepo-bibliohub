@@ -10,11 +10,12 @@ import {
 import { CurrencyPipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { firstValueFrom } from 'rxjs';
 import { loadStripe, Stripe, StripeElements } from '@stripe/stripe-js';
 import { STRIPE_PUBLISHABLE_KEY } from '@core/api.config';
 import { CarritoService } from '@domain/carrito/carrito.service';
 import { PedidosService } from '@domain/pedidos/pedidos.service';
-import { CuentaService } from '@domain/cuenta/cuenta.service';
+import { CuentaService, TarjetaGuardada } from '@domain/cuenta/cuenta.service';
 import { DireccionEntrega, TipoEntrega, TotalesCheckout } from '@domain/pedidos/pedido.model';
 import { token, esOscuro } from '@core/theme/theme.service';
 import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
@@ -45,7 +46,10 @@ export class CarritoCheckoutPage {
   mostrarFormDireccion = signal(false);
 
   totales = signal<TotalesCheckout | null>(null);
-  clientSecret = signal<string | null>(null);
+  // Paso de pago: tarjetas guardadas, cuál se usa ('nueva' = tarjeta nueva) y si se guarda la nueva.
+  tarjetas = signal<TarjetaGuardada[]>([]);
+  metodoSel = signal<string>('nueva');
+  guardarTarjeta = signal(false);
   errorCheckout = signal<string | null>(null);
   errorPago = signal<string | null>(null);
   procesandoCheckout = signal(false);
@@ -82,6 +86,31 @@ export class CarritoCheckoutPage {
 
   fijarPuntos(valor: number): void {
     this.puntosUsados.set(Math.max(0, Math.min(this.maxPuntos(), Math.floor(Number(valor) || 0))));
+    void this.recalcularTotales();
+  }
+
+  // El descuento por puntos cambia el total: se recalcula en el servidor y se actualiza el monto de Stripe.
+  private async recalcularTotales(): Promise<void> {
+    if (this.paso() !== 3) return;
+    try {
+      const totales = await firstValueFrom(
+        this.pedidosService.totalesPrevios(this.payloadTotales()),
+      );
+      this.totales.set(totales);
+      this.elements?.update({ amount: Math.round(totales.total * 100) });
+    } catch (err) {
+      this.errorPago.set(
+        (err as { error?: { message?: string } })?.error?.message ??
+          'No se pudo actualizar el total.',
+      );
+    }
+  }
+
+  private payloadTotales() {
+    return {
+      tipoEntrega: this.tipoEntrega(),
+      puntosUsados: this.puntosUsados() > 0 ? this.puntosUsados() : undefined,
+    };
   }
 
   constructor() {
@@ -148,56 +177,78 @@ export class CarritoCheckoutPage {
     });
   }
 
+  // --- Navegación entre pasos ---
+
+  volver(): void {
+    if (this.paso() > 1) this.paso.update((p) => (p - 1) as Paso);
+    this.errorCheckout.set(null);
+    this.errorPago.set(null);
+  }
+
+  /** Solo se puede saltar a pasos ya completados (los siguientes se alcanzan con "Continuar"). */
+  irAPasoAnterior(n: Paso): void {
+    if (n < this.paso()) {
+      this.paso.set(n);
+      this.errorCheckout.set(null);
+      this.errorPago.set(null);
+    }
+  }
+
   async irAPaso3(): Promise<void> {
     if (!this.puedeContinuarDireccion()) return;
 
     this.procesandoCheckout.set(true);
     this.errorCheckout.set(null);
-
-    this.pedidosService
-      .iniciarCheckout({
-        tipoEntrega: this.tipoEntrega(),
-        direccionId:
-          this.tipoEntrega() === 'envio_a_domicilio' ? this.direccionSeleccionadaId()! : undefined,
-        puntosUsados: this.puntosUsados() > 0 ? this.puntosUsados() : undefined,
-      })
-      .subscribe({
-        next: (resultado) => {
-          this.totales.set(resultado.totales);
-          this.clientSecret.set(resultado.clientSecret);
-          this.paso.set(3);
-          this.procesandoCheckout.set(false);
-          // La app es zoneless (sin zone.js) — un setTimeout no garantiza
-          // esperar al render de Angular tras paso.set(3) (reproducido en
-          // vivo: IntegrationError, el div del paso 3 todavía no existía).
-          // afterNextRender sí espera al siguiente ciclo de render real.
-          afterNextRender(() => this.montarStripeElements(resultado.clientSecret), {
-            injector: this.injector,
-          });
-        },
-        error: (err) => {
-          this.procesandoCheckout.set(false);
-          this.errorCheckout.set(err?.error?.message ?? 'No se pudo iniciar el pago.');
-        },
-      });
+    try {
+      const [totales, tarjetas] = await Promise.all([
+        firstValueFrom(this.pedidosService.totalesPrevios(this.payloadTotales())),
+        firstValueFrom(this.cuentaService.tarjetas()).catch(() => [] as TarjetaGuardada[]),
+      ]);
+      this.totales.set(totales);
+      this.tarjetas.set(tarjetas);
+      const predeterminada = tarjetas.find((t) => t.predeterminada) ?? tarjetas[0];
+      this.metodoSel.set(predeterminada ? predeterminada.id : 'nueva');
+      this.paso.set(3);
+      // App zoneless: hay que esperar al render real para que exista el contenedor de Stripe.
+      afterNextRender(() => void this.montarStripeElements(), { injector: this.injector });
+    } catch (err) {
+      this.errorCheckout.set(
+        (err as { error?: { message?: string } })?.error?.message ?? 'No se pudo preparar el pago.',
+      );
+    } finally {
+      this.procesandoCheckout.set(false);
+    }
   }
 
   // --- Paso 3: pago ---
 
-  private async montarStripeElements(clientSecret: string): Promise<void> {
+  seleccionarMetodo(id: string): void {
+    this.metodoSel.set(id);
+    this.errorPago.set(null);
+  }
+
+  alternarGuardar(valor: boolean): void {
+    this.guardarTarjeta.set(valor);
+    this.elements?.update({ setupFutureUsage: valor ? 'off_session' : undefined } as never);
+  }
+
+  private async montarStripeElements(): Promise<void> {
     if (!STRIPE_PUBLISHABLE_KEY) {
       this.errorPago.set('Stripe no está configurado (falta NG_APP_STRIPE_PUBLISHABLE_KEY).');
       return;
     }
-
-    this.stripe = await loadStripe(STRIPE_PUBLISHABLE_KEY);
-    if (!this.stripe) {
+    this.stripe ??= await loadStripe(STRIPE_PUBLISHABLE_KEY);
+    const totales = this.totales();
+    if (!this.stripe || !totales) {
       this.errorPago.set('No se pudo cargar Stripe.');
       return;
     }
 
+    // Elements con monto diferido: el cobro real se crea al pagar, con los puntos ya elegidos.
     this.elements = this.stripe.elements({
-      clientSecret,
+      mode: 'payment',
+      amount: Math.round(totales.total * 100),
+      currency: 'mxn',
       appearance: {
         theme: esOscuro() ? 'night' : 'stripe',
         variables: {
@@ -209,42 +260,71 @@ export class CarritoCheckoutPage {
         },
       },
     });
-
-    const paymentElement = this.elements.create('payment');
-    paymentElement.mount('#stripe-payment-element');
+    this.elements.create('payment').mount('#stripe-payment-element');
   }
 
   async pagar(): Promise<void> {
-    if (!this.stripe || !this.elements) return;
+    const guardada = this.metodoSel() !== 'nueva';
+    if (!this.stripe || (!guardada && !this.elements)) return;
 
     this.procesandoPago.set(true);
     this.errorPago.set(null);
 
-    const { error, paymentIntent } = await this.stripe.confirmPayment({
-      elements: this.elements,
-      redirect: 'if_required',
-    });
-
-    if (error) {
-      this.procesandoPago.set(false);
-      this.errorPago.set(error.message ?? 'No se pudo procesar el pago.');
-      return;
+    if (!guardada) {
+      const { error } = await this.elements!.submit();
+      if (error) {
+        this.procesandoPago.set(false);
+        this.errorPago.set(error.message ?? 'Revisa los datos de la tarjeta.');
+        return;
+      }
     }
 
-    if (paymentIntent?.status === 'succeeded') {
-      // Sin depender del webhook: el backend verifica el pago con Stripe y crea el pedido.
-      const irAConfirmacion = () => {
-        this.carritoService.limpiarLocal();
-        this.router.navigate(['/carrito/confirmacion']);
-      };
-      this.pedidosService.confirmarPago(paymentIntent.id).subscribe({
-        next: irAConfirmacion,
-        error: irAConfirmacion,
+    this.pedidosService
+      .iniciarCheckout({
+        tipoEntrega: this.tipoEntrega(),
+        direccionId:
+          this.tipoEntrega() === 'envio_a_domicilio' ? this.direccionSeleccionadaId()! : undefined,
+        puntosUsados: this.puntosUsados() > 0 ? this.puntosUsados() : undefined,
+        metodoPagoId: guardada ? this.metodoSel() : undefined,
+        guardarTarjeta: !guardada && this.guardarTarjeta() ? true : undefined,
+      })
+      .subscribe({
+        next: async (resultado) => {
+          this.totales.set(resultado.totales);
+          const { error, paymentIntent } = guardada
+            ? await this.stripe!.confirmCardPayment(resultado.clientSecret, {
+                payment_method: this.metodoSel(),
+              })
+            : await this.stripe!.confirmPayment({
+                elements: this.elements!,
+                clientSecret: resultado.clientSecret,
+                redirect: 'if_required',
+              });
+
+          if (error) {
+            this.procesandoPago.set(false);
+            this.errorPago.set(error.message ?? 'No se pudo procesar el pago.');
+            return;
+          }
+          if (paymentIntent?.status === 'succeeded') {
+            // Sin depender del webhook: el backend verifica el pago con Stripe y crea el pedido.
+            const irAConfirmacion = () => {
+              this.carritoService.limpiarLocal();
+              this.router.navigate(['/carrito/confirmacion']);
+            };
+            this.pedidosService.confirmarPago(paymentIntent.id).subscribe({
+              next: irAConfirmacion,
+              error: irAConfirmacion,
+            });
+            return;
+          }
+          this.procesandoPago.set(false);
+          this.errorPago.set('El pago no se completó. Intenta de nuevo.');
+        },
+        error: (err) => {
+          this.procesandoPago.set(false);
+          this.errorPago.set(err?.error?.message ?? 'No se pudo iniciar el pago.');
+        },
       });
-      return;
-    }
-
-    this.procesandoPago.set(false);
-    this.errorPago.set('El pago no se completó. Intenta de nuevo.');
   }
 }

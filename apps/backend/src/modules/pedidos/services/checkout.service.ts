@@ -10,6 +10,8 @@ import { PedidoLinea } from '../entities/pedido-linea.entity';
 import { CheckoutDto } from '../dto/checkout.dto';
 import { IniciarCheckoutResult, TotalesCheckout } from '../interfaces/pedidos.interface';
 import { DireccionesService } from './direcciones.service';
+import { CuentaService } from '@modules/cuenta/services/cuenta.service';
+import { TotalesCheckoutDto } from '../dto/checkout.dto';
 
 // Cobro (Stripe) y creación del pedido: checkout, webhook y confirmación de pago.
 @Injectable()
@@ -26,7 +28,23 @@ export class CheckoutService {
     private readonly direcciones: DireccionesService,
     private readonly stripe: StripeService,
     private readonly dataSource: DataSource,
+    private readonly cuenta: CuentaService,
   ) {}
+
+  // Vista previa de totales (con puntos) para el paso de pago; no crea ningún cobro.
+  async totalesPrevios(clienteId: string, dto: TotalesCheckoutDto): Promise<TotalesCheckout> {
+    const cliente = await this.clienteRepository.findOne({ where: { id: clienteId } });
+    if (!cliente) {
+      throw new NotFoundException('Cliente no encontrado');
+    }
+    const puntosUsados = dto.puntosUsados ?? 0;
+    if (puntosUsados > cliente.puntosSaldo) {
+      throw new BadRequestException(
+        `No tienes suficientes puntos (tienes ${cliente.puntosSaldo}, intentas usar ${puntosUsados})`,
+      );
+    }
+    return this.calcularTotales(clienteId, dto.tipoEntrega, puntosUsados);
+  }
 
   async iniciarCheckout(clienteId: string, dto: CheckoutDto): Promise<IniciarCheckoutResult> {
     const cliente = await this.clienteRepository.findOne({ where: { id: clienteId } });
@@ -51,9 +69,23 @@ export class CheckoutService {
       throw new BadRequestException('El total del pedido debe ser mayor a cero');
     }
 
+    // El cobro cuelga del Customer del cliente para poder pagar con (y guardar) tarjetas.
+    const customerId = await this.cuenta.obtenerOCrearCustomer(clienteId);
+    if (dto.metodoPagoId) {
+      const metodo = await this.stripe.api.paymentMethods.retrieve(dto.metodoPagoId);
+      if (metodo.customer !== customerId) {
+        throw new BadRequestException('La tarjeta seleccionada no pertenece a tu cuenta');
+      }
+    }
+
     const paymentIntent = await this.stripe.api.paymentIntents.create({
       amount: Math.round(totales.total * 100),
       currency: 'mxn',
+      customer: customerId,
+      ...(dto.metodoPagoId ? { payment_method: dto.metodoPagoId } : {}),
+      ...(dto.guardarTarjeta && !dto.metodoPagoId
+        ? { setup_future_usage: 'off_session' as const }
+        : {}),
       metadata: {
         clienteId,
         direccionId: dto.direccionId ?? '',

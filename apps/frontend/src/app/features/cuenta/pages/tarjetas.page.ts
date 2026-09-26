@@ -23,10 +23,23 @@ import { token, esOscuro } from '@core/theme/theme.service';
         @for (t of tarjetas(); track t.id) {
           <div class="cuenta-fila">
             <span>
-              <strong>{{ t.marca.toUpperCase() }}</strong> •••• {{ t.ultimos4 }}<br />
+              <strong>{{ t.marca.toUpperCase() }}</strong> •••• {{ t.ultimos4 }}
+              @if (t.predeterminada) {
+                <em class="cuenta-badge">Predeterminada</em>
+              }
+              <br />
               <small>Vence {{ t.expMes }}/{{ t.expAnio }}</small>
             </span>
-            <button type="button" class="cuenta-link-btn" (click)="eliminar(t.id)">Eliminar</button>
+            <span>
+              @if (!t.predeterminada) {
+                <button type="button" class="cuenta-link-btn" (click)="predeterminada(t.id)">
+                  Hacer predeterminada
+                </button>
+              }
+              <button type="button" class="cuenta-link-btn" (click)="eliminar(t.id)">
+                Eliminar
+              </button>
+            </span>
           </div>
         } @empty {
           <p class="cuenta-hint">No tienes tarjetas guardadas.</p>
@@ -72,6 +85,13 @@ export class TarjetasPage {
 
   constructor() {
     this.cargar();
+  }
+
+  predeterminada(id: string): void {
+    this.cuenta.establecerPredeterminada(id).subscribe({
+      next: () => this.cargar(),
+      error: (err) => this.error.set(err?.error?.message ?? 'No se pudo cambiar la tarjeta.'),
+    });
   }
 
   private cargar(): void {

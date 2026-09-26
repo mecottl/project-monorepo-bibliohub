@@ -25,7 +25,7 @@ import { CheckoutService } from '../services/checkout.service';
 import { CreateDireccionDto } from '../dto/create-direccion.dto';
 import { UpdateDireccionDto } from '../dto/update-direccion.dto';
 import { CambiarEstadoPedidoDto } from '../dto/cambiar-estado.dto';
-import { CheckoutDto } from '../dto/checkout.dto';
+import { CheckoutDto, TotalesCheckoutDto } from '../dto/checkout.dto';
 
 @ApiTags('pedidos')
 @Controller()
@@ -62,6 +62,12 @@ export class PedidosController {
   @Delete('direcciones/:id')
   eliminarDireccion(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.direccionesService.eliminarDireccion(user.id, id);
+  }
+
+  @Roles('cliente')
+  @Post('pedidos/checkout/totales')
+  totalesPrevios(@CurrentUser() user: AuthenticatedUser, @Body() dto: TotalesCheckoutDto) {
+    return this.checkoutService.totalesPrevios(user.id, dto);
   }
 
   @Roles('cliente')

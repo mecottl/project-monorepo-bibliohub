@@ -35,6 +35,7 @@ export interface TarjetaGuardada {
   ultimos4: string;
   expMes: number;
   expAnio: number;
+  predeterminada: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -75,6 +76,13 @@ export class CuentaService {
 
   iniciarGuardadoTarjeta(): Observable<{ clientSecret: string }> {
     return this.http.post<{ clientSecret: string }>(`${this.baseUrl}/tarjetas/setup`, {});
+  }
+
+  establecerPredeterminada(id: string): Observable<{ message: string }> {
+    return this.http.patch<{ message: string }>(
+      `${this.baseUrl}/tarjetas/${id}/predeterminada`,
+      {},
+    );
   }
 
   eliminarTarjeta(id: string): Observable<{ message: string }> {

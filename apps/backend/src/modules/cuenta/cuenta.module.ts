@@ -19,5 +19,6 @@ import { CuentaService } from './services/cuenta.service';
   ],
   controllers: [CuentaController],
   providers: [CuentaService],
+  exports: [CuentaService],
 })
 export class CuentaModule {}

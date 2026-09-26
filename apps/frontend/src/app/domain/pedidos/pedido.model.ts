@@ -59,6 +59,10 @@ export interface CheckoutPayload {
   tipoEntrega: TipoEntrega;
   direccionId?: string;
   puntosUsados?: number;
+  /** Tarjeta guardada (pm_...) con la que se paga. */
+  metodoPagoId?: string;
+  /** Guardar la tarjeta nueva para futuras compras. */
+  guardarTarjeta?: boolean;
 }
 
 export type EstadoPedidoLinea =

@@ -375,3 +375,85 @@
   font-weight: 700;
   color: var(--color-exito-texto);
 }
+
+/* Pasos del indicador: los completados son botones para volver atrás */
+.carrito-checkout__paso-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+}
+button.carrito-checkout__paso-btn {
+  cursor: pointer;
+}
+button.carrito-checkout__paso-btn:hover .carrito-checkout__step-numero {
+  filter: brightness(0.92);
+}
+
+.carrito-checkout__volver {
+  align-self: flex-start;
+  background: none;
+  border: none;
+  padding: 4px 0;
+  color: var(--color-acento-texto);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.carrito-checkout__volver:hover {
+  text-decoration: underline;
+}
+
+/* Métodos de pago: tarjetas guardadas + tarjeta nueva */
+.pago-metodos {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: none;
+  margin: 0;
+  padding: 0;
+}
+.pago-metodos legend {
+  font-family: var(--font-ui);
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.pago-metodo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--color-beige);
+  border-radius: var(--border-radius-md);
+  background: var(--color-superficie);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  cursor: pointer;
+}
+.pago-metodo:has(input:checked) {
+  border-color: var(--color-cafe-medio);
+}
+.pago-metodo__badge {
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--color-exito-fondo);
+  color: var(--color-exito-texto);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+}
+.pago-guardar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  font-family: var(--font-ui);
+  font-size: 13px;
+}

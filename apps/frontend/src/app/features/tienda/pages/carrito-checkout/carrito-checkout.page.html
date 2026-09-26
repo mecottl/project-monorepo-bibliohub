@@ -1,17 +1,67 @@
 <section class="carrito-checkout">
   <h1 class="sr-only">Carrito y pago</h1>
-  <ol class="carrito-checkout__stepper">
-    <li [class.is-active]="paso() >= 1" [class.is-done]="paso() > 1">
-      <span class="carrito-checkout__step-numero">1</span>
-      <span class="carrito-checkout__step-label">Carrito</span>
+  <ol class="carrito-checkout__stepper" aria-label="Pasos de la compra">
+    <li
+      [class.is-active]="paso() >= 1"
+      [class.is-done]="paso() > 1"
+      [attr.aria-current]="paso() === 1 ? 'step' : null"
+    >
+      @if (paso() > 1) {
+        <button
+          type="button"
+          class="carrito-checkout__paso-btn"
+          (click)="irAPasoAnterior(1)"
+          aria-label="Volver al paso 1: Carrito"
+        >
+          <span class="carrito-checkout__step-numero">✓</span>
+          <span class="carrito-checkout__step-label">Carrito</span>
+        </button>
+      } @else {
+        <span class="carrito-checkout__paso-btn">
+          <span class="carrito-checkout__step-numero">1</span>
+          <span class="carrito-checkout__step-label">Carrito</span>
+        </span>
+      }
     </li>
-    <li [class.is-active]="paso() >= 2" [class.is-done]="paso() > 2">
-      <span class="carrito-checkout__step-numero">2</span>
-      <span class="carrito-checkout__step-label">Dirección</span>
+    <li
+      [class.is-active]="paso() >= 2"
+      [class.is-done]="paso() > 2"
+      [attr.aria-current]="paso() === 2 ? 'step' : null"
+    >
+      @if (paso() > 2) {
+        <button
+          type="button"
+          class="carrito-checkout__paso-btn"
+          (click)="irAPasoAnterior(2)"
+          aria-label="Volver al paso 2: Entrega"
+        >
+          <span class="carrito-checkout__step-numero">✓</span>
+          <span class="carrito-checkout__step-label">Entrega</span>
+        </button>
+      } @else {
+        <span class="carrito-checkout__paso-btn">
+          <span class="carrito-checkout__step-numero">2</span>
+          <span class="carrito-checkout__step-label">Entrega</span>
+        </span>
+      }
     </li>
-    <li [class.is-active]="paso() >= 3">
-      <span class="carrito-checkout__step-numero">3</span>
-      <span class="carrito-checkout__step-label">Pago</span>
+    <li [class.is-active]="paso() >= 3" [attr.aria-current]="paso() === 3 ? 'step' : null">
+      @if (paso() > 3) {
+        <button
+          type="button"
+          class="carrito-checkout__paso-btn"
+          (click)="irAPasoAnterior(3)"
+          aria-label="Volver al paso 3: Pago"
+        >
+          <span class="carrito-checkout__step-numero">✓</span>
+          <span class="carrito-checkout__step-label">Pago</span>
+        </button>
+      } @else {
+        <span class="carrito-checkout__paso-btn">
+          <span class="carrito-checkout__step-numero">3</span>
+          <span class="carrito-checkout__step-label">Pago</span>
+        </span>
+      }
     </li>
   </ol>
 
@@ -176,6 +226,33 @@
           }
         }
 
+        @if (errorCheckout()) {
+          <p class="carrito-checkout__error">{{ errorCheckout() }}</p>
+        }
+
+        <button
+          type="button"
+          class="btn-primary carrito-checkout__proceder"
+          [disabled]="!puedeContinuarDireccion() || procesandoCheckout()"
+          (click)="irAPaso3()"
+        >
+          {{ procesandoCheckout() ? 'Preparando…' : 'Continuar al pago →' }}
+        </button>
+        <button type="button" class="carrito-checkout__volver" (click)="volver()">
+          ← Volver al carrito
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (paso() === 3) {
+    <div class="carrito-checkout__layout">
+      <div class="carrito-checkout__principal">
+        <button type="button" class="carrito-checkout__volver" (click)="volver()">
+          ← Volver a entrega
+        </button>
+        <h2 class="font-display">Detalles de pago</h2>
+
         @if (saldoPuntos() > 0) {
           <div class="puntos-uso">
             <div class="puntos-uso__cabecera">
@@ -224,31 +301,52 @@
           </div>
         }
 
-        @if (errorCheckout()) {
-          <p class="carrito-checkout__error">{{ errorCheckout() }}</p>
-        }
+        <fieldset class="pago-metodos">
+          <legend>Método de pago</legend>
+          @for (t of tarjetas(); track t.id) {
+            <label class="pago-metodo">
+              <input
+                type="radio"
+                name="metodo-pago"
+                [checked]="metodoSel() === t.id"
+                (change)="seleccionarMetodo(t.id)"
+              />
+              <span>
+                <strong>{{ t.marca.toUpperCase() }}</strong> •••• {{ t.ultimos4 }}
+                <small>vence {{ t.expMes }}/{{ t.expAnio }}</small>
+                @if (t.predeterminada) {
+                  <em class="pago-metodo__badge">Predeterminada</em>
+                }
+              </span>
+            </label>
+          }
+          <label class="pago-metodo">
+            <input
+              type="radio"
+              name="metodo-pago"
+              [checked]="metodoSel() === 'nueva'"
+              (change)="seleccionarMetodo('nueva')"
+            />
+            <span>{{
+              tarjetas().length ? 'Usar otra tarjeta' : 'Tarjeta de crédito o débito'
+            }}</span>
+          </label>
+        </fieldset>
 
-        <button
-          type="button"
-          class="btn-primary carrito-checkout__proceder"
-          [disabled]="!puedeContinuarDireccion() || procesandoCheckout()"
-          (click)="irAPaso3()"
-        >
-          {{ procesandoCheckout() ? 'Procesando…' : 'Proceder con la orden →' }}
-        </button>
-      </div>
-    </div>
-  }
-
-  @if (paso() === 3) {
-    <div class="carrito-checkout__layout">
-      <div class="carrito-checkout__principal">
-        <h2 class="font-display">Detalles de pago</h2>
-
-        <div id="stripe-payment-element"></div>
+        <div [hidden]="metodoSel() !== 'nueva'">
+          <div id="stripe-payment-element"></div>
+          <label class="pago-guardar">
+            <input
+              type="checkbox"
+              [checked]="guardarTarjeta()"
+              (change)="alternarGuardar($any($event.target).checked)"
+            />
+            Guardar esta tarjeta para futuras compras
+          </label>
+        </div>
 
         @if (errorPago()) {
-          <p class="carrito-checkout__error">{{ errorPago() }}</p>
+          <p class="carrito-checkout__error" role="alert">{{ errorPago() }}</p>
         }
 
         <button
@@ -257,7 +355,7 @@
           [disabled]="procesandoPago()"
           (click)="pagar()"
         >
-          {{ procesandoPago() ? 'Procesando pago…' : 'Pagar' }}
+          {{ procesandoPago() ? 'Procesando pago…' : 'Pagar ' + (totales()?.total | currency) }}
         </button>
       </div>
 

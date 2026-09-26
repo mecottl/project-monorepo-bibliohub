@@ -34,6 +34,7 @@ export interface TarjetaGuardada {
   ultimos4: string;
   expMes: number;
   expAnio: number;
+  predeterminada: boolean;
 }
 
 @Injectable()
@@ -172,21 +173,47 @@ export class CuentaService {
     return { clientSecret: setupIntent.client_secret };
   }
 
+  // La predeterminada es la que el Customer de Stripe tiene en invoice_settings; si no hay ninguna marcada,
+  // se considera la primera guardada.
   async listarTarjetas(clienteId: string): Promise<TarjetaGuardada[]> {
     const { stripeCustomerId } = await this.buscar(clienteId);
     if (!stripeCustomerId) return [];
 
-    const metodos = await this.stripe.api.paymentMethods.list({
-      customer: stripeCustomerId,
-      type: 'card',
-    });
+    const [metodos, customer] = await Promise.all([
+      this.stripe.api.paymentMethods.list({ customer: stripeCustomerId, type: 'card' }),
+      this.stripe.api.customers.retrieve(stripeCustomerId),
+    ]);
+    const marcada =
+      !customer.deleted && typeof customer.invoice_settings?.default_payment_method === 'string'
+        ? customer.invoice_settings.default_payment_method
+        : null;
+    const predeterminadaId = metodos.data.some((m) => m.id === marcada)
+      ? marcada
+      : (metodos.data[0]?.id ?? null);
+
     return metodos.data.map((metodo) => ({
       id: metodo.id,
       marca: metodo.card?.brand ?? 'card',
       ultimos4: metodo.card?.last4 ?? '••••',
       expMes: metodo.card?.exp_month ?? 0,
       expAnio: metodo.card?.exp_year ?? 0,
+      predeterminada: metodo.id === predeterminadaId,
     }));
+  }
+
+  async establecerPredeterminada(
+    clienteId: string,
+    metodoId: string,
+  ): Promise<{ message: string }> {
+    const { stripeCustomerId } = await this.buscar(clienteId);
+    const metodo = await this.stripe.api.paymentMethods.retrieve(metodoId);
+    if (!stripeCustomerId || metodo.customer !== stripeCustomerId) {
+      throw new NotFoundException('Tarjeta no encontrada');
+    }
+    await this.stripe.api.customers.update(stripeCustomerId, {
+      invoice_settings: { default_payment_method: metodoId },
+    });
+    return { message: 'Tarjeta predeterminada actualizada.' };
   }
 
   async eliminarTarjeta(clienteId: string, metodoId: string): Promise<{ message: string }> {
@@ -202,7 +229,8 @@ export class CuentaService {
     return { message: 'Tarjeta eliminada.' };
   }
 
-  private async obtenerOCrearCustomer(clienteId: string): Promise<string> {
+  // Customer de Stripe del cliente (se crea la primera vez); lo usan las tarjetas guardadas y el checkout.
+  async obtenerOCrearCustomer(clienteId: string): Promise<string> {
     const cliente = await this.buscar(clienteId);
     if (cliente.stripeCustomerId) return cliente.stripeCustomerId;
 

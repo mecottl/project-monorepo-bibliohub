@@ -1,4 +1,13 @@
-import { IsUUID, IsIn, IsOptional, IsInt, Min, ValidateIf } from 'class-validator';
+import {
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Min,
+  ValidateIf,
+} from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CheckoutDto {
@@ -15,6 +24,31 @@ export class CheckoutDto {
   direccionId?: string;
 
   @ApiPropertyOptional({ example: 0, default: 0 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  puntosUsados?: number = 0;
+
+  // Tarjeta guardada (pm_...) con la que se va a pagar; debe pertenecer al Customer del cliente.
+  @ApiPropertyOptional({ example: 'pm_123' })
+  @IsOptional()
+  @IsString()
+  metodoPagoId?: string;
+
+  // Guardar la tarjeta nueva para futuras compras.
+  @ApiPropertyOptional({ default: false })
+  @IsOptional()
+  @IsBoolean()
+  guardarTarjeta?: boolean;
+}
+
+// Vista previa de totales (paso de pago): mismo cálculo que el pedido final, sin crear ningún cobro.
+export class TotalesCheckoutDto {
+  @ApiProperty({ enum: ['recoger_en_tienda', 'envio_a_domicilio'] })
+  @IsIn(['recoger_en_tienda', 'envio_a_domicilio'])
+  tipoEntrega!: 'recoger_en_tienda' | 'envio_a_domicilio';
+
+  @ApiPropertyOptional({ default: 0 })
   @IsOptional()
   @IsInt()
   @Min(0)

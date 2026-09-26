@@ -72,6 +72,14 @@ export class CuentaController {
     return this.cuentaService.listarTarjetas(user.id);
   }
 
+  @Patch('tarjetas/:metodoId/predeterminada')
+  establecerPredeterminada(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('metodoId') metodoId: string,
+  ) {
+    return this.cuentaService.establecerPredeterminada(user.id, metodoId);
+  }
+
   @Delete('tarjetas/:metodoId')
   eliminarTarjeta(@CurrentUser() user: AuthenticatedUser, @Param('metodoId') metodoId: string) {
     return this.cuentaService.eliminarTarjeta(user.id, metodoId);

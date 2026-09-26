@@ -30,6 +30,7 @@ function crear(opciones: { existente?: { id: string } | null; eventoTipo?: strin
     {} as never,
     stripe as never,
     dataSource as never,
+    { obtenerOCrearCustomer: jest.fn().mockResolvedValue('cus_1') } as never,
   );
   return { servicio, pedidoRepo, dataSource, stripe };
 }
@@ -71,6 +72,93 @@ describe('CheckoutService (pago)', () => {
     });
     await expect(servicio.confirmarPago('cli-1', 'pi_1')).rejects.toBeInstanceOf(
       BadRequestException,
+    );
+  });
+});
+
+describe('CheckoutService (totales previos y cobro con tarjeta guardada)', () => {
+  function armar(opciones: { saldo?: number; totalSql?: number } = {}) {
+    const clienteRepo = {
+      findOne: jest.fn().mockResolvedValue({ id: 'cli-1', puntosSaldo: opciones.saldo ?? 10 }),
+    };
+    const carritoRepo = { findOne: jest.fn().mockResolvedValue({ id: 'car-1' }) };
+    const itemRepo = {
+      find: jest.fn().mockResolvedValue([{ cantidad: 1, libro: { stockActual: 5, titulo: 'L' } }]),
+    };
+    const dataSource = {
+      query: jest.fn().mockResolvedValue([
+        {
+          subtotal: '100',
+          descuento_puntos: '0',
+          costo_envio: '0',
+          total: String(opciones.totalSql ?? 100),
+          puntos_ganados: '10',
+        },
+      ]),
+    };
+    const stripe = {
+      api: {
+        paymentMethods: { retrieve: jest.fn().mockResolvedValue({ customer: 'cus_1' }) },
+        paymentIntents: { create: jest.fn().mockResolvedValue({ client_secret: 'sec_1' }) },
+      },
+    };
+    const servicio = new CheckoutService(
+      carritoRepo as never,
+      itemRepo as never,
+      clienteRepo as never,
+      {} as never,
+      {} as never,
+      stripe as never,
+      dataSource as never,
+      { obtenerOCrearCustomer: jest.fn().mockResolvedValue('cus_1') } as never,
+    );
+    return { servicio, stripe };
+  }
+
+  it('totalesPrevios devuelve los totales sin crear ningún cobro', async () => {
+    const { servicio, stripe } = armar();
+    const t = await servicio.totalesPrevios('cli-1', {
+      tipoEntrega: 'recoger_en_tienda',
+      puntosUsados: 0,
+    });
+    expect(t).toMatchObject({ subtotal: 100, total: 100, puntosGanados: 10 });
+    expect(stripe.api.paymentIntents.create).not.toHaveBeenCalled();
+  });
+
+  it('totalesPrevios rechaza más puntos que el saldo', async () => {
+    const { servicio } = armar({ saldo: 3 });
+    await expect(
+      servicio.totalesPrevios('cli-1', { tipoEntrega: 'recoger_en_tienda', puntosUsados: 5 }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('el cobro cuelga del Customer y usa la tarjeta guardada indicada', async () => {
+    const { servicio, stripe } = armar();
+    await servicio.iniciarCheckout('cli-1', {
+      tipoEntrega: 'recoger_en_tienda',
+      metodoPagoId: 'pm_1',
+    });
+    expect(stripe.api.paymentIntents.create).toHaveBeenCalledWith(
+      expect.objectContaining({ customer: 'cus_1', payment_method: 'pm_1', amount: 10000 }),
+    );
+  });
+
+  it('rechaza una tarjeta que no es del cliente', async () => {
+    const { servicio, stripe } = armar();
+    stripe.api.paymentMethods.retrieve.mockResolvedValue({ customer: 'cus_otro' });
+    await expect(
+      servicio.iniciarCheckout('cli-1', { tipoEntrega: 'recoger_en_tienda', metodoPagoId: 'pm_x' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('con guardarTarjeta pide setup_future_usage', async () => {
+    const { servicio, stripe } = armar();
+    await servicio.iniciarCheckout('cli-1', {
+      tipoEntrega: 'recoger_en_tienda',
+      guardarTarjeta: true,
+    });
+    expect(stripe.api.paymentIntents.create).toHaveBeenCalledWith(
+      expect.objectContaining({ setup_future_usage: 'off_session' }),
     );
   });
 });

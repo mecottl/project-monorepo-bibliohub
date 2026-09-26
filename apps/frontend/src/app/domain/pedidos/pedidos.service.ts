@@ -8,7 +8,9 @@ import {
   DireccionEntrega,
   EstadoPedidoLinea,
   IniciarCheckoutResult,
+  TotalesCheckout,
   PedidoLinea,
+  TipoEntrega,
 } from '@domain/pedidos/pedido.model';
 
 @Injectable({ providedIn: 'root' })
@@ -30,6 +32,14 @@ export class PedidosService {
 
   iniciarCheckout(payload: CheckoutPayload): Observable<IniciarCheckoutResult> {
     return this.http.post<IniciarCheckoutResult>(`${this.baseUrl}/pedidos/checkout`, payload);
+  }
+
+  // Vista previa de totales (con puntos) para el paso de pago; no crea ningún cobro.
+  totalesPrevios(payload: {
+    tipoEntrega: TipoEntrega;
+    puntosUsados?: number;
+  }): Observable<TotalesCheckout> {
+    return this.http.post<TotalesCheckout>(`${this.baseUrl}/pedidos/checkout/totales`, payload);
   }
 
   confirmarPago(paymentIntentId: string): Observable<{ pedidoId: string | null }> {
