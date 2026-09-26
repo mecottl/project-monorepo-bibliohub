@@ -1,6 +1,6 @@
 <section class="libro-detalle">
   @if (cargando()) {
-    <p class="libro-detalle__estado">Cargando…</p>
+    <app-lista-skeleton [filas]="1" alto="360px" />
   } @else if (noEncontrado()) {
     <div class="libro-detalle__vacio">
       <p>No encontramos este libro.</p>

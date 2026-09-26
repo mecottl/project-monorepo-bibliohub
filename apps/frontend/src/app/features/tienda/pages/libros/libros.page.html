@@ -3,7 +3,7 @@
     <h1 class="font-display">Categorías</h1>
 
     @if (categorias().length === 0) {
-      <p class="libros-page__status">No hay categorías disponibles.</p>
+      <app-empty-state icono="libros" title="Aún no hay categorías" />
     } @else {
       <div class="libros-page__categorias">
         @for (categoria of categorias(); track categoria.id) {
@@ -38,9 +38,13 @@
     />
 
     @if (loading()) {
-      <p class="libros-page__status">Cargando libros...</p>
+      <app-libros-skeleton />
     } @else if (libros().length === 0) {
-      <p class="libros-page__status">No se encontraron libros.</p>
+      <app-empty-state
+        icono="resultados"
+        title="No se encontraron libros"
+        description="Prueba con otra búsqueda o quita algunos filtros."
+      />
     } @else {
       <div class="libros-page__grid">
         @for (libro of libros(); track libro.id) {

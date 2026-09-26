@@ -5,9 +5,11 @@ import { Observable } from 'rxjs';
 import { API_BASE_URL } from '@core/api.config';
 import { AuthService } from '@core/auth/auth.service';
 import { Libro } from '@domain/catalogo/catalogo.model';
+import { ToastService } from '@core/toast/toast.service';
 
 @Injectable({ providedIn: 'root' })
 export class ListaDeseosService {
+  private readonly toast = inject(ToastService);
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
@@ -39,13 +41,14 @@ export class ListaDeseosService {
       ? this.http.delete(`${this.baseUrl}/${libroId}`)
       : this.http.post(`${this.baseUrl}/${libroId}`, {});
 
-    peticion.subscribe(() =>
+    peticion.subscribe(() => {
       this.ids.update((actuales) => {
         const nuevos = new Set(actuales);
         if (quitar) nuevos.delete(libroId);
         else nuevos.add(libroId);
         return nuevos;
-      }),
-    );
+      });
+      this.toast.exito(quitar ? 'Quitado de tu lista de deseos' : 'Guardado en tu lista de deseos');
+    });
   }
 }

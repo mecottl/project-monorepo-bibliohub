@@ -2,10 +2,11 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { PedidosService } from '@domain/pedidos/pedidos.service';
 import { DireccionEntrega } from '@domain/pedidos/pedido.model';
+import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
 
 @Component({
   selector: 'app-cuenta-direcciones',
-  imports: [ReactiveFormsModule],
+  imports: [EmptyStateComponent, ReactiveFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../../../shared/styles/cuenta-shared.css',
   template: `
@@ -49,7 +50,11 @@ import { DireccionEntrega } from '@domain/pedidos/pedido.model';
             </span>
           </div>
         } @empty {
-          <p class="cuenta-hint">Aún no guardas ninguna dirección.</p>
+          <app-empty-state
+            icono="pedidos"
+            title="Aún no guardas ninguna dirección"
+            description="Agrega una para pedir envíos a domicilio."
+          />
         }
       </div>
 

@@ -40,7 +40,7 @@
     [sortLocal]="false"
     (rowClick)="seleccionada.set($event)"
   >
-    <p emptyState class="bit__vacio">No hay registros con estos filtros.</p>
+    <app-empty-state emptyState icono="registros" title="No hay registros con estos filtros" />
   </app-data-table>
 
   <app-pagination

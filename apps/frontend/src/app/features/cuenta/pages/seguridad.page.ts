@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '@core/auth/auth.service';
 import { CuentaService } from '@domain/cuenta/cuenta.service';
 import { AYUDA_CONTRASENA, contrasenaSegura } from '@shared/utils/contrasena';
+import { ToastService } from '@core/toast/toast.service';
 
 @Component({
   selector: 'app-cuenta-seguridad',
@@ -19,9 +20,6 @@ import { AYUDA_CONTRASENA, contrasenaSegura } from '@shared/utils/contrasena';
           <label for="email">Correo electrónico</label>
           <input id="email" type="email" formControlName="email" autocomplete="email" />
         </div>
-        @if (correoMensaje()) {
-          <p class="cuenta-ok" role="status">{{ correoMensaje() }}</p>
-        }
         @if (correoError()) {
           <p class="cuenta-error">{{ correoError() }}</p>
         }
@@ -59,9 +57,6 @@ import { AYUDA_CONTRASENA, contrasenaSegura } from '@shared/utils/contrasena';
           />
           <small class="ayuda-contrasena">{{ ayudaContrasena }}</small>
         </div>
-        @if (passwordMensaje()) {
-          <p class="cuenta-ok" role="status">{{ passwordMensaje() }}</p>
-        }
         @if (passwordError()) {
           <p class="cuenta-error">{{ passwordError() }}</p>
         }
@@ -89,6 +84,7 @@ import { AYUDA_CONTRASENA, contrasenaSegura } from '@shared/utils/contrasena';
   `,
 })
 export class SeguridadPage {
+  private readonly toast = inject(ToastService);
   readonly ayudaContrasena = AYUDA_CONTRASENA;
   private readonly cuenta = inject(CuentaService);
   private readonly fb = inject(FormBuilder);
@@ -97,10 +93,8 @@ export class SeguridadPage {
   cerrandoTodas = signal(false);
 
   guardandoCorreo = signal(false);
-  correoMensaje = signal<string | null>(null);
   correoError = signal<string | null>(null);
   guardandoPassword = signal(false);
-  passwordMensaje = signal<string | null>(null);
   passwordError = signal<string | null>(null);
 
   correoForm = this.fb.nonNullable.group({ email: ['', [Validators.required, Validators.email]] });
@@ -123,12 +117,11 @@ export class SeguridadPage {
   guardarCorreo(): void {
     if (this.correoForm.invalid) return;
     this.guardandoCorreo.set(true);
-    this.correoMensaje.set(null);
     this.correoError.set(null);
 
     this.cuenta.actualizarPerfil({ email: this.correoForm.getRawValue().email.trim() }).subscribe({
       next: () => {
-        this.correoMensaje.set('Correo actualizado.');
+        this.toast.exito('Correo actualizado.');
         this.guardandoCorreo.set(false);
       },
       error: (err) => {
@@ -141,13 +134,12 @@ export class SeguridadPage {
   guardarPassword(): void {
     if (this.passwordForm.invalid) return;
     this.guardandoPassword.set(true);
-    this.passwordMensaje.set(null);
     this.passwordError.set(null);
 
     const { passwordActual, passwordNueva } = this.passwordForm.getRawValue();
     this.cuenta.cambiarPassword(passwordActual, passwordNueva).subscribe({
       next: () => {
-        this.passwordMensaje.set('Contraseña actualizada.');
+        this.toast.exito('Contraseña actualizada.');
         this.passwordForm.reset({ passwordActual: '', passwordNueva: '' });
         this.guardandoPassword.set(false);
       },

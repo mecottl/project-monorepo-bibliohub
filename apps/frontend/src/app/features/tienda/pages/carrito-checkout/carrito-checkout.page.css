@@ -121,7 +121,7 @@
   gap: 4px;
 }
 
-.carrito-checkout__item-info h3 {
+.carrito-checkout__item-info h2 {
   font-size: 16px;
   color: var(--color-cafe-oscuro);
   margin: 0;
@@ -165,7 +165,7 @@
   top: 16px;
 }
 
-.carrito-checkout__detalles h3 {
+.carrito-checkout__detalles h2 {
   margin: 0 0 4px;
   font-size: 15px;
 }

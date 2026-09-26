@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '@core/auth/auth.service';
 import { EmpleadosService } from '@domain/empleados/empleados.service';
 import { AYUDA_CONTRASENA, contrasenaSegura } from '@shared/utils/contrasena';
+import { ToastService } from '@core/toast/toast.service';
 
 @Component({
   selector: 'app-configuracion',
@@ -12,16 +13,15 @@ import { AYUDA_CONTRASENA, contrasenaSegura } from '@shared/utils/contrasena';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ConfiguracionPage {
+  private readonly toast = inject(ToastService);
   readonly ayudaContrasena = AYUDA_CONTRASENA;
   private readonly fb = inject(FormBuilder);
   private readonly empleadosService = inject(EmpleadosService);
   readonly auth = inject(AuthService);
 
-  perfilMensaje = signal<string | null>(null);
   perfilError = signal<string | null>(null);
   guardandoPerfil = signal(false);
 
-  passwordMensaje = signal<string | null>(null);
   passwordError = signal<string | null>(null);
   guardandoPassword = signal(false);
 
@@ -48,7 +48,6 @@ export class ConfiguracionPage {
     if (this.perfilForm.invalid) return;
 
     this.guardandoPerfil.set(true);
-    this.perfilMensaje.set(null);
     this.perfilError.set(null);
 
     const nombre = this.perfilForm.getRawValue().nombre.trim();
@@ -56,7 +55,7 @@ export class ConfiguracionPage {
       next: (empleado) => {
         this.auth.actualizarNombreLocal(empleado.nombre);
         this.guardandoPerfil.set(false);
-        this.perfilMensaje.set('Cambios guardados.');
+        this.toast.exito('Cambios guardados.');
       },
       error: (err) => {
         this.guardandoPerfil.set(false);
@@ -69,13 +68,12 @@ export class ConfiguracionPage {
     if (this.passwordForm.invalid) return;
 
     this.guardandoPassword.set(true);
-    this.passwordMensaje.set(null);
     this.passwordError.set(null);
 
     this.empleadosService.cambiarPassword(this.passwordForm.getRawValue()).subscribe({
       next: () => {
         this.guardandoPassword.set(false);
-        this.passwordMensaje.set('Contraseña actualizada.');
+        this.toast.exito('Contraseña actualizada.');
         this.passwordForm.reset({ passwordActual: '', passwordNueva: '' });
       },
       error: (err) => {

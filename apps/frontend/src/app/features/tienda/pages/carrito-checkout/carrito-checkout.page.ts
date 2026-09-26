@@ -17,12 +17,13 @@ import { PedidosService } from '@domain/pedidos/pedidos.service';
 import { CuentaService } from '@domain/cuenta/cuenta.service';
 import { DireccionEntrega, TipoEntrega, TotalesCheckout } from '@domain/pedidos/pedido.model';
 import { token, esOscuro } from '@core/theme/theme.service';
+import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
 
 type Paso = 1 | 2 | 3;
 
 @Component({
   selector: 'app-carrito-checkout',
-  imports: [ReactiveFormsModule, CurrencyPipe],
+  imports: [EmptyStateComponent, ReactiveFormsModule, CurrencyPipe],
   templateUrl: './carrito-checkout.page.html',
   styleUrl: './carrito-checkout.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

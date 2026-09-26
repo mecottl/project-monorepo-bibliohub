@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { DataTableColumn } from '@shared/ui/data-table/data-table.model';
+import { SkeletonComponent } from '@shared/ui/skeleton/skeleton.component';
 
 export type DireccionOrden = 'asc' | 'desc';
 
@@ -21,7 +22,7 @@ const collator = new Intl.Collator('es', { sensitivity: 'base', numeric: true })
 
 @Component({
   selector: 'app-data-table',
-  imports: [NgTemplateOutlet],
+  imports: [SkeletonComponent, NgTemplateOutlet],
   templateUrl: './data-table.component.html',
   styleUrl: './data-table.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

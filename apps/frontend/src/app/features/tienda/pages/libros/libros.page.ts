@@ -21,6 +21,8 @@ import {
 } from '../../components/filtros-catalogo/filtros-catalogo.component';
 import { PaginationComponent } from '@shared/ui/pagination/pagination.component';
 import { Categoria, Libro } from '@domain/catalogo/catalogo.model';
+import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
+import { LibrosSkeletonComponent } from '@shared/ui/skeleton/libros-skeleton.component';
 
 const LIMIT = 12;
 const EXTENSIONES_COVER = ['jpg', 'jpeg', 'png'];
@@ -36,7 +38,14 @@ function slugificar(texto: string): string {
 
 @Component({
   selector: 'app-libros',
-  imports: [BookCardComponent, PaginationComponent, RouterLink, FiltrosCatalogoComponent],
+  imports: [
+    LibrosSkeletonComponent,
+    EmptyStateComponent,
+    BookCardComponent,
+    PaginationComponent,
+    RouterLink,
+    FiltrosCatalogoComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './libros.page.html',
   styleUrl: './libros.page.css',

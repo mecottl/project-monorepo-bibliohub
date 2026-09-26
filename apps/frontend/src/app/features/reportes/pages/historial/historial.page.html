@@ -68,7 +68,7 @@
     (sortChange)="onOrden($event)"
     (rowClick)="abrir($event)"
   >
-    <p emptyState class="hist__vacio">No hay ventas con estos filtros.</p>
+    <app-empty-state emptyState icono="registros" title="No hay ventas con estos filtros" />
   </app-data-table>
 
   <app-pagination

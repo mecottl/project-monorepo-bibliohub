@@ -8,10 +8,11 @@ import { AuthService } from '@core/auth/auth.service';
 import { ListaDeseosService } from '@domain/lista-deseos/lista-deseos.service';
 import { CarritoService } from '@domain/carrito/carrito.service';
 import { Libro } from '@domain/catalogo/catalogo.model';
+import { ListaSkeletonComponent } from '@shared/ui/skeleton/lista-skeleton.component';
 
 @Component({
   selector: 'app-libro-detalle',
-  imports: [CurrencyPipe, BookCardComponent, StatusBadgeComponent],
+  imports: [ListaSkeletonComponent, CurrencyPipe, BookCardComponent, StatusBadgeComponent],
   templateUrl: './libro-detalle.page.html',
   styleUrl: './libro-detalle.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

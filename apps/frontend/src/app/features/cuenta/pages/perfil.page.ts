@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '@core/auth/auth.service';
 import { CuentaService } from '@domain/cuenta/cuenta.service';
+import { ToastService } from '@core/toast/toast.service';
 
 @Component({
   selector: 'app-cuenta-perfil',
@@ -23,9 +24,6 @@ import { CuentaService } from '@domain/cuenta/cuenta.service';
           <span class="cuenta-hint">No se puede cambiar.</span>
         </div>
 
-        @if (mensaje()) {
-          <p class="cuenta-ok" role="status">{{ mensaje() }}</p>
-        }
         @if (error()) {
           <p class="cuenta-error">{{ error() }}</p>
         }
@@ -38,13 +36,13 @@ import { CuentaService } from '@domain/cuenta/cuenta.service';
   `,
 })
 export class PerfilPage {
+  private readonly toast = inject(ToastService);
   private readonly cuenta = inject(CuentaService);
   private readonly auth = inject(AuthService);
   private readonly fb = inject(FormBuilder);
 
   telefono = signal('');
   guardando = signal(false);
-  mensaje = signal<string | null>(null);
   error = signal<string | null>(null);
 
   form = this.fb.nonNullable.group({
@@ -61,13 +59,12 @@ export class PerfilPage {
   guardar(): void {
     if (this.form.invalid) return;
     this.guardando.set(true);
-    this.mensaje.set(null);
     this.error.set(null);
 
     this.cuenta.actualizarPerfil({ nombre: this.form.getRawValue().nombre.trim() }).subscribe({
       next: (perfil) => {
         this.auth.actualizarNombreLocal(perfil.nombre ?? '');
-        this.mensaje.set('Cambios guardados.');
+        this.toast.exito('Cambios guardados.');
         this.guardando.set(false);
       },
       error: (err) => {

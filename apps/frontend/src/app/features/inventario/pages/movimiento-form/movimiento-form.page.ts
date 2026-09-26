@@ -9,6 +9,9 @@ import { InventarioService } from '../../services/inventario.service';
 import { CatalogoService } from '@domain/catalogo/catalogo.service';
 import { Libro } from '@domain/catalogo/catalogo.model';
 import { MovimientoInventario, TipoMovimiento } from '../../models/movimiento.model';
+import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
+import { ListaSkeletonComponent } from '@shared/ui/skeleton/lista-skeleton.component';
+import { ToastService } from '@core/toast/toast.service';
 
 function cantidadNoCero(control: { value: number | null }): Record<string, boolean> | null {
   return !control.value ? { cero: true } : null;
@@ -35,12 +38,20 @@ const MOTIVOS: Record<TipoMovimiento, string[]> = {
 
 @Component({
   selector: 'app-movimiento-form',
-  imports: [ReactiveFormsModule, RouterLink, CurrencyPipe, DatePipe],
+  imports: [
+    ListaSkeletonComponent,
+    EmptyStateComponent,
+    ReactiveFormsModule,
+    RouterLink,
+    CurrencyPipe,
+    DatePipe,
+  ],
   templateUrl: './movimiento-form.page.html',
   styleUrl: './movimiento-form.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MovimientoFormPage {
+  private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
   private readonly inventarioService = inject(InventarioService);
   private readonly catalogoService = inject(CatalogoService);
@@ -55,7 +66,6 @@ export class MovimientoFormPage {
   cargando = signal(true);
   guardando = signal(false);
   errorMensaje = signal<string | null>(null);
-  exito = signal<string | null>(null);
 
   form = this.fb.nonNullable.group({
     tipo: this.fb.nonNullable.control<TipoMovimiento>('entrada', Validators.required),
@@ -144,7 +154,6 @@ export class MovimientoFormPage {
 
     this.guardando.set(true);
     this.errorMensaje.set(null);
-    this.exito.set(null);
 
     const { tipo, motivo } = this.form.getRawValue();
     this.inventarioService
@@ -157,7 +166,7 @@ export class MovimientoFormPage {
       .subscribe({
         next: (mov) => {
           this.guardando.set(false);
-          this.exito.set(`Stock actualizado: ${mov.stockAnterior} → ${mov.stockNuevo}`);
+          this.toast.exito(`Stock actualizado: ${mov.stockAnterior} → ${mov.stockNuevo}`);
           this.form.patchValue({ cantidad: 1, motivo: '' });
           this.cargar();
         },

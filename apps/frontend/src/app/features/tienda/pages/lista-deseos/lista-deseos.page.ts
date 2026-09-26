@@ -3,21 +3,26 @@ import { RouterLink } from '@angular/router';
 import { BookCardComponent } from '../../components/book-card/book-card.component';
 import { ListaDeseosService } from '@domain/lista-deseos/lista-deseos.service';
 import { Libro } from '@domain/catalogo/catalogo.model';
+import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
+import { LibrosSkeletonComponent } from '@shared/ui/skeleton/libros-skeleton.component';
 
 @Component({
   selector: 'app-lista-deseos',
-  imports: [BookCardComponent, RouterLink],
+  imports: [LibrosSkeletonComponent, EmptyStateComponent, BookCardComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="lista-deseos">
       <h1 class="font-display">Lista de deseos</h1>
       @if (cargando()) {
-        <p>Cargando...</p>
+        <app-libros-skeleton [cantidad]="4" />
       } @else if (libros().length === 0) {
-        <p class="lista-deseos__vacia">
-          Tu lista está vacía.
-          <a routerLink="/inicio">Explorar libros</a>
-        </p>
+        <app-empty-state
+          icono="deseos"
+          title="Tu lista de deseos está vacía"
+          description="Toca el corazón de un libro para guardarlo aquí."
+        >
+          <a routerLink="/inicio" class="btn-primary">Explorar libros</a>
+        </app-empty-state>
       } @else {
         <div class="lista-deseos__grid">
           @for (libro of libros(); track libro.id) {

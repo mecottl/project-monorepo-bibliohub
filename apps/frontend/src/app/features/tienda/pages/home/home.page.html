@@ -8,9 +8,13 @@
   </div>
 
   @if (loadingLibros()) {
-    <p class="tienda-home__status">Cargando libros...</p>
+    <app-libros-skeleton />
   } @else if (libros().length === 0) {
-    <p class="tienda-home__status">No se encontraron libros.</p>
+    <app-empty-state
+      icono="resultados"
+      title="No se encontraron libros"
+      description="Prueba con otra búsqueda o quita algunos filtros."
+    />
   } @else {
     <div class="tienda-home__grid">
       @for (libro of libros(); track libro.id) {
@@ -33,9 +37,13 @@
     />
 
     @if (todosLibros().length === 0 && todosLoading()) {
-      <p class="tienda-home__status">Cargando libros...</p>
+      <app-libros-skeleton />
     } @else if (todosLibros().length === 0) {
-      <p class="tienda-home__status">No se encontraron libros.</p>
+      <app-empty-state
+        icono="resultados"
+        title="No se encontraron libros"
+        description="Prueba con otra búsqueda o quita algunos filtros."
+      />
     } @else {
       <div class="tienda-home__grid">
         @for (libro of todosLibros(); track libro.id) {
@@ -47,7 +55,7 @@
     @if (todosHayMas()) {
       <div #sentinel class="tienda-home__sentinel">
         @if (todosLoading()) {
-          <p class="tienda-home__status">Cargando más libros...</p>
+          <app-libros-skeleton [cantidad]="4" />
         }
       </div>
     }

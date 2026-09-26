@@ -179,3 +179,10 @@
 .th-sort__icono.is-desc::after {
   opacity: 1;
 }
+
+.data-table-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 16px;
+}

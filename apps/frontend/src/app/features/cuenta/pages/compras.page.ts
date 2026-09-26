@@ -8,10 +8,11 @@ import { PedidosService } from '@domain/pedidos/pedidos.service';
 import { PedidoLinea } from '@domain/pedidos/pedido.model';
 import { PedidoTrackerComponent } from '../components/pedido-tracker/pedido-tracker.component';
 import { claseEstado, esActivo, etiquetaEstado, numeroOrden } from '@domain/pedidos/pedido-estado';
+import { ListaSkeletonComponent } from '@shared/ui/skeleton/lista-skeleton.component';
 
 @Component({
   selector: 'app-cuenta-compras',
-  imports: [CurrencyPipe, DatePipe, RouterLink, PedidoTrackerComponent],
+  imports: [ListaSkeletonComponent, CurrencyPipe, DatePipe, RouterLink, PedidoTrackerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../../../shared/styles/cuenta-shared.css',
   template: `
@@ -19,7 +20,7 @@ import { claseEstado, esActivo, etiquetaEstado, numeroOrden } from '@domain/pedi
       <h1 class="font-display">Mis compras y rastreo</h1>
 
       @if (cargando()) {
-        <p class="cuenta-hint">Cargando...</p>
+        <app-lista-skeleton [filas]="3" alto="96px" />
       } @else if (pedidos().length === 0) {
         <p class="cuenta-hint">
           Todavía no tienes compras. <a routerLink="/inicio">Explorar libros</a>

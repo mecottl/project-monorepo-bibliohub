@@ -6,10 +6,11 @@ import { PedidosService } from '@domain/pedidos/pedidos.service';
 import { PedidoLinea } from '@domain/pedidos/pedido.model';
 import { PedidoTrackerComponent } from '../components/pedido-tracker/pedido-tracker.component';
 import { claseEstado, etiquetaEstado, numeroOrden } from '@domain/pedidos/pedido-estado';
+import { ListaSkeletonComponent } from '@shared/ui/skeleton/lista-skeleton.component';
 
 @Component({
   selector: 'app-cuenta-compra-detalle',
-  imports: [CurrencyPipe, DatePipe, RouterLink, PedidoTrackerComponent],
+  imports: [ListaSkeletonComponent, CurrencyPipe, DatePipe, RouterLink, PedidoTrackerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../../../shared/styles/cuenta-shared.css',
   template: `
@@ -17,7 +18,7 @@ import { claseEstado, etiquetaEstado, numeroOrden } from '@domain/pedidos/pedido
       <a routerLink="/cuenta/compras" class="cuenta-hint">← Mis compras</a>
 
       @if (cargando()) {
-        <p class="cuenta-hint">Cargando...</p>
+        <app-lista-skeleton [filas]="3" alto="160px" />
       } @else if (pedido(); as pedido) {
         <div class="detalle">
           <div class="detalle__principal">

@@ -1,6 +1,11 @@
 <div class="data-table-wrapper">
   @if (loading()) {
-    <div class="data-table-loading" role="status" aria-live="polite">Cargando…</div>
+    <div class="data-table-loading" role="status" aria-live="polite" aria-busy="true">
+      <span class="sr-only">Cargando…</span>
+      @for (fila of [1, 2, 3, 4, 5]; track fila) {
+        <app-skeleton alto="20px" />
+      }
+    </div>
   } @else if (!hasData()) {
     <ng-content select="[emptyState]"></ng-content>
   } @else {

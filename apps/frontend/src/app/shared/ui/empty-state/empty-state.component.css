@@ -3,14 +3,80 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding: 48px 24px;
+  padding: 40px 24px 36px;
   color: var(--color-gris-oscuro);
+  border: 1px dashed var(--color-beige);
+  border-radius: var(--border-radius-lg);
+  /* Rejilla de puntos tenue, como en la referencia */
+  background-color: var(--color-superficie);
+  background-image: radial-gradient(var(--color-beige) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.empty-state__fichas {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 64px;
+  margin-bottom: 18px;
+}
+
+.ficha {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-beige);
+  box-shadow: var(--shadow-card);
+  color: var(--color-acento-texto);
+  transition: transform 0.25s ease;
+}
+
+.ficha svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ficha--0 {
+  transform: translateX(14px) rotate(-8deg);
+}
+.ficha--1 {
+  position: relative;
+  z-index: 1;
+  width: 52px;
+  height: 52px;
+  transform: translateY(-4px);
+}
+.ficha--2 {
+  transform: translateX(-14px) rotate(8deg);
+}
+
+.empty-state:hover .ficha--0 {
+  transform: translateX(6px) rotate(-12deg);
+}
+.empty-state:hover .ficha--2 {
+  transform: translateX(-6px) rotate(12deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ficha {
+    transition: none;
+  }
 }
 
 .empty-state-title {
   font-family: var(--font-ui);
   font-weight: 600;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--color-negro-suave);
   margin: 0 0 6px;
 }
@@ -19,4 +85,16 @@
   font-family: var(--font-ui);
   font-size: 13px;
   margin: 0;
+  max-width: 42ch;
+}
+
+.empty-state__acciones {
+  margin-top: 16px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.empty-state__acciones:empty {
+  display: none;
 }

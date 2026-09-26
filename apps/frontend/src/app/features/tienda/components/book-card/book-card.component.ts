@@ -5,6 +5,7 @@ import { AuthService } from '@core/auth/auth.service';
 import { CarritoService } from '@domain/carrito/carrito.service';
 import { ListaDeseosService } from '@domain/lista-deseos/lista-deseos.service';
 import { Libro } from '@domain/catalogo/catalogo.model';
+import { ToastService } from '@core/toast/toast.service';
 
 @Component({
   selector: 'app-book-card',
@@ -14,6 +15,7 @@ import { Libro } from '@domain/catalogo/catalogo.model';
   styleUrl: './book-card.component.css',
 })
 export class BookCardComponent {
+  private readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
   private readonly carritoService = inject(CarritoService);
   private readonly router = inject(Router);
@@ -38,6 +40,7 @@ export class BookCardComponent {
 
     this.carritoService.agregarItem(this.libro().id).subscribe(() => {
       this.agregado.set(true);
+      this.toast.exito(`«${this.libro().titulo}» se agregó al carrito`);
       setTimeout(() => this.agregado.set(false), 1500);
     });
   }

@@ -9,6 +9,8 @@ import {
   numeroOrden,
   pasosRastreo,
 } from '@domain/pedidos/pedido-estado';
+import { ListaSkeletonComponent } from '@shared/ui/skeleton/lista-skeleton.component';
+import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
 
 const FILTROS: (EstadoPedidoLinea | 'activos')[] = [
   'activos',
@@ -22,7 +24,7 @@ const FILTROS: (EstadoPedidoLinea | 'activos')[] = [
 
 @Component({
   selector: 'app-pedidos-linea',
-  imports: [CurrencyPipe, DatePipe],
+  imports: [EmptyStateComponent, ListaSkeletonComponent, CurrencyPipe, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../../../../shared/styles/cuenta-shared.css',
   template: `
@@ -49,7 +51,7 @@ const FILTROS: (EstadoPedidoLinea | 'activos')[] = [
       }
 
       @if (cargando()) {
-        <p class="cuenta-hint">Cargando...</p>
+        <app-lista-skeleton [filas]="3" alto="96px" />
       } @else {
         @for (p of visibles(); track p.id) {
           <article class="compra">
@@ -100,7 +102,7 @@ const FILTROS: (EstadoPedidoLinea | 'activos')[] = [
             }
           </article>
         } @empty {
-          <p class="cuenta-hint">No hay pedidos en este filtro.</p>
+          <app-empty-state icono="pedidos" title="No hay pedidos en este filtro" />
         }
       }
     </section>

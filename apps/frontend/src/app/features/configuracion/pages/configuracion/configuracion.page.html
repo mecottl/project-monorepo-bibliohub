@@ -4,9 +4,6 @@
   <div class="configuracion__panel">
     <h2 class="font-display">Perfil</h2>
 
-    @if (perfilMensaje()) {
-      <p class="configuracion__mensaje-ok" role="status">{{ perfilMensaje() }}</p>
-    }
     @if (perfilError()) {
       <p class="configuracion__error">{{ perfilError() }}</p>
     }
@@ -32,9 +29,6 @@
   <div class="configuracion__panel">
     <h2 class="font-display">Cambiar contraseña</h2>
 
-    @if (passwordMensaje()) {
-      <p class="configuracion__mensaje-ok" role="status">{{ passwordMensaje() }}</p>
-    }
     @if (passwordError()) {
       <p class="configuracion__error">{{ passwordError() }}</p>
     }

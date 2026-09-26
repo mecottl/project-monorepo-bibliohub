@@ -1,7 +1,16 @@
 <div class="empty-state" role="status">
+  <div class="empty-state__fichas" aria-hidden="true">
+    @for (ruta of fichas(); track $index) {
+      <span class="ficha ficha--{{ $index }}">
+        <svg viewBox="0 0 24 24"><path [attr.d]="ruta" /></svg>
+      </span>
+    }
+  </div>
   <p class="empty-state-title">{{ title() }}</p>
   @if (description()) {
     <p class="empty-state-description">{{ description() }}</p>
   }
-  <ng-content></ng-content>
+  <div class="empty-state__acciones">
+    <ng-content></ng-content>
+  </div>
 </div>

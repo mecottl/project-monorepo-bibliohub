@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { CuentaService, PuntosCuenta } from '@domain/cuenta/cuenta.service';
+import { ListaSkeletonComponent } from '@shared/ui/skeleton/lista-skeleton.component';
+import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
 
 @Component({
   selector: 'app-cuenta-puntos',
-  imports: [DatePipe],
+  imports: [EmptyStateComponent, ListaSkeletonComponent, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../../../shared/styles/cuenta-shared.css',
   template: `
@@ -35,11 +37,15 @@ import { CuentaService, PuntosCuenta } from '@domain/cuenta/cuenta.service';
               <span [class]="m.tipo">{{ m.tipo === 'ganado' ? '+' : '−' }}{{ m.puntos }}</span>
             </div>
           } @empty {
-            <p class="cuenta-hint">Aún no tienes movimientos.</p>
+            <app-empty-state
+              icono="deseos"
+              title="Aún no tienes movimientos"
+              description="Tus puntos ganados y canjeados aparecerán aquí."
+            />
           }
         </div>
       } @else {
-        <p class="cuenta-hint">Cargando...</p>
+        <app-lista-skeleton [filas]="3" alto="72px" />
       }
     </section>
   `,

@@ -13,11 +13,11 @@
 }
 
 .btn-primary:hover {
-  background: var(--color-cafe-claro);
+  background: var(--color-cafe-oscuro-fondo);
 }
 
 .btn-primary:active {
-  background: var(--color-cafe-oscuro-fondo);
+  background: color-mix(in srgb, var(--color-cafe-oscuro-fondo) 80%, black);
 }
 
 .btn-primary:disabled {

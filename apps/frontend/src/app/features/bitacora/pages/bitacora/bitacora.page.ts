@@ -12,6 +12,7 @@ import {
   EntradaBitacora,
   FiltrosBitacora,
 } from '@domain/bitacora/bitacora.model';
+import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
 
 const LIMITE = 20;
 
@@ -31,7 +32,7 @@ const resumen = (v: Record<string, unknown> | null) =>
 
 @Component({
   selector: 'app-bitacora',
-  imports: [DatePipe, FormsModule, DataTableComponent, PaginationComponent],
+  imports: [EmptyStateComponent, DatePipe, FormsModule, DataTableComponent, PaginationComponent],
   templateUrl: './bitacora.page.html',
   styleUrl: './bitacora.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

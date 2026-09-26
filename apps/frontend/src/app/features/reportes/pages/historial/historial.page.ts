@@ -17,6 +17,7 @@ import {
   VentaHistorial,
   DetalleHistorial,
 } from '@domain/reportes/historial.model';
+import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
 
 const LIMITE = 15;
 
@@ -35,6 +36,7 @@ const ETIQUETA_ESTADO: Record<string, string> = {
 @Component({
   selector: 'app-historial-ventas',
   imports: [
+    EmptyStateComponent,
     CurrencyPipe,
     DatePipe,
     FormsModule,
