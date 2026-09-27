@@ -1,7 +1,7 @@
 .empleados {
   display: flex;
   flex-direction: column;
-  max-width: 1000px;
+  gap: 20px;
 }
 
 .empleados__error {

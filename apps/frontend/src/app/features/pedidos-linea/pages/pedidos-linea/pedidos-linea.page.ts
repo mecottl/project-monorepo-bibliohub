@@ -11,6 +11,7 @@ import {
 } from '@domain/pedidos/pedido-estado';
 import { ListaSkeletonComponent } from '@shared/ui/skeleton/lista-skeleton.component';
 import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
+import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
 
 const FILTROS: (EstadoPedidoLinea | 'activos')[] = [
   'activos',
@@ -24,12 +25,18 @@ const FILTROS: (EstadoPedidoLinea | 'activos')[] = [
 
 @Component({
   selector: 'app-pedidos-linea',
-  imports: [EmptyStateComponent, ListaSkeletonComponent, CurrencyPipe, DatePipe],
+  imports: [
+    EmptyStateComponent,
+    ListaSkeletonComponent,
+    PageHeaderComponent,
+    CurrencyPipe,
+    DatePipe,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../../../../shared/styles/cuenta-shared.css',
   template: `
-    <section class="cuenta-page">
-      <h1 class="font-display">Pedidos en línea</h1>
+    <section class="cuenta-page pedidos-linea-admin">
+      <app-page-header titulo="Pedidos en línea" />
 
       <div class="chips" role="group" aria-label="Filtrar por estado">
         @for (f of filtros; track f) {
@@ -107,6 +114,14 @@ const FILTROS: (EstadoPedidoLinea | 'activos')[] = [
     </section>
   `,
   styles: `
+    /* Esta página vive en el sidebar de admin, no en Mi cuenta: .cuenta-page centra en una
+       columna de 900px (pensada para el cliente); aquí se quita para usar todo el ancho
+       como el resto de listados de administración. */
+    .pedidos-linea-admin {
+      max-width: none;
+      margin: 0;
+      padding: 0;
+    }
     .pedido-items {
       margin: 0;
       padding-left: 18px;
