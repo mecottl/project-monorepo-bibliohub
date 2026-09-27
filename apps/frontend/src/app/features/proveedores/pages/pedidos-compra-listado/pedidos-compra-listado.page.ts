@@ -11,6 +11,7 @@ import { DialogComponent } from '@shared/ui/dialog/dialog.component';
 import { DrawerComponent } from '@shared/ui/drawer/drawer.component';
 import { SearchInputComponent } from '@shared/ui/search-input/search-input.component';
 import { ConfirmModalComponent } from '@shared/ui/confirm-modal/confirm-modal.component';
+import { ToastService } from '@core/toast/toast.service';
 import { ProveedoresService } from '../../services/proveedores.service';
 import { CatalogoService } from '@domain/catalogo/catalogo.service';
 import { EstadoPedidoCompra, PedidoCompra } from '../../models/pedido-compra.model';
@@ -54,6 +55,7 @@ export class PedidosCompraListadoPage {
   private readonly proveedoresService = inject(ProveedoresService);
   private readonly catalogoService = inject(CatalogoService);
   private readonly fb = inject(FormBuilder);
+  private readonly toast = inject(ToastService);
 
   pedidos = signal<PedidoCompra[]>([]);
   loading = signal(true);
@@ -222,8 +224,15 @@ export class PedidosCompraListadoPage {
     this.proveedoresService.obtenerPedido(pedido.id).subscribe({
       next: (completo) => {
         this.pedidoSeleccionado.set(completo);
+        // Si aún no se ha recibido nada, se asume la recepción más común (todo lo
+        // solicitado llegó) — el empleado corrige la cantidad solo si fue parcial.
         this.cantidadesRecibidas.set(
-          Object.fromEntries((completo.detalles ?? []).map((d) => [d.id, d.cantidadRecibida])),
+          Object.fromEntries(
+            (completo.detalles ?? []).map((d) => [
+              d.id,
+              d.cantidadRecibida || d.cantidadSolicitada,
+            ]),
+          ),
         );
         this.cargandoDetalle.set(false);
       },
@@ -259,12 +268,18 @@ export class PedidosCompraListadoPage {
       next: (actualizado) => {
         this.pedidoSeleccionado.set(actualizado);
         this.cantidadesRecibidas.set(
-          Object.fromEntries((actualizado.detalles ?? []).map((d) => [d.id, d.cantidadRecibida])),
+          Object.fromEntries(
+            (actualizado.detalles ?? []).map((d) => [
+              d.id,
+              d.cantidadRecibida || d.cantidadSolicitada,
+            ]),
+          ),
         );
         this.guardandoRecepcion.set(false);
         this.pedidos.update((actuales) =>
           actuales.map((p) => (p.id === actualizado.id ? actualizado : p)),
         );
+        this.toast.exito(`Recepción registrada: ${this.etiquetasEstado[actualizado.estado]}.`);
       },
       error: (err) => {
         this.guardandoRecepcion.set(false);
