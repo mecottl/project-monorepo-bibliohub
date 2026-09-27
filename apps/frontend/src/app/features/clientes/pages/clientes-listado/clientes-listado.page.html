@@ -12,7 +12,8 @@
     [data]="clientes()"
     [loading]="loading()"
     trackByKey="id"
-    (rowClick)="irAFicha($event)"
+    [rowActionsTemplate]="acciones"
+    (rowClick)="abrirEditar($event)"
   >
     <app-empty-state
       emptyState
@@ -21,5 +22,92 @@
     />
   </app-data-table>
 
+  <ng-template #acciones let-cliente>
+    <button type="button" class="link-btn" (click)="abrirAjuste(cliente)">Ajustar puntos</button>
+  </ng-template>
+
   <app-pagination [page]="page()" [totalPages]="totalPages()" (pageChange)="onPageChange($event)" />
+
+  <app-dialog [abierto]="editando() !== null" titulo="Editar cliente" (cerrado)="cerrarEditar()">
+    <form [formGroup]="editarForm" (ngSubmit)="guardarEdicion()">
+      @if (errorEdicion()) {
+        <p class="clientes-listado__error" role="alert">{{ errorEdicion() }}</p>
+      }
+
+      <div class="field">
+        <label for="nombre">Nombre</label>
+        <input
+          id="nombre"
+          type="text"
+          formControlName="nombre"
+          placeholder="Aún sin nombre (cliente solo teléfono)"
+        />
+      </div>
+
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" type="email" formControlName="email" />
+      </div>
+
+      <div class="field field--checkbox">
+        <label for="cuentaActiva">
+          <input id="cuentaActiva" type="checkbox" formControlName="cuentaActiva" />
+          Cuenta activa
+        </label>
+      </div>
+
+      <div class="dialog-actions">
+        <button type="button" class="btn-outline" (click)="cerrarEditar()">Cancelar</button>
+        <button
+          type="submit"
+          class="btn-primary"
+          [disabled]="editarForm.invalid || guardandoEdicion()"
+        >
+          {{ guardandoEdicion() ? 'Guardando…' : 'Guardar' }}
+        </button>
+      </div>
+    </form>
+  </app-dialog>
+
+  <app-dialog [abierto]="ajustando() !== null" titulo="Ajustar puntos" (cerrado)="cerrarAjuste()">
+    @if (ajustando(); as cliente) {
+      <p class="clientes-listado__saldo">
+        Saldo actual: <strong>{{ cliente.puntosSaldo }}</strong> puntos
+      </p>
+    }
+    <form [formGroup]="ajusteForm" (ngSubmit)="ajustarPuntos()">
+      <div class="field">
+        <label for="tipo">Tipo</label>
+        <select id="tipo" formControlName="tipo">
+          <option value="ganado">Sumar (ganado)</option>
+          <option value="canjeado">Restar (canjeado)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="puntos">Puntos</label>
+        <input id="puntos" type="number" min="1" formControlName="puntos" />
+      </div>
+
+      <div class="field">
+        <label for="concepto">Concepto (opcional)</label>
+        <input id="concepto" type="text" formControlName="concepto" />
+      </div>
+
+      @if (errorAjuste()) {
+        <p class="clientes-listado__error" role="alert">{{ errorAjuste() }}</p>
+      }
+
+      <div class="dialog-actions">
+        <button type="button" class="btn-outline" (click)="cerrarAjuste()">Cancelar</button>
+        <button
+          type="submit"
+          class="btn-primary"
+          [disabled]="ajusteForm.invalid || guardandoAjuste()"
+        >
+          {{ guardandoAjuste() ? 'Aplicando…' : 'Aplicar ajuste' }}
+        </button>
+      </div>
+    </form>
+  </app-dialog>
 </section>

@@ -15,11 +15,6 @@ export const CLIENTES_ROUTES: Routes = [
             (m) => m.ClientesListadoPage,
           ),
       },
-      {
-        path: ':id',
-        loadComponent: () =>
-          import('./pages/cliente-detalle/cliente-detalle.page').then((m) => m.ClienteDetallePage),
-      },
     ],
   },
 ];

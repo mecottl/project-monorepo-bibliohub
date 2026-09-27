@@ -17,6 +17,7 @@
     [loading]="loading()"
     trackByKey="id"
     [rowActionsTemplate]="acciones"
+    (rowClick)="abrirEditar($event)"
   >
     <app-empty-state
       emptyState
@@ -26,10 +27,7 @@
   </app-data-table>
 
   <ng-template #acciones let-proveedor>
-    <button type="button" class="proveedores-listado__accion" (click)="abrirEditar(proveedor)">
-      Editar
-    </button>
-    <button type="button" class="proveedores-listado__accion" (click)="pedirEliminar(proveedor)">
+    <button type="button" class="link-btn link-btn--danger" (click)="pedirEliminar(proveedor)">
       Desactivar
     </button>
   </ng-template>

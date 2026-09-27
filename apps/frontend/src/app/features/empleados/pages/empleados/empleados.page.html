@@ -15,6 +15,7 @@
     [loading]="loadingEmpleados()"
     trackByKey="id"
     [rowActionsTemplate]="acciones"
+    (rowClick)="abrirEditar($event)"
   />
 
   <ng-template #acciones let-empleado>
@@ -22,6 +23,36 @@
       {{ empleado.activo ? 'Desactivar' : 'Reactivar' }}
     </button>
   </ng-template>
+
+  <app-dialog [abierto]="editando() !== null" titulo="Editar empleado" (cerrado)="cerrarEditar()">
+    <form [formGroup]="editarForm" (ngSubmit)="guardarEdicion()">
+      @if (editarError()) {
+        <p class="empleados__error">{{ editarError() }}</p>
+      }
+
+      <div class="field">
+        <label for="editarNombre">Nombre</label>
+        <input id="editarNombre" type="text" formControlName="nombre" />
+      </div>
+      <div class="field">
+        <label for="editarRol">Rol</label>
+        <select id="editarRol" formControlName="rol">
+          <option value="cajero">Cajero</option>
+          <option value="admin">Administrador</option>
+        </select>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn-outline" (click)="cerrarEditar()">Cancelar</button>
+        <button
+          type="submit"
+          class="btn-primary"
+          [disabled]="editarForm.invalid || guardandoEdicion()"
+        >
+          {{ guardandoEdicion() ? 'Guardando…' : 'Guardar' }}
+        </button>
+      </div>
+    </form>
+  </app-dialog>
 
   <app-dialog [abierto]="mostrarForm()" titulo="Nuevo empleado" (cerrado)="cerrarForm()">
     <form [formGroup]="nuevoEmpleadoForm" (ngSubmit)="crearEmpleado()">

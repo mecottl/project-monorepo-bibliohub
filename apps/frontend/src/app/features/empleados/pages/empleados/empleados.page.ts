@@ -53,6 +53,15 @@ export class EmpleadosPage {
     rol: ['cajero' as 'cajero' | 'admin', [Validators.required]],
   });
 
+  editando = signal<Empleado | null>(null);
+  editarError = signal<string | null>(null);
+  guardandoEdicion = signal(false);
+
+  editarForm = this.fb.nonNullable.group({
+    nombre: ['', [Validators.required]],
+    rol: ['cajero' as 'cajero' | 'admin', [Validators.required]],
+  });
+
   columnasEmpleados: DataTableColumn<Empleado>[] = [
     { key: 'nombre', label: 'Nombre' },
     { key: 'usuario', label: 'Usuario' },
@@ -106,6 +115,38 @@ export class EmpleadosPage {
 
   onSearch(valor: string): void {
     this.busqueda.set(valor);
+  }
+
+  abrirEditar(empleado: Empleado): void {
+    this.editando.set(empleado);
+    this.editarError.set(null);
+    this.editarForm.reset({ nombre: empleado.nombre, rol: empleado.rol });
+  }
+
+  cerrarEditar(): void {
+    this.editando.set(null);
+  }
+
+  guardarEdicion(): void {
+    const empleado = this.editando();
+    if (!empleado || this.editarForm.invalid) return;
+
+    this.guardandoEdicion.set(true);
+    this.editarError.set(null);
+
+    this.empleadosService.actualizar(empleado.id, this.editarForm.getRawValue()).subscribe({
+      next: (actualizado) => {
+        this.empleados.update((actuales) =>
+          actuales.map((e) => (e.id === actualizado.id ? actualizado : e)),
+        );
+        this.guardandoEdicion.set(false);
+        this.cerrarEditar();
+      },
+      error: (err) => {
+        this.guardandoEdicion.set(false);
+        this.editarError.set(err?.error?.message ?? 'No se pudo guardar los cambios.');
+      },
+    });
   }
 
   toggleActivo(empleado: Empleado): void {
