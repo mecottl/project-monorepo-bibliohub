@@ -4,6 +4,25 @@
   gap: 20px;
 }
 
+.clientes-listado__avatar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.clientes-listado__avatar div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.clientes-listado__avatar-meta {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--color-gris-oscuro);
+}
+
 .clientes-listado__error {
   color: var(--color-error-texto);
   font-size: 14px;

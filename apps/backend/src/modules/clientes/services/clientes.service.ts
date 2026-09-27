@@ -139,6 +139,15 @@ export class ClientesService {
   async update(id: string, dto: UpdateClienteDto): Promise<ClienteSinPassword> {
     await this.buscarClienteSimple(id);
 
+    if (dto.telefono) {
+      const conTelefono = await this.clienteRepository.findOne({
+        where: { telefono: dto.telefono },
+      });
+      if (conTelefono && conTelefono.id !== id) {
+        throw new ConflictException(`Ya existe un cliente con el teléfono ${dto.telefono}`);
+      }
+    }
+
     await this.clienteRepository.update(id, {
       ...dto,
       updatedAt: new Date(),

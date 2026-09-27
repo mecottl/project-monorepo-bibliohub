@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { startWith } from 'rxjs';
@@ -10,6 +11,7 @@ import { PaginationComponent } from '@shared/ui/pagination/pagination.component'
 import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
 import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
 import { DialogComponent } from '@shared/ui/dialog/dialog.component';
+import { KodamaAvatarComponent } from '@shared/ui/kodama-avatar/kodama-avatar.component';
 import { ClientesService } from '@domain/clientes/clientes.service';
 import { Cliente, TipoAjustePuntos } from '@domain/clientes/cliente.model';
 
@@ -27,7 +29,9 @@ const MOTIVOS_AJUSTE: Record<TipoAjustePuntos, string[]> = {
     EmptyStateComponent,
     PageHeaderComponent,
     DialogComponent,
+    KodamaAvatarComponent,
     ReactiveFormsModule,
+    DatePipe,
   ],
   templateUrl: './clientes-listado.page.html',
   styleUrl: './clientes-listado.page.css',
@@ -77,6 +81,7 @@ export class ClientesListadoPage {
     // una venta) todavía sin nombre. minLength no valida valores vacíos, así
     // que solo aplica si sí se escribe algo.
     nombre: ['', [Validators.minLength(2)]],
+    telefono: ['', [Validators.required, Validators.pattern(/^[0-9]{10}$/)]],
     email: ['', [Validators.email]],
     cuentaActiva: [true],
   });
@@ -144,6 +149,7 @@ export class ClientesListadoPage {
     this.errorEdicion.set(null);
     this.editarForm.reset({
       nombre: cliente.nombre ?? '',
+      telefono: cliente.telefono,
       email: cliente.email ?? '',
       cuentaActiva: cliente.cuentaActiva,
     });
@@ -162,11 +168,12 @@ export class ClientesListadoPage {
 
     this.guardandoEdicion.set(true);
     this.errorEdicion.set(null);
-    const { nombre, email, cuentaActiva } = this.editarForm.getRawValue();
+    const { nombre, telefono, email, cuentaActiva } = this.editarForm.getRawValue();
 
     this.clientesService
       .actualizarCliente(cliente.id, {
         nombre: nombre || null,
+        telefono,
         email: email || undefined,
         cuentaActiva,
       })

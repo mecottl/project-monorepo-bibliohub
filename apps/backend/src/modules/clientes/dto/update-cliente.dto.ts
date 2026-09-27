@@ -1,4 +1,4 @@
-import { IsOptional, IsString, IsEmail, IsBoolean, MaxLength } from 'class-validator';
+import { IsOptional, IsString, IsEmail, IsBoolean, Matches, MaxLength } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
 export class UpdateClienteDto {
@@ -13,6 +13,13 @@ export class UpdateClienteDto {
   @IsString()
   @MaxLength(120)
   nombre?: string | null;
+
+  @ApiPropertyOptional({ example: '9991234567' })
+  @IsOptional()
+  @Matches(/^[0-9]{10}$/, {
+    message: 'El teléfono debe contener solo dígitos (10)',
+  })
+  telefono?: string;
 
   @ApiPropertyOptional({ example: 'maria@example.com' })
   @IsOptional()

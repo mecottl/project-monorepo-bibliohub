@@ -30,6 +30,18 @@
 
   <app-dialog [abierto]="editando() !== null" titulo="Editar cliente" (cerrado)="cerrarEditar()">
     <form [formGroup]="editarForm" (ngSubmit)="guardarEdicion()">
+      @if (editando(); as cliente) {
+        <div class="clientes-listado__avatar">
+          <app-kodama-avatar [semilla]="cliente.id" [size]="48" />
+          <div>
+            <strong>{{ cliente.nombre ?? 'Sin nombre (solo teléfono)' }}</strong>
+            <span class="clientes-listado__avatar-meta"
+              >Cliente desde {{ cliente.fechaRegistro | date: 'dd/MM/yyyy' }}</span
+            >
+          </div>
+        </div>
+      }
+
       @if (errorEdicion()) {
         <p class="clientes-listado__error" role="alert">{{ errorEdicion() }}</p>
       }
@@ -42,6 +54,11 @@
           formControlName="nombre"
           placeholder="Aún sin nombre (cliente solo teléfono)"
         />
+      </div>
+
+      <div class="field">
+        <label for="telefono">Teléfono</label>
+        <input id="telefono" type="tel" formControlName="telefono" maxlength="10" />
       </div>
 
       <div class="field">

@@ -28,6 +28,7 @@ export interface ClientesQuery {
 
 export interface UpdateClientePayload {
   nombre?: string | null;
+  telefono?: string;
   email?: string;
   cuentaActiva?: boolean;
 }
