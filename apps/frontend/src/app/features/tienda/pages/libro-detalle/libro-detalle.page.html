@@ -67,11 +67,11 @@
     @if (sugeridos().length) {
       <section class="libro-detalle__sugeridos">
         <h2 class="font-display">También te puede interesar</h2>
-        <div class="libro-detalle__sugeridos-grid">
+        <app-estante etiqueta="También te puede interesar">
           @for (sugerido of sugeridos(); track sugerido.id) {
             <app-book-card [libro]="sugerido" />
           }
-        </div>
+        </app-estante>
       </section>
     }
   }

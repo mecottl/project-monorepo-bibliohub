@@ -2,7 +2,7 @@
   <h1 class="font-display">Reportes</h1>
   <app-reportes-tabs />
 
-  <div class="hist__filtros">
+  <div class="filtros-bar">
     <label
       >Desde
       <input type="date" [ngModel]="desde()" (ngModelChange)="filtrar(() => desde.set($event))" />
@@ -28,7 +28,7 @@
         <option value="cancelada">Canceladas</option>
       </select>
     </label>
-    <label class="hist__buscar"
+    <label class="filtros-bar__buscar"
       >Buscar
       <input
         type="search"
@@ -37,7 +37,7 @@
         (ngModelChange)="filtrar(() => busqueda.set($event), true)"
       />
     </label>
-    <div class="hist__acciones">
+    <div class="filtros-bar__acciones">
       <button type="button" class="btn-outline" (click)="limpiar()">Limpiar</button>
       <button type="button" class="btn-outline" (click)="exportar()">Descargar Excel</button>
     </div>

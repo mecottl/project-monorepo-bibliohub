@@ -3,10 +3,11 @@ import { DatePipe } from '@angular/common';
 import { CuentaService, PuntosCuenta } from '@domain/cuenta/cuenta.service';
 import { ListaSkeletonComponent } from '@shared/ui/skeleton/lista-skeleton.component';
 import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
+import { PuntosCardComponent } from '@shared/ui/puntos-card/puntos-card.component';
 
 @Component({
   selector: 'app-cuenta-puntos',
-  imports: [EmptyStateComponent, ListaSkeletonComponent, DatePipe],
+  imports: [PuntosCardComponent, EmptyStateComponent, ListaSkeletonComponent, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../../../shared/styles/cuenta-shared.css',
   template: `
@@ -14,14 +15,16 @@ import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.componen
       <h1 class="font-display">Mis puntos</h1>
 
       @if (datos(); as datos) {
-        <div class="cuenta-card puntos-saldo">
-          <span class="cuenta-hint">Saldo disponible</span>
-          <strong>{{ datos.saldo }}</strong>
-          <span class="cuenta-hint">
-            Ganas 1 punto por cada \${{ datos.pesosPorPunto }} de compra y cada punto equivale a
-            \${{ datos.pesosPorPuntoCanjeado }} de descuento.
-          </span>
-        </div>
+        <app-puntos-card
+          [saldo]="datos.saldo"
+          [detalle]="
+            'Ganas 1 punto por cada $' +
+            datos.pesosPorPunto +
+            ' de compra y cada punto equivale a $' +
+            datos.pesosPorPuntoCanjeado +
+            ' de descuento.'
+          "
+        />
 
         <div class="cuenta-card">
           <h2 class="font-display">Movimientos</h2>

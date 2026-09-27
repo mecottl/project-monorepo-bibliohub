@@ -10,6 +10,7 @@ import { MenuIconComponent } from '@shared/icons/menu-icon.component';
 import { CarritoIconComponent } from '@shared/icons/carrito-icon.component';
 import { KodamaAvatarComponent } from '@shared/ui/kodama-avatar/kodama-avatar.component';
 import { UsuarioIconComponent } from '@shared/icons/usuario-icon.component';
+import { PaletaComandosService } from '@layouts/main-layout/paleta-comandos/paleta-comandos.service';
 
 @Component({
   selector: 'app-topbar',
@@ -30,6 +31,7 @@ export class TopbarComponent {
   busqueda = inject(CatalogoBusquedaService);
   carritoService = inject(CarritoService);
   readonly panel = inject(CarritoPanelService);
+  readonly paleta = inject(PaletaComandosService);
   private readonly router = inject(Router);
   private readonly deseos = inject(ListaDeseosService);
 

@@ -10,18 +10,29 @@ import { loadStripe, Stripe, StripeElements } from '@stripe/stripe-js';
 import { STRIPE_PUBLISHABLE_KEY } from '@core/api.config';
 import { CuentaService, TarjetaGuardada } from '@domain/cuenta/cuenta.service';
 import { token, esOscuro } from '@core/theme/theme.service';
+import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
+import { DialogComponent } from '@shared/ui/dialog/dialog.component';
 
 @Component({
   selector: 'app-cuenta-tarjetas',
+  imports: [PageHeaderComponent, DialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../../../shared/styles/cuenta-shared.css',
   template: `
     <section class="cuenta-page">
-      <h1 class="font-display">Facturación y tarjetas</h1>
+      <app-page-header titulo="Facturación y tarjetas">
+        <button type="button" class="btn-primary" (click)="abrirFormulario()">
+          + Agregar tarjeta
+        </button>
+      </app-page-header>
 
-      <div class="cuenta-lista">
+      @if (error() && !mostrarForm()) {
+        <p class="cuenta-error">{{ error() }}</p>
+      }
+
+      <div class="card__filas">
         @for (t of tarjetas(); track t.id) {
-          <div class="cuenta-fila">
+          <div class="card__fila">
             <span>
               <strong>{{ t.marca.toUpperCase() }}</strong> •••• {{ t.ultimos4 }}
               @if (t.predeterminada) {
@@ -30,13 +41,13 @@ import { token, esOscuro } from '@core/theme/theme.service';
               <br />
               <small>Vence {{ t.expMes }}/{{ t.expAnio }}</small>
             </span>
-            <span>
+            <span class="card__fila-acciones">
               @if (!t.predeterminada) {
-                <button type="button" class="cuenta-link-btn" (click)="predeterminada(t.id)">
+                <button type="button" class="link-btn" (click)="predeterminada(t.id)">
                   Hacer predeterminada
                 </button>
               }
-              <button type="button" class="cuenta-link-btn" (click)="eliminar(t.id)">
+              <button type="button" class="link-btn link-btn--danger" (click)="eliminar(t.id)">
                 Eliminar
               </button>
             </span>
@@ -46,28 +57,18 @@ import { token, esOscuro } from '@core/theme/theme.service';
         }
       </div>
 
-      @if (formularioAbierto()) {
-        <div class="cuenta-card">
-          <h2 class="font-display">Agregar tarjeta</h2>
-          <div id="stripe-tarjeta-element"></div>
-          @if (error()) {
-            <p class="cuenta-error">{{ error() }}</p>
-          }
-          <div class="cuenta-lista">
-            <button type="button" class="btn-primary" [disabled]="guardando()" (click)="guardar()">
-              {{ guardando() ? 'Guardando…' : 'Guardar tarjeta' }}
-            </button>
-            <button type="button" class="btn-outline" (click)="cancelar()">Cancelar</button>
-          </div>
-        </div>
-      } @else {
-        <button type="button" class="btn-primary" (click)="abrirFormulario()">
-          + Agregar tarjeta
-        </button>
+      <app-dialog [abierto]="mostrarForm()" titulo="Agregar tarjeta" (cerrado)="cancelar()">
+        <div id="stripe-tarjeta-element"></div>
         @if (error()) {
           <p class="cuenta-error">{{ error() }}</p>
         }
-      }
+        <div class="cuenta-acciones">
+          <button type="button" class="btn-outline" (click)="cancelar()">Cancelar</button>
+          <button type="button" class="btn-primary" [disabled]="guardando()" (click)="guardar()">
+            {{ guardando() ? 'Guardando…' : 'Guardar tarjeta' }}
+          </button>
+        </div>
+      </app-dialog>
     </section>
   `,
 })
@@ -76,7 +77,7 @@ export class TarjetasPage {
   private readonly injector = inject(Injector);
 
   tarjetas = signal<TarjetaGuardada[]>([]);
-  formularioAbierto = signal(false);
+  mostrarForm = signal(false);
   guardando = signal(false);
   error = signal<string | null>(null);
 
@@ -110,8 +111,8 @@ export class TarjetasPage {
 
     this.cuenta.iniciarGuardadoTarjeta().subscribe({
       next: ({ clientSecret }) => {
-        this.formularioAbierto.set(true);
-        // App zoneless: hay que esperar al render real para que exista el div.
+        this.mostrarForm.set(true);
+        // App zoneless: hay que esperar al render real para que exista el div del diálogo.
         afterNextRender(() => this.montar(clientSecret), { injector: this.injector });
       },
       error: (err) => this.error.set(err?.error?.message ?? 'No se pudo iniciar el guardado.'),
@@ -160,7 +161,7 @@ export class TarjetasPage {
 
   cancelar(): void {
     this.elements = null;
-    this.formularioAbierto.set(false);
+    this.mostrarForm.set(false);
   }
 
   eliminar(id: string): void {

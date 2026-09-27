@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '@core/auth/auth.service';
 import { DataTableColumn } from '@shared/ui/data-table/data-table.model';
 import { CambioOrden, DataTableComponent } from '@shared/ui/data-table/data-table.component';
@@ -7,18 +7,21 @@ import { SearchInputComponent } from '@shared/ui/search-input/search-input.compo
 import { PaginationComponent } from '@shared/ui/pagination/pagination.component';
 import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
 import { ConfirmModalComponent } from '@shared/ui/confirm-modal/confirm-modal.component';
+import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
+import { SectionTabsComponent, Pestana } from '@shared/ui/section-tabs/section-tabs.component';
 import { CatalogoService } from '@domain/catalogo/catalogo.service';
 import { Libro, LibroAutor } from '@domain/catalogo/catalogo.model';
 
 @Component({
   selector: 'app-libros-listado',
   imports: [
-    RouterLink,
     DataTableComponent,
     SearchInputComponent,
     PaginationComponent,
     EmptyStateComponent,
     ConfirmModalComponent,
+    PageHeaderComponent,
+    SectionTabsComponent,
   ],
   templateUrl: './libros-listado.page.html',
   styleUrl: './libros-listado.page.css',
@@ -29,6 +32,11 @@ export class LibrosListadoPage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   readonly auth = inject(AuthService);
+
+  readonly pestanas: Pestana[] = [
+    { etiqueta: 'Libros', ruta: '/inventario' },
+    { etiqueta: 'Catálogo', ruta: '/inventario/catalogo' },
+  ];
 
   libros = signal<Libro[]>([]);
   total = signal(0);

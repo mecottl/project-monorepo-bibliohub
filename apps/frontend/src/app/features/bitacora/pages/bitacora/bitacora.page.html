@@ -5,7 +5,7 @@
     cancelaciones, empleados y configuración.
   </p>
 
-  <div class="bit__filtros">
+  <div class="filtros-bar">
     <label
       >Desde
       <input type="date" [ngModel]="desde()" (ngModelChange)="filtrar(() => desde.set($event))" />
@@ -23,7 +23,7 @@
         }
       </select>
     </label>
-    <div class="bit__acciones">
+    <div class="filtros-bar__acciones">
       <button type="button" class="btn-outline" (click)="exportar()">Descargar Excel</button>
     </div>
   </div>

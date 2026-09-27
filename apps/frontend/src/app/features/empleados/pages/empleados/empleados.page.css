@@ -1,0 +1,19 @@
+.empleados {
+  display: flex;
+  flex-direction: column;
+  max-width: 1000px;
+}
+
+.empleados__error {
+  color: var(--color-error-texto);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  margin: 0 0 12px;
+}
+
+.empleados__modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}

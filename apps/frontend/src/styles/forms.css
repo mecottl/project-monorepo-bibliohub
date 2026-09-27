@@ -1,0 +1,139 @@
+/* Tarjeta y campos comunes para pantallas de administración y Mi cuenta. Reemplaza los estilos
+   duplicados que había en cuenta-shared.css, ajustes-panel.css y hojas propias de cada página
+   (hist__*, bit__*, mov__*…). Se usa junto con .field (buttons.css) para inputs/labels. */
+
+.card {
+  background: var(--color-superficie);
+  border: 1px solid var(--color-beige);
+  border-radius: var(--border-radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: 20px 22px;
+}
+
+.card + .card {
+  margin-top: 20px;
+}
+
+.card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.card__header h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.card__filas {
+  display: flex;
+  flex-direction: column;
+}
+
+.card__fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--color-beige);
+  font-family: var(--font-ui);
+  font-size: 14px;
+}
+
+.card__fila:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.card__fila-acciones {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.link-btn {
+  border: none;
+  background: none;
+  padding: 4px 6px;
+  color: var(--color-acento-texto);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.link-btn:hover {
+  text-decoration: underline;
+}
+.link-btn--danger {
+  color: var(--color-error-texto);
+}
+
+.filtros-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+  padding: 14px 16px;
+  margin-bottom: 20px;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-beige);
+  border-radius: var(--border-radius-md);
+  font-family: var(--font-ui);
+  font-size: 13px;
+}
+.filtros-bar label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 600;
+  color: var(--color-gris-oscuro);
+}
+.filtros-bar input,
+.filtros-bar select {
+  padding: 8px 10px;
+  border: 1.5px solid var(--color-beige);
+  border-radius: var(--border-radius-sm);
+  font: inherit;
+  font-weight: 400;
+  color: var(--color-negro-suave);
+  background: var(--color-superficie);
+}
+.filtros-bar__acciones {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+}
+
+/* Chips de filtro (estado, categoría, etc.), no confundir con las pestañas de sección. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.chip {
+  padding: 6px 14px;
+  border: 1.5px solid var(--color-beige);
+  border-radius: 999px;
+  background: var(--color-superficie);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-gris-oscuro);
+  cursor: pointer;
+}
+
+.chip:hover {
+  border-color: var(--color-cafe-medio);
+}
+
+.chip.is-activo {
+  border-color: var(--color-cafe-medio);
+  background: var(--color-cafe-medio);
+  color: var(--color-sobre-acento);
+}

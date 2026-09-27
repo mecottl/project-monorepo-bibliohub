@@ -1,15 +1,13 @@
 <section class="libros-listado">
-  <header class="libros-listado__header">
-    <h1 class="font-display">Inventario — Libros</h1>
+  <app-page-header titulo="Inventario">
     @if (!auth.isCajero()) {
-      <div class="libros-listado__header-actions">
-        <a routerLink="/inventario/catalogo" class="btn-outline"
-          >Autores / editoriales / categorías</a
-        >
-        <button type="button" class="btn-primary" (click)="irACrear()">+ Nuevo libro</button>
-      </div>
+      <button type="button" class="btn-primary" (click)="irACrear()">+ Nuevo libro</button>
     }
-  </header>
+  </app-page-header>
+
+  @if (!auth.isCajero()) {
+    <app-section-tabs etiqueta="Secciones de inventario" [pestanas]="pestanas" />
+  }
 
   <app-search-input
     ariaLabel="Buscar libro por título, autor o ISBN"

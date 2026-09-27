@@ -1,8 +1,11 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DataTableColumn } from '@shared/ui/data-table/data-table.model';
 import { DataTableComponent } from '@shared/ui/data-table/data-table.component';
 import { ConfirmModalComponent } from '@shared/ui/confirm-modal/confirm-modal.component';
+import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
+import { SectionTabsComponent, Pestana } from '@shared/ui/section-tabs/section-tabs.component';
+import { DialogComponent } from '@shared/ui/dialog/dialog.component';
 import { CatalogoService } from '@domain/catalogo/catalogo.service';
 import { Autor, Categoria, Editorial } from '@domain/catalogo/catalogo.model';
 
@@ -10,7 +13,14 @@ type Tab = 'autores' | 'editoriales' | 'categorias';
 
 @Component({
   selector: 'app-catalogo-admin',
-  imports: [ReactiveFormsModule, DataTableComponent, ConfirmModalComponent],
+  imports: [
+    ReactiveFormsModule,
+    DataTableComponent,
+    ConfirmModalComponent,
+    PageHeaderComponent,
+    SectionTabsComponent,
+    DialogComponent,
+  ],
   templateUrl: './catalogo-admin.page.html',
   styleUrl: './catalogo-admin.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -19,7 +29,24 @@ export class CatalogoAdminPage {
   private readonly catalogoService = inject(CatalogoService);
   private readonly fb = inject(FormBuilder);
 
+  readonly pestanasNav: Pestana[] = [
+    { etiqueta: 'Libros', ruta: '/inventario' },
+    { etiqueta: 'Catálogo', ruta: '/inventario/catalogo' },
+  ];
+  readonly pestanasTab: Pestana[] = [
+    { etiqueta: 'Autores', valor: 'autores' },
+    { etiqueta: 'Editoriales', valor: 'editoriales' },
+    { etiqueta: 'Categorías', valor: 'categorias' },
+  ];
+
   tab = signal<Tab>('autores');
+  mostrarForm = signal(false);
+  tituloForm = computed(
+    () =>
+      ({ autores: 'Nuevo autor', editoriales: 'Nueva editorial', categorias: 'Nueva categoría' })[
+        this.tab()
+      ],
+  );
 
   autores = signal<Autor[]>([]);
   editoriales = signal<Editorial[]>([]);
@@ -68,6 +95,15 @@ export class CatalogoAdminPage {
     this.tab.set(tab);
   }
 
+  abrirCrear(): void {
+    this.errorMensaje.set(null);
+    this.mostrarForm.set(true);
+  }
+
+  cerrarForm(): void {
+    this.mostrarForm.set(false);
+  }
+
   private cargarTodo(): void {
     this.loading.set(true);
     this.catalogoService.listarAutores().subscribe((data) => this.autores.set(data));
@@ -94,6 +130,7 @@ export class CatalogoAdminPage {
         next: (autor) => {
           this.autores.update((actuales) => [...actuales, autor]);
           this.autorForm.reset({ nombre: '', nacionalidad: '', biografia: '' });
+          this.mostrarForm.set(false);
         },
         error: () => this.errorMensaje.set('No se pudo crear el autor.'),
       });
@@ -112,6 +149,7 @@ export class CatalogoAdminPage {
         next: (editorial) => {
           this.editoriales.update((actuales) => [...actuales, editorial]);
           this.editorialForm.reset({ nombre: '', pais: '', sitioWeb: '' });
+          this.mostrarForm.set(false);
         },
         error: () => this.errorMensaje.set('No se pudo crear la editorial.'),
       });
@@ -129,6 +167,7 @@ export class CatalogoAdminPage {
         next: (categoria) => {
           this.categorias.update((actuales) => [...actuales, categoria]);
           this.categoriaForm.reset({ nombre: '', descripcion: '' });
+          this.mostrarForm.set(false);
         },
         error: () => this.errorMensaje.set('No se pudo crear la categoría.'),
       });

@@ -1,21 +1,25 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DataTableColumn } from '@shared/ui/data-table/data-table.model';
 import { DataTableComponent } from '@shared/ui/data-table/data-table.component';
 import { ConfirmModalComponent } from '@shared/ui/confirm-modal/confirm-modal.component';
 import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
+import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
+import { SectionTabsComponent, Pestana } from '@shared/ui/section-tabs/section-tabs.component';
+import { DialogComponent } from '@shared/ui/dialog/dialog.component';
 import { ProveedoresService } from '../../services/proveedores.service';
 import { Proveedor } from '../../models/proveedor.model';
 
 @Component({
   selector: 'app-proveedores-listado',
   imports: [
-    RouterLink,
     ReactiveFormsModule,
     DataTableComponent,
     ConfirmModalComponent,
     EmptyStateComponent,
+    PageHeaderComponent,
+    SectionTabsComponent,
+    DialogComponent,
   ],
   templateUrl: './proveedores-listado.page.html',
   styleUrl: './proveedores-listado.page.css',
@@ -39,6 +43,11 @@ export class ProveedoresListadoPage {
     telefono: [''],
     condicionesComerciales: [''],
   });
+
+  readonly pestanas: Pestana[] = [
+    { etiqueta: 'Proveedores', ruta: '/proveedores' },
+    { etiqueta: 'Pedidos de compra', ruta: '/proveedores/pedidos' },
+  ];
 
   columnas: DataTableColumn<Proveedor>[] = [
     { key: 'nombre', label: 'Nombre' },

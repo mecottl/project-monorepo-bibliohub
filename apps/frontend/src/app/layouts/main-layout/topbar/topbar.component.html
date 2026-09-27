@@ -23,6 +23,15 @@
 
   @if (mostrarAdminChrome()) {
     <div class="topbar__actions">
+      <button
+        type="button"
+        class="topbar__paleta"
+        aria-label="Abrir paleta de comandos (Ctrl K)"
+        (click)="paleta.abrir()"
+      >
+        <span>Buscar pantalla o acción…</span>
+        <kbd>Ctrl K</kbd>
+      </button>
       @if (auth.currentUser(); as user) {
         <span class="topbar__user-chip">
           <span class="topbar__avatar" aria-hidden="true">

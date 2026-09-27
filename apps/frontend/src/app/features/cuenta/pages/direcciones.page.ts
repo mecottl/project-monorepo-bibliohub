@@ -3,19 +3,25 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { PedidosService } from '@domain/pedidos/pedidos.service';
 import { DireccionEntrega } from '@domain/pedidos/pedido.model';
 import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
+import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
+import { DialogComponent } from '@shared/ui/dialog/dialog.component';
 
 @Component({
   selector: 'app-cuenta-direcciones',
-  imports: [EmptyStateComponent, ReactiveFormsModule],
+  imports: [EmptyStateComponent, ReactiveFormsModule, PageHeaderComponent, DialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../../../shared/styles/cuenta-shared.css',
   template: `
     <section class="cuenta-page">
-      <h1 class="font-display">Mis direcciones</h1>
+      <app-page-header titulo="Mis direcciones">
+        <button type="button" class="btn-primary" (click)="abrirCrear()">
+          + Agregar dirección
+        </button>
+      </app-page-header>
 
-      <div class="cuenta-lista">
+      <div class="card__filas">
         @for (d of direcciones(); track d.id) {
-          <div class="cuenta-fila">
+          <div class="card__fila">
             <span>
               <strong>{{ d.alias }}</strong>
               @if (d.esPrincipal) {
@@ -27,24 +33,14 @@ import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.componen
                 {{ d.estado }} {{ d.codigoPostal }}</small
               >
             </span>
-            <span class="cuenta-acciones">
+            <span class="card__fila-acciones">
               @if (!d.esPrincipal) {
-                <button
-                  type="button"
-                  class="cuenta-link-btn cuenta-link-btn--editar"
-                  (click)="hacerPrincipal(d)"
-                >
+                <button type="button" class="link-btn" (click)="hacerPrincipal(d)">
                   Usar como principal
                 </button>
               }
-              <button
-                type="button"
-                class="cuenta-link-btn cuenta-link-btn--editar"
-                (click)="editar(d)"
-              >
-                Editar
-              </button>
-              <button type="button" class="cuenta-link-btn" (click)="eliminar(d.id)">
+              <button type="button" class="link-btn" (click)="abrirEditar(d)">Editar</button>
+              <button type="button" class="link-btn link-btn--danger" (click)="eliminar(d.id)">
                 Eliminar
               </button>
             </span>
@@ -58,49 +54,53 @@ import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.componen
         }
       </div>
 
-      <form class="cuenta-card cuenta-form" [formGroup]="form" (ngSubmit)="guardar()">
-        <h2 class="font-display">{{ editandoId() ? 'Editar dirección' : 'Agregar dirección' }}</h2>
-        <div class="field">
-          <label for="alias">Alias</label>
-          <input id="alias" type="text" formControlName="alias" />
-        </div>
-        <div class="field">
-          <label for="calle">Calle y número</label>
-          <input id="calle" type="text" formControlName="calle" />
-        </div>
-        <div class="field">
-          <label for="colonia">Colonia</label>
-          <input id="colonia" type="text" formControlName="colonia" />
-        </div>
-        <div class="cuenta-form-row">
+      <app-dialog
+        [abierto]="mostrarForm()"
+        [titulo]="editandoId() ? 'Editar dirección' : 'Agregar dirección'"
+        (cerrado)="cerrarForm()"
+      >
+        <form [formGroup]="form" (ngSubmit)="guardar()">
           <div class="field">
-            <label for="ciudad">Ciudad</label
-            ><input id="ciudad" type="text" formControlName="ciudad" />
+            <label for="alias">Alias</label>
+            <input id="alias" type="text" formControlName="alias" />
           </div>
           <div class="field">
-            <label for="estado">Estado</label
-            ><input id="estado" type="text" formControlName="estado" />
+            <label for="calle">Calle y número</label>
+            <input id="calle" type="text" formControlName="calle" />
           </div>
           <div class="field">
-            <label for="cp">C.P.</label><input id="cp" type="text" formControlName="codigoPostal" />
+            <label for="colonia">Colonia</label>
+            <input id="colonia" type="text" formControlName="colonia" />
           </div>
-        </div>
-        <div class="field">
-          <label for="referencias">Referencias (opcional)</label>
-          <input id="referencias" type="text" formControlName="referencias" />
-        </div>
-        @if (error()) {
-          <p class="cuenta-error">{{ error() }}</p>
-        }
-        <div class="cuenta-acciones">
-          <button type="submit" class="btn-primary" [disabled]="form.invalid">
-            {{ editandoId() ? 'Guardar cambios' : 'Guardar dirección' }}
-          </button>
-          @if (editandoId()) {
-            <button type="button" class="btn-outline" (click)="cancelarEdicion()">Cancelar</button>
+          <div class="cuenta-form-row">
+            <div class="field">
+              <label for="ciudad">Ciudad</label
+              ><input id="ciudad" type="text" formControlName="ciudad" />
+            </div>
+            <div class="field">
+              <label for="estado">Estado</label
+              ><input id="estado" type="text" formControlName="estado" />
+            </div>
+            <div class="field">
+              <label for="cp">C.P.</label
+              ><input id="cp" type="text" formControlName="codigoPostal" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="referencias">Referencias (opcional)</label>
+            <input id="referencias" type="text" formControlName="referencias" />
+          </div>
+          @if (error()) {
+            <p class="cuenta-error">{{ error() }}</p>
           }
-        </div>
-      </form>
+          <div class="cuenta-acciones">
+            <button type="button" class="btn-outline" (click)="cerrarForm()">Cancelar</button>
+            <button type="submit" class="btn-primary" [disabled]="form.invalid">
+              {{ editandoId() ? 'Guardar cambios' : 'Guardar dirección' }}
+            </button>
+          </div>
+        </form>
+      </app-dialog>
     </section>
   `,
 })
@@ -111,6 +111,7 @@ export class DireccionesPage {
   direcciones = signal<DireccionEntrega[]>([]);
   error = signal<string | null>(null);
   editandoId = signal<string | null>(null);
+  mostrarForm = signal(false);
 
   form = this.fb.nonNullable.group({
     alias: ['Casa'],
@@ -126,8 +127,16 @@ export class DireccionesPage {
     this.pedidos.listarDirecciones().subscribe((data) => this.direcciones.set(data));
   }
 
-  editar(d: DireccionEntrega): void {
+  abrirCrear(): void {
+    this.editandoId.set(null);
+    this.error.set(null);
+    this.form.reset({ alias: 'Casa' });
+    this.mostrarForm.set(true);
+  }
+
+  abrirEditar(d: DireccionEntrega): void {
     this.editandoId.set(d.id);
+    this.error.set(null);
     this.form.reset({
       alias: d.alias ?? 'Casa',
       calle: d.calle,
@@ -137,11 +146,12 @@ export class DireccionesPage {
       codigoPostal: d.codigoPostal,
       referencias: d.referencias ?? '',
     });
+    this.mostrarForm.set(true);
   }
 
-  cancelarEdicion(): void {
+  cerrarForm(): void {
+    this.mostrarForm.set(false);
     this.editandoId.set(null);
-    this.form.reset({ alias: 'Casa' });
   }
 
   guardar(): void {
@@ -152,8 +162,8 @@ export class DireccionesPage {
 
     if (id) {
       this.pedidos.actualizarDireccion(id, valores).subscribe({
-        next: (direccion) => {
-          this.cancelarEdicion();
+        next: () => {
+          this.cerrarForm();
           this.recargar();
         },
         error: () => this.error.set('No se pudo actualizar la dirección.'),
@@ -162,8 +172,8 @@ export class DireccionesPage {
     }
 
     this.pedidos.crearDireccion(valores).subscribe({
-      next: (direccion) => {
-        this.form.reset({ alias: 'Casa' });
+      next: () => {
+        this.cerrarForm();
         this.recargar();
       },
       error: () => this.error.set('No se pudo guardar la dirección.'),
@@ -183,7 +193,7 @@ export class DireccionesPage {
 
   eliminar(id: string): void {
     this.pedidos.eliminarDireccion(id).subscribe(() => {
-      if (this.editandoId() === id) this.cancelarEdicion();
+      if (this.editandoId() === id) this.cerrarForm();
       this.recargar();
     });
   }

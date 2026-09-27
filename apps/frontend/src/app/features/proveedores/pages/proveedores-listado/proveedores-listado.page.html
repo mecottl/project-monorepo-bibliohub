@@ -1,11 +1,9 @@
 <section class="proveedores-listado">
-  <header class="proveedores-listado__header">
-    <h1 class="font-display">Proveedores</h1>
-    <div class="proveedores-listado__header-actions">
-      <a routerLink="/proveedores/pedidos" class="btn-outline">Pedidos de compra</a>
-      <button type="button" class="btn-primary" (click)="abrirCrear()">+ Nuevo proveedor</button>
-    </div>
-  </header>
+  <app-page-header titulo="Proveedores">
+    <button type="button" class="btn-primary" (click)="abrirCrear()">+ Nuevo proveedor</button>
+  </app-page-header>
+
+  <app-section-tabs etiqueta="Secciones de proveedores" [pestanas]="pestanas" />
 
   <app-data-table
     [columns]="columnas"
@@ -30,52 +28,47 @@
     </button>
   </ng-template>
 
-  @if (mostrarForm()) {
-    <div class="proveedores-listado__backdrop" (click)="cerrarForm()">
-      <form
-        class="proveedores-listado__modal"
-        [formGroup]="form"
-        (ngSubmit)="guardar()"
-        (click)="$event.stopPropagation()"
-      >
-        <h2 class="font-display">{{ editando() ? 'Editar proveedor' : 'Nuevo proveedor' }}</h2>
+  <app-dialog
+    [abierto]="mostrarForm()"
+    [titulo]="editando() ? 'Editar proveedor' : 'Nuevo proveedor'"
+    (cerrado)="cerrarForm()"
+  >
+    <form [formGroup]="form" (ngSubmit)="guardar()">
+      @if (errorMensaje()) {
+        <p class="proveedores-listado__error">{{ errorMensaje() }}</p>
+      }
 
-        @if (errorMensaje()) {
-          <p class="proveedores-listado__error">{{ errorMensaje() }}</p>
-        }
+      <div class="field">
+        <label for="nombre">Nombre</label>
+        <input id="nombre" type="text" formControlName="nombre" />
+      </div>
+      <div class="field">
+        <label for="contactoNombre">Nombre de contacto</label>
+        <input id="contactoNombre" type="text" formControlName="contactoNombre" />
+      </div>
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" type="email" formControlName="email" />
+      </div>
+      <div class="field">
+        <label for="telefono">Teléfono</label>
+        <input id="telefono" type="text" formControlName="telefono" />
+      </div>
+      <div class="field">
+        <label for="condicionesComerciales">Condiciones comerciales</label>
+        <textarea
+          id="condicionesComerciales"
+          formControlName="condicionesComerciales"
+          rows="3"
+        ></textarea>
+      </div>
 
-        <div class="field">
-          <label for="nombre">Nombre</label>
-          <input id="nombre" type="text" formControlName="nombre" />
-        </div>
-        <div class="field">
-          <label for="contactoNombre">Nombre de contacto</label>
-          <input id="contactoNombre" type="text" formControlName="contactoNombre" />
-        </div>
-        <div class="field">
-          <label for="email">Email</label>
-          <input id="email" type="email" formControlName="email" />
-        </div>
-        <div class="field">
-          <label for="telefono">Teléfono</label>
-          <input id="telefono" type="text" formControlName="telefono" />
-        </div>
-        <div class="field">
-          <label for="condicionesComerciales">Condiciones comerciales</label>
-          <textarea
-            id="condicionesComerciales"
-            formControlName="condicionesComerciales"
-            rows="3"
-          ></textarea>
-        </div>
-
-        <div class="proveedores-listado__modal-actions">
-          <button type="button" class="btn-outline" (click)="cerrarForm()">Cancelar</button>
-          <button type="submit" class="btn-primary" [disabled]="form.invalid">Guardar</button>
-        </div>
-      </form>
-    </div>
-  }
+      <div class="proveedores-listado__modal-actions">
+        <button type="button" class="btn-outline" (click)="cerrarForm()">Cancelar</button>
+        <button type="submit" class="btn-primary" [disabled]="form.invalid">Guardar</button>
+      </div>
+    </form>
+  </app-dialog>
 
   <app-confirm-modal
     [open]="aEliminar() !== null"

@@ -5,12 +5,14 @@ import { DataTableComponent } from '@shared/ui/data-table/data-table.component';
 import { EmpleadosService } from '@domain/empleados/empleados.service';
 import { Empleado } from '@domain/empleados/empleado.model';
 import { AYUDA_CONTRASENA, contrasenaSegura } from '@shared/utils/contrasena';
+import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
+import { DialogComponent } from '@shared/ui/dialog/dialog.component';
 
 @Component({
   selector: 'app-empleados',
-  imports: [ReactiveFormsModule, DataTableComponent],
+  imports: [ReactiveFormsModule, DataTableComponent, PageHeaderComponent, DialogComponent],
   templateUrl: './empleados.page.html',
-  styleUrl: '../../../../shared/styles/ajustes-panel.css',
+  styleUrl: './empleados.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EmpleadosPage {
@@ -20,6 +22,7 @@ export class EmpleadosPage {
 
   empleados = signal<Empleado[]>([]);
   loadingEmpleados = signal(true);
+  mostrarForm = signal(false);
   nuevoEmpleadoError = signal<string | null>(null);
   creandoEmpleado = signal(false);
 
@@ -51,6 +54,16 @@ export class EmpleadosPage {
     });
   }
 
+  abrirCrear(): void {
+    this.nuevoEmpleadoForm.reset({ nombre: '', usuario: '', password: '', rol: 'cajero' });
+    this.nuevoEmpleadoError.set(null);
+    this.mostrarForm.set(true);
+  }
+
+  cerrarForm(): void {
+    this.mostrarForm.set(false);
+  }
+
   crearEmpleado(): void {
     if (this.nuevoEmpleadoForm.invalid) return;
 
@@ -62,6 +75,7 @@ export class EmpleadosPage {
         this.empleados.update((actuales) => [...actuales, empleado]);
         this.creandoEmpleado.set(false);
         this.nuevoEmpleadoForm.reset({ nombre: '', usuario: '', password: '', rol: 'cajero' });
+        this.mostrarForm.set(false);
       },
       error: (err) => {
         this.creandoEmpleado.set(false);

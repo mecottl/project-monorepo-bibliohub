@@ -23,6 +23,7 @@ import {
 } from '../../components/filtros-catalogo/filtros-catalogo.component';
 import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
 import { LibrosSkeletonComponent } from '@shared/ui/skeleton/libros-skeleton.component';
+import { EstanteComponent } from '@shared/ui/estante/estante.component';
 
 // Simulado: toma los primeros N libros hasta que existan registros de ventas reales para ordenar por más vendidos.
 const DESTACADOS_LIMIT = 8;
@@ -32,6 +33,7 @@ const TODOS_LIBROS_LIMIT = 12;
 @Component({
   selector: 'app-tienda-home',
   imports: [
+    EstanteComponent,
     LibrosSkeletonComponent,
     EmptyStateComponent,
     BookCardComponent,

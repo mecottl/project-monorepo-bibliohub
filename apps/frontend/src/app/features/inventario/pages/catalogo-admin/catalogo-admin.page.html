@@ -1,41 +1,28 @@
 <section class="catalogo-admin">
-  <header class="catalogo-admin__header">
-    <h1 class="font-display">Catálogo — Autores, editoriales y categorías</h1>
-  </header>
+  <app-page-header titulo="Inventario">
+    @if (tab() === 'autores') {
+      <button type="button" class="btn-primary" (click)="abrirCrear()">+ Nuevo autor</button>
+    } @else if (tab() === 'editoriales') {
+      <button type="button" class="btn-primary" (click)="abrirCrear()">+ Nueva editorial</button>
+    } @else {
+      <button type="button" class="btn-primary" (click)="abrirCrear()">+ Nueva categoría</button>
+    }
+  </app-page-header>
+
+  <app-section-tabs etiqueta="Secciones de inventario" [pestanas]="pestanasNav" />
+
+  <app-section-tabs
+    etiqueta="Tipo de catálogo"
+    [pestanas]="pestanasTab"
+    [activa]="tab()"
+    (cambio)="cambiarTab($any($event))"
+  />
 
   @if (errorMensaje()) {
     <p class="catalogo-admin__error">{{ errorMensaje() }}</p>
   }
 
-  <div class="catalogo-admin__tabs">
-    <button type="button" [class.is-active]="tab() === 'autores'" (click)="cambiarTab('autores')">
-      Autores
-    </button>
-    <button
-      type="button"
-      [class.is-active]="tab() === 'editoriales'"
-      (click)="cambiarTab('editoriales')"
-    >
-      Editoriales
-    </button>
-    <button
-      type="button"
-      [class.is-active]="tab() === 'categorias'"
-      (click)="cambiarTab('categorias')"
-    >
-      Categorías
-    </button>
-  </div>
-
   @if (tab() === 'autores') {
-    <form class="catalogo-admin__form" [formGroup]="autorForm" (ngSubmit)="agregarAutor()">
-      <input type="text" formControlName="nombre" placeholder="Nombre del autor" />
-      <input type="text" formControlName="nacionalidad" placeholder="Nacionalidad (opcional)" />
-      <button type="submit" class="btn-primary" [disabled]="autorForm.invalid">
-        + Agregar autor
-      </button>
-    </form>
-
     <app-data-table
       [columns]="columnasAutores"
       [data]="autores()"
@@ -45,25 +32,13 @@
     />
 
     <ng-template #accionesAutor let-autor>
-      <button
-        type="button"
-        class="catalogo-admin__accion"
-        (click)="pedirEliminar('autores', autor)"
-      >
+      <button type="button" class="link-btn" (click)="pedirEliminar('autores', autor)">
         Eliminar
       </button>
     </ng-template>
   }
 
   @if (tab() === 'editoriales') {
-    <form class="catalogo-admin__form" [formGroup]="editorialForm" (ngSubmit)="agregarEditorial()">
-      <input type="text" formControlName="nombre" placeholder="Nombre de la editorial" />
-      <input type="text" formControlName="pais" placeholder="País (opcional)" />
-      <button type="submit" class="btn-primary" [disabled]="editorialForm.invalid">
-        + Agregar editorial
-      </button>
-    </form>
-
     <app-data-table
       [columns]="columnasEditoriales"
       [data]="editoriales()"
@@ -73,25 +48,13 @@
     />
 
     <ng-template #accionesEditorial let-editorial>
-      <button
-        type="button"
-        class="catalogo-admin__accion"
-        (click)="pedirEliminar('editoriales', editorial)"
-      >
+      <button type="button" class="link-btn" (click)="pedirEliminar('editoriales', editorial)">
         Eliminar
       </button>
     </ng-template>
   }
 
   @if (tab() === 'categorias') {
-    <form class="catalogo-admin__form" [formGroup]="categoriaForm" (ngSubmit)="agregarCategoria()">
-      <input type="text" formControlName="nombre" placeholder="Nombre de la categoría" />
-      <input type="text" formControlName="descripcion" placeholder="Descripción (opcional)" />
-      <button type="submit" class="btn-primary" [disabled]="categoriaForm.invalid">
-        + Agregar categoría
-      </button>
-    </form>
-
     <app-data-table
       [columns]="columnasCategorias"
       [data]="categorias()"
@@ -101,15 +64,64 @@
     />
 
     <ng-template #accionesCategoria let-categoria>
-      <button
-        type="button"
-        class="catalogo-admin__accion"
-        (click)="pedirEliminar('categorias', categoria)"
-      >
+      <button type="button" class="link-btn" (click)="pedirEliminar('categorias', categoria)">
         Eliminar
       </button>
     </ng-template>
   }
+
+  <app-dialog [abierto]="mostrarForm()" [titulo]="tituloForm()" (cerrado)="cerrarForm()">
+    @if (tab() === 'autores') {
+      <form [formGroup]="autorForm" (ngSubmit)="agregarAutor()">
+        <div class="field">
+          <label for="autorNombre">Nombre</label>
+          <input id="autorNombre" type="text" formControlName="nombre" />
+        </div>
+        <div class="field">
+          <label for="autorNacionalidad">Nacionalidad (opcional)</label>
+          <input id="autorNacionalidad" type="text" formControlName="nacionalidad" />
+        </div>
+        <div class="catalogo-admin__modal-actions">
+          <button type="button" class="btn-outline" (click)="cerrarForm()">Cancelar</button>
+          <button type="submit" class="btn-primary" [disabled]="autorForm.invalid">Agregar</button>
+        </div>
+      </form>
+    } @else if (tab() === 'editoriales') {
+      <form [formGroup]="editorialForm" (ngSubmit)="agregarEditorial()">
+        <div class="field">
+          <label for="editorialNombre">Nombre</label>
+          <input id="editorialNombre" type="text" formControlName="nombre" />
+        </div>
+        <div class="field">
+          <label for="editorialPais">País (opcional)</label>
+          <input id="editorialPais" type="text" formControlName="pais" />
+        </div>
+        <div class="catalogo-admin__modal-actions">
+          <button type="button" class="btn-outline" (click)="cerrarForm()">Cancelar</button>
+          <button type="submit" class="btn-primary" [disabled]="editorialForm.invalid">
+            Agregar
+          </button>
+        </div>
+      </form>
+    } @else {
+      <form [formGroup]="categoriaForm" (ngSubmit)="agregarCategoria()">
+        <div class="field">
+          <label for="categoriaNombre">Nombre</label>
+          <input id="categoriaNombre" type="text" formControlName="nombre" />
+        </div>
+        <div class="field">
+          <label for="categoriaDescripcion">Descripción (opcional)</label>
+          <input id="categoriaDescripcion" type="text" formControlName="descripcion" />
+        </div>
+        <div class="catalogo-admin__modal-actions">
+          <button type="button" class="btn-outline" (click)="cerrarForm()">Cancelar</button>
+          <button type="submit" class="btn-primary" [disabled]="categoriaForm.invalid">
+            Agregar
+          </button>
+        </div>
+      </form>
+    }
+  </app-dialog>
 
   <app-confirm-modal
     [open]="aEliminar() !== null"

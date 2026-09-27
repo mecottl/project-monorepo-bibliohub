@@ -33,6 +33,7 @@
                 "src/styles/reset.css",
                 "src/styles/typography.css",
                 "src/styles/buttons.css",
+                "src/styles/forms.css",
                 "src/styles.css"
               ]
           },

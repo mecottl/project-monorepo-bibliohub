@@ -198,3 +198,35 @@
     display: none;
   }
 }
+
+.topbar__paleta {
+  display: inline-flex;
+  align-items: center;
+  gap: 24px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-beige);
+  border-radius: 999px;
+  background: var(--color-superficie);
+  color: var(--color-gris-oscuro);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  cursor: pointer;
+}
+.topbar__paleta:hover {
+  background: var(--color-beige);
+}
+.topbar__paleta kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--color-beige);
+  border-radius: 4px;
+  font-family: var(--font-ui);
+  font-size: 11px;
+}
+@media (max-width: 720px) {
+  .topbar__paleta span {
+    display: none;
+  }
+  .topbar__paleta {
+    gap: 0;
+  }
+}

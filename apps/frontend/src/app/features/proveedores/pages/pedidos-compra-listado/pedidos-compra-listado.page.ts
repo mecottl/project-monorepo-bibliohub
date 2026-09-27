@@ -3,12 +3,20 @@ import { Router, RouterLink } from '@angular/router';
 import { DataTableColumn } from '@shared/ui/data-table/data-table.model';
 import { DataTableComponent } from '@shared/ui/data-table/data-table.component';
 import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
+import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
+import { SectionTabsComponent, Pestana } from '@shared/ui/section-tabs/section-tabs.component';
 import { ProveedoresService } from '../../services/proveedores.service';
 import { EstadoPedidoCompra, PedidoCompra } from '../../models/pedido-compra.model';
 
 @Component({
   selector: 'app-pedidos-compra-listado',
-  imports: [RouterLink, DataTableComponent, EmptyStateComponent],
+  imports: [
+    RouterLink,
+    DataTableComponent,
+    EmptyStateComponent,
+    PageHeaderComponent,
+    SectionTabsComponent,
+  ],
   templateUrl: './pedidos-compra-listado.page.html',
   styleUrl: './pedidos-compra-listado.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -19,6 +27,11 @@ export class PedidosCompraListadoPage {
 
   pedidos = signal<PedidoCompra[]>([]);
   loading = signal(true);
+
+  readonly pestanas: Pestana[] = [
+    { etiqueta: 'Proveedores', ruta: '/proveedores' },
+    { etiqueta: 'Pedidos de compra', ruta: '/proveedores/pedidos' },
+  ];
 
   private readonly etiquetasEstado: Record<EstadoPedidoCompra, string> = {
     pendiente: 'Pendiente',

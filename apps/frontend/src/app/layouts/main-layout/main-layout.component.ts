@@ -6,6 +6,7 @@ import { CatalogoBusquedaService } from '@domain/catalogo/catalogo-busqueda.serv
 import { CarritoDrawerComponent } from '@layouts/main-layout/carrito-drawer/carrito-drawer.component';
 import { SidebarComponent } from '@layouts/main-layout/sidebar/sidebar.component';
 import { TopbarComponent } from '@layouts/main-layout/topbar/topbar.component';
+import { PaletaComandosComponent } from '@layouts/main-layout/paleta-comandos/paleta-comandos.component';
 
 const RUTAS_BUSQUEDA = ['/inicio', '/categorias'];
 
@@ -24,7 +25,13 @@ const RUTAS_ADMIN = [
 
 @Component({
   selector: 'app-main-layout',
-  imports: [RouterOutlet, SidebarComponent, TopbarComponent, CarritoDrawerComponent],
+  imports: [
+    PaletaComandosComponent,
+    RouterOutlet,
+    SidebarComponent,
+    TopbarComponent,
+    CarritoDrawerComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './main-layout.component.html',
   styleUrl: './main-layout.component.css',

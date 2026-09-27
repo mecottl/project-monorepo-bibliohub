@@ -19,12 +19,13 @@ import { CuentaService, TarjetaGuardada } from '@domain/cuenta/cuenta.service';
 import { DireccionEntrega, TipoEntrega, TotalesCheckout } from '@domain/pedidos/pedido.model';
 import { token, esOscuro } from '@core/theme/theme.service';
 import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
+import { DialogComponent } from '@shared/ui/dialog/dialog.component';
 
 type Paso = 1 | 2 | 3;
 
 @Component({
   selector: 'app-carrito-checkout',
-  imports: [EmptyStateComponent, ReactiveFormsModule, CurrencyPipe, RouterLink],
+  imports: [EmptyStateComponent, ReactiveFormsModule, CurrencyPipe, RouterLink, DialogComponent],
   templateUrl: './carrito-checkout.page.html',
   styleUrl: './carrito-checkout.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

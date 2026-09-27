@@ -16,11 +16,11 @@
       description="Prueba con otra búsqueda o quita algunos filtros."
     />
   } @else {
-    <div class="tienda-home__grid">
+    <app-estante etiqueta="Selección de la semana">
       @for (libro of libros(); track libro.id) {
         <app-book-card [libro]="libro" />
       }
-    </div>
+    </app-estante>
   }
 
   @if (!busqueda.termino()) {

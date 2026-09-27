@@ -1,0 +1,39 @@
+@if (servicio.abierta()) {
+  <div class="paleta__fondo" (click)="servicio.cerrar()" aria-hidden="true"></div>
+  <div class="paleta" role="dialog" aria-modal="true" aria-label="Paleta de comandos">
+    <input
+      #entrada
+      class="paleta__entrada"
+      type="text"
+      role="combobox"
+      aria-expanded="true"
+      aria-controls="paleta-lista"
+      aria-autocomplete="list"
+      [attr.aria-activedescendant]="resultados().length ? 'paleta-op-' + indice() : null"
+      aria-label="Buscar pantalla o acción"
+      placeholder="Ir a una pantalla o acción…"
+      autocomplete="off"
+      [value]="consulta()"
+      (input)="onInput($any($event.target).value)"
+    />
+    <ul id="paleta-lista" class="paleta__lista" role="listbox" aria-label="Resultados">
+      @for (c of resultados(); track c.ruta + c.etiqueta; let i = $index) {
+        <li
+          [id]="'paleta-op-' + i"
+          role="option"
+          class="paleta__op"
+          [class.is-activa]="i === indice()"
+          [attr.aria-selected]="i === indice()"
+          (click)="ir(c)"
+          (mouseenter)="indice.set(i)"
+        >
+          <span>{{ c.etiqueta }}</span>
+          <small>{{ c.grupo }}</small>
+        </li>
+      } @empty {
+        <li class="paleta__vacio" role="presentation">Nada coincide con “{{ consulta() }}”.</li>
+      }
+    </ul>
+    <p class="paleta__pie" aria-hidden="true">↑↓ navegar · Enter abrir · Esc cerrar</p>
+  </div>
+}

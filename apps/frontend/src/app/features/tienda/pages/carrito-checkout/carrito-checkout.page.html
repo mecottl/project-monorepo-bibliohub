@@ -158,7 +158,7 @@
         </div>
 
         @if (tipoEntrega() === 'envio_a_domicilio') {
-          @if (direcciones().length > 0 && !mostrarFormDireccion()) {
+          @if (direcciones().length > 0) {
             <div class="carrito-checkout__direcciones">
               @for (direccion of direcciones(); track direccion.id) {
                 <label class="carrito-checkout__direccion-opcion">
@@ -184,47 +184,65 @@
               </button>
             </div>
           } @else {
-            <form
-              class="carrito-checkout__form"
-              [formGroup]="direccionForm"
-              (ngSubmit)="guardarNuevaDireccion()"
-            >
-              <div class="field">
-                <label for="alias">Alias</label>
-                <input id="alias" type="text" formControlName="alias" />
-              </div>
-              <div class="field">
-                <label for="calle">Calle y número</label>
-                <input id="calle" type="text" formControlName="calle" />
-              </div>
-              <div class="field">
-                <label for="colonia">Colonia</label>
-                <input id="colonia" type="text" formControlName="colonia" />
-              </div>
-              <div class="carrito-checkout__form-row">
-                <div class="field">
-                  <label for="ciudad">Ciudad</label>
-                  <input id="ciudad" type="text" formControlName="ciudad" />
-                </div>
-                <div class="field">
-                  <label for="estado">Estado</label>
-                  <input id="estado" type="text" formControlName="estado" />
-                </div>
-                <div class="field">
-                  <label for="codigoPostal">C.P.</label>
-                  <input id="codigoPostal" type="text" formControlName="codigoPostal" />
-                </div>
-              </div>
-              <div class="field">
-                <label for="referencias">Referencias (opcional)</label>
-                <input id="referencias" type="text" formControlName="referencias" />
-              </div>
-              <button type="submit" class="btn-outline" [disabled]="direccionForm.invalid">
-                Guardar dirección
+            <p class="carrito-checkout__link-btn" style="cursor: default">
+              Aún no tienes direcciones guardadas.
+              <button
+                type="button"
+                class="carrito-checkout__link-btn"
+                (click)="abrirFormNuevaDireccion()"
+              >
+                + Agregar dirección
               </button>
-            </form>
+            </p>
           }
         }
+
+        <app-dialog
+          [abierto]="mostrarFormDireccion()"
+          titulo="Agregar dirección"
+          (cerrado)="mostrarFormDireccion.set(false)"
+        >
+          <form [formGroup]="direccionForm" (ngSubmit)="guardarNuevaDireccion()">
+            <div class="field">
+              <label for="alias">Alias</label>
+              <input id="alias" type="text" formControlName="alias" />
+            </div>
+            <div class="field">
+              <label for="calle">Calle y número</label>
+              <input id="calle" type="text" formControlName="calle" />
+            </div>
+            <div class="field">
+              <label for="colonia">Colonia</label>
+              <input id="colonia" type="text" formControlName="colonia" />
+            </div>
+            <div class="carrito-checkout__form-row">
+              <div class="field">
+                <label for="ciudad">Ciudad</label>
+                <input id="ciudad" type="text" formControlName="ciudad" />
+              </div>
+              <div class="field">
+                <label for="estado">Estado</label>
+                <input id="estado" type="text" formControlName="estado" />
+              </div>
+              <div class="field">
+                <label for="codigoPostal">C.P.</label>
+                <input id="codigoPostal" type="text" formControlName="codigoPostal" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="referencias">Referencias (opcional)</label>
+              <input id="referencias" type="text" formControlName="referencias" />
+            </div>
+            <div class="cuenta-acciones">
+              <button type="button" class="btn-outline" (click)="mostrarFormDireccion.set(false)">
+                Cancelar
+              </button>
+              <button type="submit" class="btn-primary" [disabled]="direccionForm.invalid">
+                Guardar dirección
+              </button>
+            </div>
+          </form>
+        </app-dialog>
 
         @if (errorCheckout()) {
           <p class="carrito-checkout__error">{{ errorCheckout() }}</p>

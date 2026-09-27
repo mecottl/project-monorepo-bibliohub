@@ -13,38 +13,6 @@
   font-family: var(--font-ui);
   font-size: 14px;
 }
-.bit__filtros {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 12px 16px;
-  padding: 14px 16px;
-  background: var(--color-superficie);
-  border: 1px solid var(--color-beige);
-  border-radius: var(--border-radius-md);
-  font-family: var(--font-ui);
-  font-size: 13px;
-}
-.bit__filtros label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-weight: 600;
-  color: var(--color-gris-oscuro);
-}
-.bit__filtros input,
-.bit__filtros select {
-  padding: 8px 10px;
-  border: 1.5px solid var(--color-beige);
-  border-radius: var(--border-radius-sm);
-  font: inherit;
-  font-weight: 400;
-  color: var(--color-negro-suave);
-  background: var(--color-superficie);
-}
-.bit__acciones {
-  margin-left: auto;
-}
 .bit__error {
   color: var(--color-error-texto);
   font-family: var(--font-ui);

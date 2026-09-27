@@ -31,14 +31,13 @@ const FILTROS: (EstadoPedidoLinea | 'activos')[] = [
     <section class="cuenta-page">
       <h1 class="font-display">Pedidos en línea</h1>
 
-      <div class="cuenta-acciones" role="tablist" aria-label="Filtrar por estado">
+      <div class="chips" role="group" aria-label="Filtrar por estado">
         @for (f of filtros; track f) {
           <button
             type="button"
-            role="tab"
-            class="btn-outline"
-            [class.is-active]="filtro() === f"
-            [attr.aria-selected]="filtro() === f"
+            class="chip"
+            [class.is-activo]="filtro() === f"
+            [attr.aria-pressed]="filtro() === f"
             (click)="filtro.set(f)"
           >
             {{ f === 'activos' ? 'En curso' : etiquetas[f] }}
@@ -108,10 +107,6 @@ const FILTROS: (EstadoPedidoLinea | 'activos')[] = [
     </section>
   `,
   styles: `
-    .btn-outline.is-active {
-      background: var(--color-cafe-medio);
-      color: var(--color-sobre-acento);
-    }
     .pedido-items {
       margin: 0;
       padding-left: 18px;
