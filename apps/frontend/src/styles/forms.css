@@ -118,6 +118,15 @@
   flex: 1;
   min-width: 200px;
 }
+/* app-search-input trae su propio fondo/sombra de píldora (pensado para ir suelto);
+   dentro de .filtros-bar se aplana para verse como un campo más, igual que en historial. */
+.filtros-bar .search-input {
+  max-width: none;
+  background: none;
+  box-shadow: none;
+  border: 1.5px solid var(--color-beige);
+  border-radius: var(--border-radius-sm);
+}
 
 /* Campo de formulario (label arriba, input/select/textarea abajo). Antes copiado y ligeramente
    distinto en cada página (proveedores, catálogo, empleados, direcciones…); ahora es uno solo. */

@@ -3,7 +3,7 @@
     <button type="button" class="btn-primary" (click)="abrirCrear()">+ Nuevo pedido</button>
   </app-page-header>
 
-  <app-section-tabs etiqueta="Secciones de proveedores" [pestanas]="pestanas" />
+  <app-section-tabs etiqueta="Secciones de proveedores" [pestanas]="pestanas" [exacta]="true" />
 
   <app-data-table
     [columns]="columnas"

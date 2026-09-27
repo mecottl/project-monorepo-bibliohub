@@ -6,7 +6,7 @@
   </app-page-header>
 
   @if (!auth.isCajero()) {
-    <app-section-tabs etiqueta="Secciones de inventario" [pestanas]="pestanas" />
+    <app-section-tabs etiqueta="Secciones de inventario" [pestanas]="pestanas" [exacta]="true" />
   }
 
   <div class="filtros-bar">

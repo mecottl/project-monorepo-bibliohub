@@ -30,31 +30,33 @@ import { DialogComponent } from '@shared/ui/dialog/dialog.component';
         <p class="cuenta-error">{{ error() }}</p>
       }
 
-      <div class="card__filas">
-        @for (t of tarjetas(); track t.id) {
-          <div class="card__fila">
-            <span>
-              <strong>{{ t.marca.toUpperCase() }}</strong> •••• {{ t.ultimos4 }}
-              @if (t.predeterminada) {
-                <em class="cuenta-badge">Predeterminada</em>
-              }
-              <br />
-              <small>Vence {{ t.expMes }}/{{ t.expAnio }}</small>
-            </span>
-            <span class="card__fila-acciones">
-              @if (!t.predeterminada) {
-                <button type="button" class="link-btn" (click)="predeterminada(t.id)">
-                  Hacer predeterminada
+      <div class="card">
+        <div class="card__filas">
+          @for (t of tarjetas(); track t.id) {
+            <div class="card__fila">
+              <span>
+                <strong>{{ t.marca.toUpperCase() }}</strong> •••• {{ t.ultimos4 }}
+                @if (t.predeterminada) {
+                  <em class="cuenta-badge">Predeterminada</em>
+                }
+                <br />
+                <small>Vence {{ t.expMes }}/{{ t.expAnio }}</small>
+              </span>
+              <span class="card__fila-acciones">
+                @if (!t.predeterminada) {
+                  <button type="button" class="link-btn" (click)="predeterminada(t.id)">
+                    Hacer predeterminada
+                  </button>
+                }
+                <button type="button" class="link-btn link-btn--danger" (click)="eliminar(t.id)">
+                  Eliminar
                 </button>
-              }
-              <button type="button" class="link-btn link-btn--danger" (click)="eliminar(t.id)">
-                Eliminar
-              </button>
-            </span>
-          </div>
-        } @empty {
-          <p class="cuenta-hint">No tienes tarjetas guardadas.</p>
-        }
+              </span>
+            </div>
+          } @empty {
+            <p class="cuenta-hint">No tienes tarjetas guardadas.</p>
+          }
+        </div>
       </div>
 
       <app-dialog [abierto]="mostrarForm()" titulo="Agregar tarjeta" (cerrado)="cancelar()">

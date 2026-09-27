@@ -19,39 +19,41 @@ import { DialogComponent } from '@shared/ui/dialog/dialog.component';
         </button>
       </app-page-header>
 
-      <div class="card__filas">
-        @for (d of direcciones(); track d.id) {
-          <div class="card__fila">
-            <span>
-              <strong>{{ d.alias }}</strong>
-              @if (d.esPrincipal) {
-                <span class="cuenta-insignia">Principal</span>
-              }
-              <br />
-              <small
-                >{{ d.calle }}{{ d.colonia ? ', ' + d.colonia : '' }}, {{ d.ciudad }},
-                {{ d.estado }} {{ d.codigoPostal }}</small
-              >
-            </span>
-            <span class="card__fila-acciones">
-              @if (!d.esPrincipal) {
-                <button type="button" class="link-btn" (click)="hacerPrincipal(d)">
-                  Usar como principal
+      <div class="card">
+        <div class="card__filas">
+          @for (d of direcciones(); track d.id) {
+            <div class="card__fila">
+              <span>
+                <strong>{{ d.alias }}</strong>
+                @if (d.esPrincipal) {
+                  <span class="cuenta-insignia">Principal</span>
+                }
+                <br />
+                <small
+                  >{{ d.calle }}{{ d.colonia ? ', ' + d.colonia : '' }}, {{ d.ciudad }},
+                  {{ d.estado }} {{ d.codigoPostal }}</small
+                >
+              </span>
+              <span class="card__fila-acciones">
+                @if (!d.esPrincipal) {
+                  <button type="button" class="link-btn" (click)="hacerPrincipal(d)">
+                    Usar como principal
+                  </button>
+                }
+                <button type="button" class="link-btn" (click)="abrirEditar(d)">Editar</button>
+                <button type="button" class="link-btn link-btn--danger" (click)="eliminar(d.id)">
+                  Eliminar
                 </button>
-              }
-              <button type="button" class="link-btn" (click)="abrirEditar(d)">Editar</button>
-              <button type="button" class="link-btn link-btn--danger" (click)="eliminar(d.id)">
-                Eliminar
-              </button>
-            </span>
-          </div>
-        } @empty {
-          <app-empty-state
-            icono="pedidos"
-            title="Aún no guardas ninguna dirección"
-            description="Agrega una para pedir envíos a domicilio."
-          />
-        }
+              </span>
+            </div>
+          } @empty {
+            <app-empty-state
+              icono="pedidos"
+              title="Aún no guardas ninguna dirección"
+              description="Agrega una para pedir envíos a domicilio."
+            />
+          }
+        </div>
       </div>
 
       <app-dialog

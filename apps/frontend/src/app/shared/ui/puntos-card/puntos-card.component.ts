@@ -10,7 +10,8 @@ import {
 
 /**
  * Tarjeta de saldo de puntos (referencia "Moving Dot Card" de 21st.dev): fondo oscuro con un punto de luz
- * que recorre el borde y un contador que sube hasta el saldo. Siempre oscura (no depende del tema).
+ * que recorre el borde y un contador que sube hasta el saldo. En modo oscuro es igual al diseño de
+ * referencia; en modo claro adopta el acento morado de puntos (--color-morado) sobre fondo claro.
  */
 @Component({
   selector: 'app-puntos-card',
@@ -109,6 +110,31 @@ import {
         animation: none;
         offset-distance: 12%;
       }
+    }
+
+    /* Modo claro: mismo layout, paleta clara con el acento morado de puntos. */
+    :host-context([data-theme='light']) .puntos-card {
+      color: var(--color-negro-suave);
+      background:
+        radial-gradient(120% 90% at 50% 0%, rgba(124, 92, 255, 0.14), transparent 60%),
+        linear-gradient(160deg, #ffffff, var(--color-crema));
+      border-color: var(--color-beige);
+    }
+    :host-context([data-theme='light']) .puntos-card__etiqueta,
+    :host-context([data-theme='light']) .puntos-card__unidad,
+    :host-context([data-theme='light']) .puntos-card__detalle {
+      color: var(--color-gris-oscuro);
+    }
+    :host-context([data-theme='light']) .puntos-card__valor {
+      background: linear-gradient(180deg, var(--color-morado), var(--color-morado-dark));
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+    :host-context([data-theme='light']) .puntos-card__punto::after {
+      background: var(--color-morado);
+      box-shadow:
+        0 0 10px 3px rgba(124, 92, 255, 0.45),
+        0 0 24px 8px rgba(124, 92, 255, 0.25);
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
