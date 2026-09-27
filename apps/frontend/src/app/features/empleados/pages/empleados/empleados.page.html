@@ -3,21 +3,19 @@
     <button type="button" class="btn-primary" (click)="abrirCrear()">+ Nuevo empleado</button>
   </app-page-header>
 
-  <div class="card">
-    <app-data-table
-      [columns]="columnasEmpleados"
-      [data]="empleados()"
-      [loading]="loadingEmpleados()"
-      trackByKey="id"
-      [rowActionsTemplate]="acciones"
-    />
+  <app-data-table
+    [columns]="columnasEmpleados"
+    [data]="empleados()"
+    [loading]="loadingEmpleados()"
+    trackByKey="id"
+    [rowActionsTemplate]="acciones"
+  />
 
-    <ng-template #acciones let-empleado>
-      <button type="button" class="link-btn" (click)="toggleActivo(empleado)">
-        {{ empleado.activo ? 'Desactivar' : 'Reactivar' }}
-      </button>
-    </ng-template>
-  </div>
+  <ng-template #acciones let-empleado>
+    <button type="button" class="link-btn" (click)="toggleActivo(empleado)">
+      {{ empleado.activo ? 'Desactivar' : 'Reactivar' }}
+    </button>
+  </ng-template>
 
   <app-dialog [abierto]="mostrarForm()" titulo="Nuevo empleado" (cerrado)="cerrarForm()">
     <form [formGroup]="nuevoEmpleadoForm" (ngSubmit)="crearEmpleado()">
@@ -45,7 +43,7 @@
           <option value="admin">Administrador</option>
         </select>
       </div>
-      <div class="empleados__modal-actions">
+      <div class="dialog-actions">
         <button type="button" class="btn-outline" (click)="cerrarForm()">Cancelar</button>
         <button
           type="submit"

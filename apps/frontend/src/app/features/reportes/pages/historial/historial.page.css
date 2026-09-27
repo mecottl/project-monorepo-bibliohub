@@ -8,14 +8,6 @@
   margin: 0;
 }
 
-.filtros-bar__buscar {
-  flex: 1;
-  min-width: 200px;
-}
-.filtros-bar__acciones .btn-outline {
-  width: auto;
-}
-
 .hist__stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));

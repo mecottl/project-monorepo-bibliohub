@@ -81,7 +81,7 @@
           <label for="autorNacionalidad">Nacionalidad (opcional)</label>
           <input id="autorNacionalidad" type="text" formControlName="nacionalidad" />
         </div>
-        <div class="catalogo-admin__modal-actions">
+        <div class="dialog-actions">
           <button type="button" class="btn-outline" (click)="cerrarForm()">Cancelar</button>
           <button type="submit" class="btn-primary" [disabled]="autorForm.invalid">Agregar</button>
         </div>
@@ -96,7 +96,7 @@
           <label for="editorialPais">País (opcional)</label>
           <input id="editorialPais" type="text" formControlName="pais" />
         </div>
-        <div class="catalogo-admin__modal-actions">
+        <div class="dialog-actions">
           <button type="button" class="btn-outline" (click)="cerrarForm()">Cancelar</button>
           <button type="submit" class="btn-primary" [disabled]="editorialForm.invalid">
             Agregar
@@ -113,7 +113,7 @@
           <label for="categoriaDescripcion">Descripción (opcional)</label>
           <input id="categoriaDescripcion" type="text" formControlName="descripcion" />
         </div>
-        <div class="catalogo-admin__modal-actions">
+        <div class="dialog-actions">
           <button type="button" class="btn-outline" (click)="cerrarForm()">Cancelar</button>
           <button type="submit" class="btn-primary" [disabled]="categoriaForm.invalid">
             Agregar
