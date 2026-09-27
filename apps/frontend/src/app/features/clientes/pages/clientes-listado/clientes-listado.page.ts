@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { startWith } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { DataTableColumn } from '@shared/ui/data-table/data-table.model';
 import { DataTableComponent } from '@shared/ui/data-table/data-table.component';
@@ -9,7 +11,12 @@ import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.componen
 import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
 import { DialogComponent } from '@shared/ui/dialog/dialog.component';
 import { ClientesService } from '@domain/clientes/clientes.service';
-import { Cliente } from '@domain/clientes/cliente.model';
+import { Cliente, TipoAjustePuntos } from '@domain/clientes/cliente.model';
+
+const MOTIVOS_AJUSTE: Record<TipoAjustePuntos, string[]> = {
+  ganado: ['Bono de bienvenida', 'Compensación por queja', 'Promoción especial'],
+  canjeado: ['Corrección de captura', 'Ajuste administrativo'],
+};
 
 @Component({
   selector: 'app-clientes-listado',
@@ -80,10 +87,26 @@ export class ClientesListadoPage {
   errorAjuste = signal<string | null>(null);
 
   ajusteForm = this.fb.nonNullable.group({
-    tipo: 'ganado' as 'ganado' | 'canjeado',
-    puntos: [0, [Validators.required, Validators.min(1)]],
+    tipo: this.fb.nonNullable.control<TipoAjustePuntos>('ganado', Validators.required),
+    puntos: [1, [Validators.required, Validators.min(1)]],
     concepto: [''],
   });
+
+  private valoresAjuste = toSignal(
+    this.ajusteForm.valueChanges.pipe(startWith(this.ajusteForm.getRawValue())),
+    { initialValue: this.ajusteForm.getRawValue() },
+  );
+
+  tipoAjuste = computed(() => this.valoresAjuste().tipo ?? 'ganado');
+  motivosSugeridos = computed(() => MOTIVOS_AJUSTE[this.tipoAjuste()]);
+
+  deltaAjuste = computed(() => {
+    const puntos = Number(this.valoresAjuste().puntos) || 0;
+    return this.tipoAjuste() === 'canjeado' ? -Math.abs(puntos) : Math.abs(puntos);
+  });
+
+  saldoResultante = computed(() => (this.ajustando()?.puntosSaldo ?? 0) + this.deltaAjuste());
+  saldoNegativo = computed(() => this.saldoResultante() < 0);
 
   constructor() {
     this.cargar();
@@ -167,16 +190,31 @@ export class ClientesListadoPage {
   abrirAjuste(cliente: Cliente): void {
     this.ajustando.set(cliente);
     this.errorAjuste.set(null);
-    this.ajusteForm.reset({ tipo: 'ganado', puntos: 0, concepto: '' });
+    this.ajusteForm.reset({ tipo: 'ganado', puntos: 1, concepto: '' });
   }
 
   cerrarAjuste(): void {
     this.ajustando.set(null);
   }
 
+  elegirTipoAjuste(tipo: TipoAjustePuntos): void {
+    this.ajusteForm.controls.tipo.setValue(tipo);
+    this.ajusteForm.controls.puntos.setValue(Math.abs(this.ajusteForm.controls.puntos.value) || 1);
+    this.ajusteForm.controls.concepto.setValue('');
+  }
+
+  cambiarCantidadAjuste(paso: number): void {
+    const actual = Number(this.ajusteForm.controls.puntos.value) || 0;
+    this.ajusteForm.controls.puntos.setValue(Math.max(1, actual + paso));
+  }
+
+  usarMotivoAjuste(motivo: string): void {
+    this.ajusteForm.controls.concepto.setValue(motivo);
+  }
+
   ajustarPuntos(): void {
     const cliente = this.ajustando();
-    if (!cliente || this.ajusteForm.invalid) {
+    if (!cliente || this.ajusteForm.invalid || this.saldoNegativo()) {
       this.ajusteForm.markAllAsTouched();
       return;
     }

@@ -71,43 +71,94 @@
 
   <app-dialog [abierto]="ajustando() !== null" titulo="Ajustar puntos" (cerrado)="cerrarAjuste()">
     @if (ajustando(); as cliente) {
-      <p class="clientes-listado__saldo">
-        Saldo actual: <strong>{{ cliente.puntosSaldo }}</strong> puntos
-      </p>
+      <form [formGroup]="ajusteForm" (ngSubmit)="ajustarPuntos()" class="mov__form">
+        <fieldset class="mov__tipos ajuste-puntos__tipos">
+          <legend>Tipo de ajuste</legend>
+          <button
+            type="button"
+            class="mov__tipo mov__tipo--entrada"
+            [class.is-activo]="tipoAjuste() === 'ganado'"
+            [attr.aria-pressed]="tipoAjuste() === 'ganado'"
+            (click)="elegirTipoAjuste('ganado')"
+          >
+            <span class="mov__tipo-simbolo" aria-hidden="true">+</span>
+            <span class="mov__tipo-titulo">Sumar</span>
+            <span class="mov__tipo-detalle">Puntos ganados</span>
+          </button>
+          <button
+            type="button"
+            class="mov__tipo mov__tipo--salida"
+            [class.is-activo]="tipoAjuste() === 'canjeado'"
+            [attr.aria-pressed]="tipoAjuste() === 'canjeado'"
+            (click)="elegirTipoAjuste('canjeado')"
+          >
+            <span class="mov__tipo-simbolo" aria-hidden="true">−</span>
+            <span class="mov__tipo-titulo">Restar</span>
+            <span class="mov__tipo-detalle">Puntos canjeados</span>
+          </button>
+        </fieldset>
+
+        <div class="mov__cantidad">
+          <label for="ajustePuntos">Cantidad</label>
+          <div class="mov__stepper">
+            <button
+              type="button"
+              aria-label="Disminuir cantidad"
+              (click)="cambiarCantidadAjuste(-1)"
+            >
+              −
+            </button>
+            <input id="ajustePuntos" type="number" min="1" formControlName="puntos" />
+            <button type="button" aria-label="Aumentar cantidad" (click)="cambiarCantidadAjuste(1)">
+              +
+            </button>
+          </div>
+        </div>
+
+        <div class="mov__resultado" [class.is-negativo]="saldoNegativo()" role="status">
+          <span>Saldo resultante</span>
+          <span class="mov__flujo">
+            {{ cliente.puntosSaldo }}
+            <span aria-hidden="true">→</span>
+            <strong class="font-display">{{ saldoResultante() }}</strong>
+            <span
+              class="mov__delta"
+              [class.mov__delta--pos]="deltaAjuste() > 0"
+              [class.mov__delta--neg]="deltaAjuste() < 0"
+            >
+              ({{ deltaAjuste() > 0 ? '+' : '' }}{{ deltaAjuste() }})
+            </span>
+          </span>
+          @if (saldoNegativo()) {
+            <span class="mov__alerta">El saldo no puede quedar en negativo.</span>
+          }
+        </div>
+
+        <div class="mov__motivo">
+          <label for="ajusteConcepto">Concepto (opcional)</label>
+          <input id="ajusteConcepto" type="text" formControlName="concepto" maxlength="200" />
+          <div class="chips">
+            @for (m of motivosSugeridos(); track m) {
+              <button type="button" class="chip" (click)="usarMotivoAjuste(m)">{{ m }}</button>
+            }
+          </div>
+        </div>
+
+        @if (errorAjuste()) {
+          <p class="clientes-listado__error" role="alert">{{ errorAjuste() }}</p>
+        }
+
+        <div class="dialog-actions">
+          <button type="button" class="btn-outline" (click)="cerrarAjuste()">Cancelar</button>
+          <button
+            type="submit"
+            class="btn-primary"
+            [disabled]="ajusteForm.invalid || guardandoAjuste() || saldoNegativo()"
+          >
+            {{ guardandoAjuste() ? 'Aplicando…' : 'Aplicar ajuste' }}
+          </button>
+        </div>
+      </form>
     }
-    <form [formGroup]="ajusteForm" (ngSubmit)="ajustarPuntos()">
-      <div class="field">
-        <label for="tipo">Tipo</label>
-        <select id="tipo" formControlName="tipo">
-          <option value="ganado">Sumar (ganado)</option>
-          <option value="canjeado">Restar (canjeado)</option>
-        </select>
-      </div>
-
-      <div class="field">
-        <label for="puntos">Puntos</label>
-        <input id="puntos" type="number" min="1" formControlName="puntos" />
-      </div>
-
-      <div class="field">
-        <label for="concepto">Concepto (opcional)</label>
-        <input id="concepto" type="text" formControlName="concepto" />
-      </div>
-
-      @if (errorAjuste()) {
-        <p class="clientes-listado__error" role="alert">{{ errorAjuste() }}</p>
-      }
-
-      <div class="dialog-actions">
-        <button type="button" class="btn-outline" (click)="cerrarAjuste()">Cancelar</button>
-        <button
-          type="submit"
-          class="btn-primary"
-          [disabled]="ajusteForm.invalid || guardandoAjuste()"
-        >
-          {{ guardandoAjuste() ? 'Aplicando…' : 'Aplicar ajuste' }}
-        </button>
-      </div>
-    </form>
   </app-dialog>
 </section>

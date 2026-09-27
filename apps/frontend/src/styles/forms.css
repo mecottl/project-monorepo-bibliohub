@@ -193,3 +193,217 @@
   background: var(--color-cafe-medio);
   color: var(--color-sobre-acento);
 }
+
+/* Ajuste con selector de tipo, stepper y vista previa "actual → resultante" (referencia:
+   Ajustar inventario). Compartido con Ajustar puntos de clientes. */
+.mov__form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.mov__form label,
+.mov__tipos legend {
+  display: block;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-negro-suave);
+  margin-bottom: 8px;
+  padding: 0;
+}
+
+.mov__tipos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.mov__tipos legend {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+}
+
+.mov__tipo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 12px 6px;
+  border: 1.5px solid var(--color-beige);
+  border-radius: var(--border-radius-md);
+  background: var(--color-superficie);
+  font-family: var(--font-ui);
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.mov__tipo:hover {
+  border-color: var(--color-cafe-claro);
+}
+
+.mov__tipo-simbolo {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.mov__tipo-titulo {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-negro-suave);
+}
+
+.mov__tipo-detalle {
+  font-size: 11px;
+  color: var(--color-gris-claro);
+}
+
+.mov__tipo--entrada .mov__tipo-simbolo {
+  color: var(--color-exito-texto);
+}
+.mov__tipo--salida .mov__tipo-simbolo {
+  color: var(--color-error-texto);
+}
+.mov__tipo--ajuste .mov__tipo-simbolo {
+  color: var(--color-acento-texto);
+}
+
+.mov__tipo--entrada.is-activo {
+  border-color: var(--color-exito-texto);
+  background: var(--color-exito-fondo);
+}
+.mov__tipo--salida.is-activo {
+  border-color: var(--color-error-texto);
+  background: var(--color-error-fondo);
+}
+.mov__tipo--ajuste.is-activo {
+  border-color: var(--color-cafe-medio);
+  background: var(--color-crema);
+}
+
+.mov__stepper {
+  display: flex;
+  align-items: stretch;
+  width: fit-content;
+  border: 1.5px solid var(--color-beige);
+  border-radius: var(--border-radius-md);
+  overflow: hidden;
+}
+
+.mov__stepper button {
+  width: 44px;
+  border: none;
+  background: var(--color-crema);
+  font-size: 20px;
+  color: var(--color-cafe-oscuro);
+  cursor: pointer;
+}
+
+.mov__stepper button:hover {
+  background: var(--color-beige);
+}
+
+.mov__stepper input {
+  width: 88px;
+  padding: 10px 8px;
+  border: none;
+  border-left: 1.5px solid var(--color-beige);
+  border-right: 1.5px solid var(--color-beige);
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  text-align: center;
+  outline: none;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.mov__stepper input::-webkit-outer-spin-button,
+.mov__stepper input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.mov__ayuda {
+  display: block;
+  margin-top: 6px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--color-gris-claro);
+}
+
+.mov__resultado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  padding: 14px 16px;
+  border-radius: var(--border-radius-md);
+  background: var(--color-crema);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  color: var(--color-gris-oscuro);
+}
+
+.mov__resultado.is-aviso {
+  background: var(--color-aviso-fondo);
+}
+
+.mov__resultado.is-negativo {
+  background: var(--color-error-fondo);
+}
+
+.mov__flujo {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 15px;
+}
+
+.mov__flujo strong {
+  font-size: 24px;
+  color: var(--color-negro-suave);
+}
+
+.mov__delta--pos {
+  color: var(--color-exito-texto);
+  font-weight: 600;
+}
+.mov__delta--neg {
+  color: var(--color-error-texto);
+  font-weight: 600;
+}
+
+.mov__alerta {
+  flex-basis: 100%;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-aviso-texto);
+}
+
+.mov__resultado.is-negativo .mov__alerta {
+  color: var(--color-error-texto);
+}
+
+.mov__motivo input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--color-beige);
+  border-radius: var(--border-radius-sm);
+  font-size: 14px;
+  font-family: var(--font-ui);
+  outline: none;
+}
+
+.mov__error {
+  margin: 0;
+  color: var(--color-error-texto);
+  font-size: 13px;
+}
