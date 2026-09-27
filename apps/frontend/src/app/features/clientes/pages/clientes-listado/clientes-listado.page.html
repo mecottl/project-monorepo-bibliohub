@@ -1,16 +1,11 @@
 <section class="clientes-listado">
   <app-page-header titulo="Clientes" />
 
-  <div class="filtros-bar">
-    <label class="filtros-bar__buscar">
-      Buscar
-      <app-search-input
-        ariaLabel="Buscar cliente por nombre, teléfono o email"
-        placeholder="Buscar por nombre, teléfono o email…"
-        (search)="onSearch($event)"
-      />
-    </label>
-  </div>
+  <app-search-input
+    ariaLabel="Buscar cliente por nombre, teléfono o email"
+    placeholder="Buscar por nombre, teléfono o email…"
+    (search)="onSearch($event)"
+  />
 
   <app-data-table
     [columns]="columns"

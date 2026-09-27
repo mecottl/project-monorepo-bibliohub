@@ -5,16 +5,11 @@
 
   <app-section-tabs etiqueta="Secciones de proveedores" [pestanas]="pestanas" [exacta]="true" />
 
-  <div class="filtros-bar">
-    <label class="filtros-bar__buscar">
-      Buscar
-      <app-search-input
-        ariaLabel="Buscar proveedor por nombre"
-        placeholder="Buscar por nombre…"
-        (search)="onSearch($event)"
-      />
-    </label>
-  </div>
+  <app-search-input
+    ariaLabel="Buscar proveedor por nombre"
+    placeholder="Buscar por nombre…"
+    (search)="onSearch($event)"
+  />
 
   <app-data-table
     [columns]="columnas"

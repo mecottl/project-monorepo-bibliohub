@@ -22,16 +22,11 @@
     <p class="catalogo-admin__error">{{ errorMensaje() }}</p>
   }
 
-  <div class="filtros-bar">
-    <label class="filtros-bar__buscar">
-      Buscar
-      <app-search-input
-        ariaLabel="Buscar por nombre"
-        placeholder="Buscar por nombre…"
-        (search)="onSearch($event)"
-      />
-    </label>
-  </div>
+  <app-search-input
+    ariaLabel="Buscar por nombre"
+    placeholder="Buscar por nombre…"
+    (search)="onSearch($event)"
+  />
 
   @if (tab() === 'autores') {
     <app-data-table
