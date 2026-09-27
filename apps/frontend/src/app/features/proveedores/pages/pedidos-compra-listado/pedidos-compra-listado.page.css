@@ -4,18 +4,67 @@
   gap: 20px;
 }
 
-.pedidos-compra-listado__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.pedidos-compra-listado__error {
+  color: var(--color-error-texto);
+  font-size: 14px;
+  margin: 0 0 4px;
 }
 
-.pedidos-compra-listado__header-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.pedidos-compra-listado__buscador {
+  position: relative;
 }
 
-.pedidos-compra-listado__header-actions .btn-primary {
-  width: auto;
+.pedidos-compra-listado__resultados {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-beige);
+  border-radius: var(--border-radius-sm);
+  overflow: hidden;
+}
+
+.pedidos-compra-listado__resultados button {
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  background: var(--color-superficie);
+  border: none;
+  border-bottom: 1px solid var(--color-beige);
+  cursor: pointer;
+  font-family: var(--font-ui);
+  font-size: 14px;
+}
+
+.pedidos-compra-listado__resultados li:last-child button {
+  border-bottom: none;
+}
+
+.pedidos-compra-listado__resultados button:hover {
+  background: var(--color-crema);
+}
+
+.pedidos-compra-listado__tabla {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.pedidos-compra-listado__tabla th,
+.pedidos-compra-listado__tabla td {
+  padding: 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--color-beige);
+  font-size: 14px;
+}
+
+.pedidos-compra-listado__tabla input {
+  width: 90px;
+  padding: 6px 8px;
+  border: 1px solid var(--color-beige);
+  border-radius: var(--border-radius-sm);
+}
+
+.pedidos-compra-listado__total {
+  font-weight: 600;
+  text-align: right;
+  margin: 0;
 }

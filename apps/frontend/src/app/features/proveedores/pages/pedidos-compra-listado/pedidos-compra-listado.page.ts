@@ -1,21 +1,35 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DataTableColumn } from '@shared/ui/data-table/data-table.model';
 import { DataTableComponent } from '@shared/ui/data-table/data-table.component';
 import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
 import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
 import { SectionTabsComponent, Pestana } from '@shared/ui/section-tabs/section-tabs.component';
+import { DialogComponent } from '@shared/ui/dialog/dialog.component';
+import { SearchInputComponent } from '@shared/ui/search-input/search-input.component';
 import { ProveedoresService } from '../../services/proveedores.service';
+import { CatalogoService } from '@domain/catalogo/catalogo.service';
 import { EstadoPedidoCompra, PedidoCompra } from '../../models/pedido-compra.model';
+import { Proveedor } from '../../models/proveedor.model';
+import { Libro } from '@domain/catalogo/catalogo.model';
+
+interface LineaPedido {
+  libro: Libro;
+  cantidadSolicitada: number;
+  precioCosto: number;
+}
 
 @Component({
   selector: 'app-pedidos-compra-listado',
   imports: [
-    RouterLink,
     DataTableComponent,
     EmptyStateComponent,
     PageHeaderComponent,
     SectionTabsComponent,
+    DialogComponent,
+    SearchInputComponent,
+    ReactiveFormsModule,
   ],
   templateUrl: './pedidos-compra-listado.page.html',
   styleUrl: './pedidos-compra-listado.page.css',
@@ -23,6 +37,8 @@ import { EstadoPedidoCompra, PedidoCompra } from '../../models/pedido-compra.mod
 })
 export class PedidosCompraListadoPage {
   private readonly proveedoresService = inject(ProveedoresService);
+  private readonly catalogoService = inject(CatalogoService);
+  private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
 
   pedidos = signal<PedidoCompra[]>([]);
@@ -65,6 +81,23 @@ export class PedidosCompraListadoPage {
     },
   ];
 
+  // --- Nuevo pedido (modal) ---
+  mostrarForm = signal(false);
+  proveedores = signal<Proveedor[]>([]);
+  resultadosBusqueda = signal<Libro[]>([]);
+  lineas = signal<LineaPedido[]>([]);
+  guardando = signal(false);
+  errorMensaje = signal<string | null>(null);
+
+  form = this.fb.nonNullable.group({
+    proveedorId: ['', [Validators.required]],
+    notas: [''],
+  });
+
+  total = computed(() =>
+    this.lineas().reduce((acc, l) => acc + l.cantidadSolicitada * l.precioCosto, 0),
+  );
+
   constructor() {
     this.cargar();
   }
@@ -82,5 +115,87 @@ export class PedidosCompraListadoPage {
 
   irADetalle(pedido: PedidoCompra): void {
     this.router.navigate(['/proveedores/pedidos', pedido.id]);
+  }
+
+  // --- Nuevo pedido ---
+
+  abrirCrear(): void {
+    this.errorMensaje.set(null);
+    this.resultadosBusqueda.set([]);
+    this.lineas.set([]);
+    this.form.reset({ proveedorId: '', notas: '' });
+    this.proveedoresService.listarProveedores().subscribe((data) => this.proveedores.set(data));
+    this.mostrarForm.set(true);
+  }
+
+  cerrarForm(): void {
+    this.mostrarForm.set(false);
+  }
+
+  buscarLibro(termino: string): void {
+    if (!termino.trim()) {
+      this.resultadosBusqueda.set([]);
+      return;
+    }
+    this.catalogoService.buscarLibros({ titulo: termino, limit: 5 }).subscribe((res) => {
+      this.resultadosBusqueda.set(res.data);
+    });
+  }
+
+  agregarLinea(libro: Libro): void {
+    if (this.lineas().some((l) => l.libro.id === libro.id)) return;
+    this.lineas.update((actuales) => [
+      ...actuales,
+      { libro, cantidadSolicitada: 1, precioCosto: Number(libro.precioCosto) },
+    ]);
+    this.resultadosBusqueda.set([]);
+  }
+
+  quitarLinea(libroId: string): void {
+    this.lineas.update((actuales) => actuales.filter((l) => l.libro.id !== libroId));
+  }
+
+  actualizarCantidad(libroId: string, cantidad: number): void {
+    this.lineas.update((actuales) =>
+      actuales.map((l) => (l.libro.id === libroId ? { ...l, cantidadSolicitada: cantidad } : l)),
+    );
+  }
+
+  actualizarPrecio(libroId: string, precio: number): void {
+    this.lineas.update((actuales) =>
+      actuales.map((l) => (l.libro.id === libroId ? { ...l, precioCosto: precio } : l)),
+    );
+  }
+
+  guardar(): void {
+    if (this.form.invalid || this.lineas().length === 0) {
+      this.errorMensaje.set('Selecciona un proveedor y agrega al menos un libro.');
+      return;
+    }
+
+    const valores = this.form.getRawValue();
+    this.guardando.set(true);
+    this.errorMensaje.set(null);
+    this.proveedoresService
+      .crearPedido({
+        proveedorId: valores.proveedorId,
+        notas: valores.notas || undefined,
+        items: this.lineas().map((l) => ({
+          libroId: l.libro.id,
+          cantidadSolicitada: l.cantidadSolicitada,
+          precioCosto: l.precioCosto,
+        })),
+      })
+      .subscribe({
+        next: (pedido) => {
+          this.guardando.set(false);
+          this.cerrarForm();
+          this.router.navigate(['/proveedores/pedidos', pedido.id]);
+        },
+        error: (err) => {
+          this.guardando.set(false);
+          this.errorMensaje.set(err?.error?.message ?? 'No se pudo crear el pedido.');
+        },
+      });
   }
 }

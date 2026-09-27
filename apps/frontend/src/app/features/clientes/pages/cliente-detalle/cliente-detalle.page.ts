@@ -3,12 +3,14 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '@core/auth/auth.service';
+import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
+import { DialogComponent } from '@shared/ui/dialog/dialog.component';
 import { ClientesService } from '@domain/clientes/clientes.service';
 import { Cliente } from '@domain/clientes/cliente.model';
 
 @Component({
   selector: 'app-cliente-detalle',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, PageHeaderComponent, DialogComponent],
   templateUrl: './cliente-detalle.page.html',
   styleUrl: './cliente-detalle.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -24,9 +26,11 @@ export class ClienteDetallePage {
   cliente = signal<Cliente | null>(null);
   cargando = signal(true);
 
+  mostrarEditar = signal(false);
   guardando = signal(false);
   errorMensaje = signal<string | null>(null);
 
+  mostrarAjuste = signal(false);
   ajustando = signal(false);
   ajusteError = signal<string | null>(null);
 
@@ -59,15 +63,26 @@ export class ClienteDetallePage {
     this.clientesService.obtenerCliente(this.clienteId).subscribe({
       next: (cliente) => {
         this.cliente.set(cliente);
-        this.form.patchValue({
-          nombre: cliente.nombre ?? '',
-          email: cliente.email ?? '',
-          cuentaActiva: cliente.cuentaActiva,
-        });
         this.cargando.set(false);
       },
       error: () => this.cargando.set(false),
     });
+  }
+
+  abrirEditar(): void {
+    const cliente = this.cliente();
+    if (!cliente) return;
+    this.errorMensaje.set(null);
+    this.form.reset({
+      nombre: cliente.nombre ?? '',
+      email: cliente.email ?? '',
+      cuentaActiva: cliente.cuentaActiva,
+    });
+    this.mostrarEditar.set(true);
+  }
+
+  cerrarEditar(): void {
+    this.mostrarEditar.set(false);
   }
 
   guardar(): void {
@@ -87,15 +102,26 @@ export class ClienteDetallePage {
         cuentaActiva,
       })
       .subscribe({
-        next: () => {
+        next: (cliente) => {
+          this.cliente.set(cliente);
           this.guardando.set(false);
-          this.router.navigate(['/clientes']);
+          this.cerrarEditar();
         },
         error: (err: HttpErrorResponse) => {
           this.guardando.set(false);
           this.errorMensaje.set(this.extraerMensajeError(err, 'No se pudo guardar el cliente.'));
         },
       });
+  }
+
+  abrirAjuste(): void {
+    this.ajusteError.set(null);
+    this.ajusteForm.reset({ tipo: 'ganado', puntos: 0, concepto: '' });
+    this.mostrarAjuste.set(true);
+  }
+
+  cerrarAjuste(): void {
+    this.mostrarAjuste.set(false);
   }
 
   ajustarPuntos(): void {
@@ -114,7 +140,7 @@ export class ClienteDetallePage {
         next: (cliente) => {
           this.cliente.set(cliente);
           this.ajustando.set(false);
-          this.ajusteForm.reset({ tipo: 'ganado', puntos: 0, concepto: '' });
+          this.cerrarAjuste();
         },
         error: (err: HttpErrorResponse) => {
           this.ajustando.set(false);

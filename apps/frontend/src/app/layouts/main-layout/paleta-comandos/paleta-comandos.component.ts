@@ -37,13 +37,6 @@ const COMANDOS: Comando[] = [
   { etiqueta: 'Empleados', grupo: 'Ir a', ruta: '/empleados', solo: 'admin' },
   { etiqueta: 'Bitácora', grupo: 'Ir a', ruta: '/bitacora', solo: 'admin' },
   { etiqueta: 'Configuración', grupo: 'Ir a', ruta: '/configuracion' },
-  { etiqueta: 'Nuevo libro', grupo: 'Acciones', ruta: '/inventario/nuevo', solo: 'admin' },
-  {
-    etiqueta: 'Nuevo pedido de compra',
-    grupo: 'Acciones',
-    ruta: '/proveedores/pedidos/nuevo',
-    solo: 'admin',
-  },
   { etiqueta: 'Ver la tienda como cliente', grupo: 'Acciones', ruta: '/inicio' },
 ];
 

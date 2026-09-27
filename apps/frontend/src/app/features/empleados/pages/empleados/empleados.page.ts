@@ -1,16 +1,27 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DataTableColumn } from '@shared/ui/data-table/data-table.model';
 import { DataTableComponent } from '@shared/ui/data-table/data-table.component';
+import { SearchInputComponent } from '@shared/ui/search-input/search-input.component';
 import { EmpleadosService } from '@domain/empleados/empleados.service';
 import { Empleado } from '@domain/empleados/empleado.model';
 import { AYUDA_CONTRASENA, contrasenaSegura } from '@shared/utils/contrasena';
 import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
 import { DialogComponent } from '@shared/ui/dialog/dialog.component';
 
+function normalizar(texto: string): string {
+  return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+}
+
 @Component({
   selector: 'app-empleados',
-  imports: [ReactiveFormsModule, DataTableComponent, PageHeaderComponent, DialogComponent],
+  imports: [
+    ReactiveFormsModule,
+    DataTableComponent,
+    SearchInputComponent,
+    PageHeaderComponent,
+    DialogComponent,
+  ],
   templateUrl: './empleados.page.html',
   styleUrl: './empleados.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -21,7 +32,16 @@ export class EmpleadosPage {
   private readonly empleadosService = inject(EmpleadosService);
 
   empleados = signal<Empleado[]>([]);
+  busqueda = signal('');
   loadingEmpleados = signal(true);
+
+  empleadosFiltrados = computed(() => {
+    const termino = normalizar(this.busqueda());
+    if (!termino) return this.empleados();
+    return this.empleados().filter(
+      (e) => normalizar(e.nombre).includes(termino) || normalizar(e.usuario).includes(termino),
+    );
+  });
   mostrarForm = signal(false);
   nuevoEmpleadoError = signal<string | null>(null);
   creandoEmpleado = signal(false);
@@ -82,6 +102,10 @@ export class EmpleadosPage {
         this.nuevoEmpleadoError.set(err?.error?.message ?? 'No se pudo crear el empleado.');
       },
     });
+  }
+
+  onSearch(valor: string): void {
+    this.busqueda.set(valor);
   }
 
   toggleActivo(empleado: Empleado): void {

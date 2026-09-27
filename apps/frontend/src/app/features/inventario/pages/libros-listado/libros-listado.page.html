@@ -1,7 +1,7 @@
 <section class="libros-listado">
   <app-page-header titulo="Inventario">
     @if (!auth.isCajero()) {
-      <button type="button" class="btn-primary" (click)="irACrear()">+ Nuevo libro</button>
+      <button type="button" class="btn-primary" (click)="abrirCrearLibro()">+ Nuevo libro</button>
     }
   </app-page-header>
 
@@ -9,16 +9,21 @@
     <app-section-tabs etiqueta="Secciones de inventario" [pestanas]="pestanas" />
   }
 
-  <app-search-input
-    ariaLabel="Buscar libro por título, autor o ISBN"
-    placeholder="Buscar por título, autor o ISBN…"
-    (search)="onSearch($event)"
-  />
+  <div class="filtros-bar">
+    <label class="filtros-bar__buscar">
+      Buscar
+      <app-search-input
+        ariaLabel="Buscar libro por título, autor o ISBN"
+        placeholder="Buscar por título, autor o ISBN…"
+        (search)="onSearch($event)"
+      />
+    </label>
+  </div>
 
-  <div class="libros-listado__filtros">
+  <div class="chips">
     <button
       type="button"
-      class="libros-listado__chip"
+      class="chip"
       [class.is-activo]="soloStockBajo()"
       [attr.aria-pressed]="soloStockBajo()"
       (click)="alternarStockBajo()"
@@ -50,10 +55,8 @@
   </app-data-table>
 
   <ng-template #acciones let-libro>
-    <button type="button" class="libros-listado__accion" (click)="irAMovimiento(libro)">
-      Movimiento
-    </button>
-    <button type="button" class="libros-listado__accion" (click)="pedirEliminar(libro)">
+    <button type="button" class="link-btn" (click)="abrirMovimiento(libro)">Movimiento</button>
+    <button type="button" class="link-btn link-btn--danger" (click)="pedirEliminar(libro)">
       Eliminar
     </button>
   </ng-template>
@@ -68,4 +71,281 @@
     (confirmed)="confirmarEliminar()"
     (cancelled)="cancelarEliminar()"
   />
+
+  <app-dialog
+    [abierto]="mostrarFormLibro()"
+    [titulo]="editandoLibro() ? 'Editar libro' : 'Nuevo libro'"
+    [ancho]="true"
+    (cerrado)="cerrarFormLibro()"
+  >
+    <form [formGroup]="libroForm" (ngSubmit)="guardarLibro()">
+      @if (errorLibro()) {
+        <p class="libros-listado__error" role="alert">{{ errorLibro() }}</p>
+      }
+
+      <div class="field">
+        <label for="portada">Portada</label>
+        <div class="libros-listado__portada">
+          <div class="libros-listado__portada-preview">
+            @if (portadaPreviewUrl()) {
+              <img [src]="portadaPreviewUrl()" alt="Vista previa de la portada" />
+            } @else {
+              <span class="libros-listado__portada-vacio">Sin portada</span>
+            }
+          </div>
+          <input
+            id="portada"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            (change)="onPortadaSeleccionada($event)"
+          />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="libroTitulo">Título</label>
+        <input id="libroTitulo" type="text" formControlName="titulo" />
+      </div>
+
+      <div class="field">
+        <label for="libroIsbn">ISBN</label>
+        <input id="libroIsbn" type="text" formControlName="isbn" />
+      </div>
+
+      <div class="field">
+        <label for="libroPrecioVenta">Precio de venta</label>
+        <input id="libroPrecioVenta" type="number" step="0.01" formControlName="precioVenta" />
+      </div>
+
+      <div class="field">
+        <label for="libroPrecioCosto">Precio de costo</label>
+        <input id="libroPrecioCosto" type="number" step="0.01" formControlName="precioCosto" />
+      </div>
+
+      @if (!editandoLibro()) {
+        <div class="field">
+          <label for="libroStockActual">Stock inicial</label>
+          <input id="libroStockActual" type="number" formControlName="stockActual" />
+        </div>
+      }
+
+      <div class="field">
+        <label for="libroStockMinimo">Stock mínimo</label>
+        <input id="libroStockMinimo" type="number" formControlName="stockMinimo" />
+      </div>
+
+      <div class="field">
+        <label for="libroEditorialId">Editorial</label>
+        <select id="libroEditorialId" formControlName="editorialId">
+          <option value="" disabled>Selecciona una editorial</option>
+          @for (editorial of editoriales(); track editorial.id) {
+            <option [value]="editorial.id">{{ editorial.nombre }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="libroCategoriaId">Categoría</label>
+        <select id="libroCategoriaId" formControlName="categoriaId">
+          <option value="" disabled>Selecciona una categoría</option>
+          @for (categoria of categorias(); track categoria.id) {
+            <option [value]="categoria.id">{{ categoria.nombre }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="libroSinopsis">Sinopsis</label>
+        <textarea
+          id="libroSinopsis"
+          formControlName="sinopsis"
+          rows="4"
+          maxlength="2000"
+        ></textarea>
+      </div>
+
+      @if (editandoLibro()) {
+        <p class="libros-listado__hint">
+          El stock se ajusta desde "Movimiento" en el listado, no desde este formulario.
+        </p>
+      }
+
+      <div class="dialog-actions">
+        <button type="button" class="btn-outline" (click)="cerrarFormLibro()">Cancelar</button>
+        <button type="submit" class="btn-primary" [disabled]="guardandoLibro()">
+          {{ guardandoLibro() ? 'Guardando…' : 'Guardar' }}
+        </button>
+      </div>
+    </form>
+  </app-dialog>
+
+  <app-dialog
+    [abierto]="movimientoLibro() !== null"
+    titulo="Ajustar inventario"
+    [ancho]="true"
+    (cerrado)="cerrarMovimiento()"
+  >
+    @if (movimientoLibro(); as libro) {
+      <div class="mov">
+        <div class="mov__grid">
+          <aside class="mov__libro">
+            <div class="mov__portada">
+              @if (libro.imagenUrl) {
+                <img [src]="libro.imagenUrl" [alt]="'Portada de ' + libro.titulo" />
+              } @else {
+                <span class="mov__portada-vacia" aria-hidden="true">Sin portada</span>
+              }
+            </div>
+            <div class="mov__libro-info">
+              <h3 class="font-display">{{ libro.titulo }}</h3>
+              <dl class="mov__datos">
+                <div>
+                  <dt>ISBN</dt>
+                  <dd>{{ libro.isbn }}</dd>
+                </div>
+                <div>
+                  <dt>Precio</dt>
+                  <dd>{{ libro.precioVenta | currency }}</dd>
+                </div>
+              </dl>
+            </div>
+
+            <div class="mov__stock" [class.is-bajo]="libro.stockActual <= libro.stockMinimo">
+              <span class="mov__stock-label">Stock actual</span>
+              <strong class="mov__stock-valor font-display">{{ libro.stockActual }}</strong>
+              <span class="mov__stock-min">mínimo {{ libro.stockMinimo }}</span>
+            </div>
+          </aside>
+
+          <div class="mov__panel">
+            <form [formGroup]="movimientoForm" (ngSubmit)="guardarMovimiento()" class="mov__form">
+              <fieldset class="mov__tipos">
+                <legend>Tipo de movimiento</legend>
+                @for (t of tiposMovimiento; track t.valor) {
+                  <button
+                    type="button"
+                    class="mov__tipo mov__tipo--{{ t.valor }}"
+                    [class.is-activo]="tipoMovimiento() === t.valor"
+                    [attr.aria-pressed]="tipoMovimiento() === t.valor"
+                    (click)="elegirTipoMovimiento(t.valor)"
+                  >
+                    <span class="mov__tipo-simbolo" aria-hidden="true">{{ t.simbolo }}</span>
+                    <span class="mov__tipo-titulo">{{ t.titulo }}</span>
+                    <span class="mov__tipo-detalle">{{ t.detalle }}</span>
+                  </button>
+                }
+              </fieldset>
+
+              <div class="mov__cantidad">
+                <label for="movCantidad">Cantidad</label>
+                <div class="mov__stepper">
+                  <button
+                    type="button"
+                    aria-label="Disminuir cantidad"
+                    (click)="cambiarCantidadMovimiento(-1)"
+                  >
+                    −
+                  </button>
+                  <input
+                    id="movCantidad"
+                    type="number"
+                    formControlName="cantidad"
+                    [attr.min]="tipoMovimiento() === 'ajuste' ? null : 1"
+                  />
+                  <button
+                    type="button"
+                    aria-label="Aumentar cantidad"
+                    (click)="cambiarCantidadMovimiento(1)"
+                  >
+                    +
+                  </button>
+                </div>
+                @if (tipoMovimiento() === 'ajuste') {
+                  <span class="mov__ayuda">Usa un número negativo para reducir.</span>
+                }
+              </div>
+
+              <div
+                class="mov__resultado"
+                [class.is-negativo]="stockNegativo()"
+                [class.is-aviso]="bajoMinimo()"
+                role="status"
+              >
+                <span>Stock resultante</span>
+                <span class="mov__flujo">
+                  {{ libro.stockActual }}
+                  <span aria-hidden="true">→</span>
+                  <strong class="font-display">{{ stockResultante() }}</strong>
+                  <span
+                    class="mov__delta"
+                    [class.mov__delta--pos]="deltaMovimiento() > 0"
+                    [class.mov__delta--neg]="deltaMovimiento() < 0"
+                  >
+                    ({{ deltaMovimiento() > 0 ? '+' : '' }}{{ deltaMovimiento() }})
+                  </span>
+                </span>
+                @if (stockNegativo()) {
+                  <span class="mov__alerta">El stock no puede quedar en negativo.</span>
+                } @else if (bajoMinimo()) {
+                  <span class="mov__alerta"
+                    >Quedará por debajo del mínimo ({{ libro.stockMinimo }}).</span
+                  >
+                }
+              </div>
+
+              <div class="mov__motivo">
+                <label for="movMotivo">Motivo (opcional)</label>
+                <input id="movMotivo" type="text" formControlName="motivo" maxlength="200" />
+                <div class="chips">
+                  @for (m of motivosSugeridos(); track m) {
+                    <button type="button" class="chip" (click)="usarMotivoMovimiento(m)">
+                      {{ m }}
+                    </button>
+                  }
+                </div>
+              </div>
+
+              @if (errorMovimiento()) {
+                <p class="mov__error" role="alert">{{ errorMovimiento() }}</p>
+              }
+
+              <div class="dialog-actions">
+                <button type="button" class="btn-outline" (click)="cerrarMovimiento()">
+                  Cerrar
+                </button>
+                <button
+                  type="submit"
+                  class="btn-primary"
+                  [disabled]="guardandoMovimiento() || movimientoForm.invalid || stockNegativo()"
+                >
+                  {{ guardandoMovimiento() ? 'Guardando…' : 'Registrar movimiento' }}
+                </button>
+              </div>
+            </form>
+
+            <section class="mov__historial">
+              <h3 class="font-display">Últimos movimientos</h3>
+              @if (cargandoMovimientos()) {
+                <app-lista-skeleton [filas]="2" alto="48px" />
+              } @else {
+                @for (m of movimientos(); track m.id) {
+                  <div class="mov__fila">
+                    <span class="mov__badge mov__badge--{{ m.tipo }}">{{ m.tipo }}</span>
+                    <span class="mov__fila-cambio">
+                      {{ m.stockAnterior }} → <strong>{{ m.stockNuevo }}</strong>
+                      <small>({{ m.cantidad > 0 ? '+' : '' }}{{ m.cantidad }})</small>
+                    </span>
+                    <span class="mov__fila-motivo">{{ m.motivo || '—' }}</span>
+                    <time class="mov__fila-fecha">{{ m.createdAt | date: 'dd/MM/yy HH:mm' }}</time>
+                  </div>
+                } @empty {
+                  <app-empty-state icono="registros" title="Aún no hay movimientos" />
+                }
+              }
+            </section>
+          </div>
+        </div>
+      </div>
+    }
+  </app-dialog>
 </section>

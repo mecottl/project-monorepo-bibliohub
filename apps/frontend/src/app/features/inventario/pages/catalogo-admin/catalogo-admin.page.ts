@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DataTableColumn } from '@shared/ui/data-table/data-table.model';
 import { DataTableComponent } from '@shared/ui/data-table/data-table.component';
+import { SearchInputComponent } from '@shared/ui/search-input/search-input.component';
 import { ConfirmModalComponent } from '@shared/ui/confirm-modal/confirm-modal.component';
 import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
 import { SectionTabsComponent, Pestana } from '@shared/ui/section-tabs/section-tabs.component';
@@ -11,11 +12,16 @@ import { Autor, Categoria, Editorial } from '@domain/catalogo/catalogo.model';
 
 type Tab = 'autores' | 'editoriales' | 'categorias';
 
+function normalizar(texto: string): string {
+  return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+}
+
 @Component({
   selector: 'app-catalogo-admin',
   imports: [
     ReactiveFormsModule,
     DataTableComponent,
+    SearchInputComponent,
     ConfirmModalComponent,
     PageHeaderComponent,
     SectionTabsComponent,
@@ -55,6 +61,17 @@ export class CatalogoAdminPage {
   errorMensaje = signal<string | null>(null);
   aEliminar = signal<{ tipo: Tab; id: string; nombre: string } | null>(null);
 
+  busqueda = signal('');
+  autoresFiltrados = computed(() => this.filtrarPorNombre(this.autores()));
+  editorialesFiltradas = computed(() => this.filtrarPorNombre(this.editoriales()));
+  categoriasFiltradas = computed(() => this.filtrarPorNombre(this.categorias()));
+
+  private filtrarPorNombre<T extends { nombre: string }>(items: T[]): T[] {
+    const termino = normalizar(this.busqueda());
+    if (!termino) return items;
+    return items.filter((item) => normalizar(item.nombre).includes(termino));
+  }
+
   autorForm = this.fb.nonNullable.group({
     nombre: ['', [Validators.required]],
     nacionalidad: [''],
@@ -93,6 +110,11 @@ export class CatalogoAdminPage {
 
   cambiarTab(tab: Tab): void {
     this.tab.set(tab);
+    this.busqueda.set('');
+  }
+
+  onSearch(valor: string): void {
+    this.busqueda.set(valor);
   }
 
   abrirCrear(): void {

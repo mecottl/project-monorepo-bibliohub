@@ -1,16 +1,52 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { CurrencyPipe, DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { startWith } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
 import { DataTableColumn } from '@shared/ui/data-table/data-table.model';
 import { CambioOrden, DataTableComponent } from '@shared/ui/data-table/data-table.component';
 import { SearchInputComponent } from '@shared/ui/search-input/search-input.component';
 import { PaginationComponent } from '@shared/ui/pagination/pagination.component';
 import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
+import { ListaSkeletonComponent } from '@shared/ui/skeleton/lista-skeleton.component';
 import { ConfirmModalComponent } from '@shared/ui/confirm-modal/confirm-modal.component';
 import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
 import { SectionTabsComponent, Pestana } from '@shared/ui/section-tabs/section-tabs.component';
+import { DialogComponent } from '@shared/ui/dialog/dialog.component';
+import { ToastService } from '@core/toast/toast.service';
 import { CatalogoService } from '@domain/catalogo/catalogo.service';
-import { Libro, LibroAutor } from '@domain/catalogo/catalogo.model';
+import { Categoria, Editorial, Libro, LibroAutor } from '@domain/catalogo/catalogo.model';
+import { InventarioService } from '../../services/inventario.service';
+import { MovimientoInventario, TipoMovimiento } from '../../models/movimiento.model';
+
+const TIPOS_VALIDOS = ['image/jpeg', 'image/png', 'image/webp'];
+const TAMANO_MAXIMO = 2 * 1024 * 1024;
+
+interface OpcionTipoMovimiento {
+  valor: TipoMovimiento;
+  titulo: string;
+  simbolo: string;
+  detalle: string;
+}
+
+const TIPOS_MOVIMIENTO: OpcionTipoMovimiento[] = [
+  { valor: 'entrada', titulo: 'Entrada', simbolo: '+', detalle: 'Llegan libros' },
+  { valor: 'salida', titulo: 'Salida', simbolo: '−', detalle: 'Salen libros' },
+  { valor: 'ajuste', titulo: 'Ajuste', simbolo: '±', detalle: 'Corregir conteo' },
+];
+
+const MOTIVOS_MOVIMIENTO: Record<TipoMovimiento, string[]> = {
+  entrada: ['Compra a proveedor', 'Devolución de cliente', 'Reposición'],
+  salida: ['Dañado', 'Merma', 'Devolución a proveedor', 'Extravío'],
+  ajuste: ['Conteo físico', 'Corrección de captura'],
+};
+
+function cantidadNoCero(control: { value: number | null }): Record<string, boolean> | null {
+  return !control.value ? { cero: true } : null;
+}
 
 @Component({
   selector: 'app-libros-listado',
@@ -19,9 +55,14 @@ import { Libro, LibroAutor } from '@domain/catalogo/catalogo.model';
     SearchInputComponent,
     PaginationComponent,
     EmptyStateComponent,
+    ListaSkeletonComponent,
     ConfirmModalComponent,
     PageHeaderComponent,
     SectionTabsComponent,
+    DialogComponent,
+    ReactiveFormsModule,
+    CurrencyPipe,
+    DatePipe,
   ],
   templateUrl: './libros-listado.page.html',
   styleUrl: './libros-listado.page.css',
@@ -29,6 +70,9 @@ import { Libro, LibroAutor } from '@domain/catalogo/catalogo.model';
 })
 export class LibrosListadoPage {
   private readonly catalogoService = inject(CatalogoService);
+  private readonly inventarioService = inject(InventarioService);
+  private readonly toast = inject(ToastService);
+  private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   readonly auth = inject(AuthService);
@@ -86,6 +130,69 @@ export class LibrosListadoPage {
       `¿Eliminar "${this.libroAEliminar()?.titulo ?? ''}"? Si tiene ventas asociadas, se dará de baja en vez de borrarse.`,
   );
 
+  // --- Crear/editar libro (modal) ---
+  mostrarFormLibro = signal(false);
+  editandoLibro = signal<Libro | null>(null);
+  guardandoLibro = signal(false);
+  errorLibro = signal<string | null>(null);
+  editoriales = signal<Editorial[]>([]);
+  categorias = signal<Categoria[]>([]);
+  portadaFile = signal<File | null>(null);
+  portadaPreviewUrl = signal<string | null>(null);
+
+  libroForm = this.fb.nonNullable.group({
+    titulo: ['', [Validators.required, Validators.minLength(2)]],
+    isbn: ['', [Validators.required, Validators.minLength(10)]],
+    sinopsis: ['', [Validators.maxLength(2000)]],
+    precioVenta: [0, [Validators.required, Validators.min(0)]],
+    precioCosto: [0, [Validators.required, Validators.min(0)]],
+    stockActual: [0, [Validators.required, Validators.min(0)]],
+    stockMinimo: [5, [Validators.required, Validators.min(0)]],
+    editorialId: ['', Validators.required],
+    categoriaId: ['', Validators.required],
+  });
+
+  // --- Movimiento de inventario (modal) ---
+  readonly tiposMovimiento = TIPOS_MOVIMIENTO;
+  movimientoLibro = signal<Libro | null>(null);
+  movimientos = signal<MovimientoInventario[]>([]);
+  cargandoMovimientos = signal(false);
+  guardandoMovimiento = signal(false);
+  errorMovimiento = signal<string | null>(null);
+
+  movimientoForm = this.fb.nonNullable.group({
+    tipo: this.fb.nonNullable.control<TipoMovimiento>('entrada', Validators.required),
+    cantidad: this.fb.nonNullable.control(1, [Validators.required, cantidadNoCero]),
+    motivo: [''],
+  });
+
+  private valoresMovimiento = toSignal(
+    this.movimientoForm.valueChanges.pipe(startWith(this.movimientoForm.getRawValue())),
+    { initialValue: this.movimientoForm.getRawValue() },
+  );
+
+  tipoMovimiento = computed(() => this.valoresMovimiento().tipo ?? 'entrada');
+  motivosSugeridos = computed(() => MOTIVOS_MOVIMIENTO[this.tipoMovimiento()]);
+
+  deltaMovimiento = computed(() => {
+    const cantidad = Number(this.valoresMovimiento().cantidad) || 0;
+    const tipo = this.tipoMovimiento();
+    return tipo === 'salida'
+      ? -Math.abs(cantidad)
+      : tipo === 'entrada'
+        ? Math.abs(cantidad)
+        : cantidad;
+  });
+
+  stockResultante = computed(
+    () => (this.movimientoLibro()?.stockActual ?? 0) + this.deltaMovimiento(),
+  );
+  stockNegativo = computed(() => this.stockResultante() < 0);
+  bajoMinimo = computed(() => {
+    const libro = this.movimientoLibro();
+    return !!libro && !this.stockNegativo() && this.stockResultante() <= libro.stockMinimo;
+  });
+
   constructor() {
     this.cargar();
   }
@@ -141,24 +248,12 @@ export class LibrosListadoPage {
     this.cargar();
   }
 
-  irACrear(): void {
-    this.router.navigate(['/inventario/nuevo']);
-  }
-
-  irAEditar(libro: Libro): void {
-    this.router.navigate(['/inventario', libro.id, 'editar']);
-  }
-
   onRowClick(libro: Libro): void {
     if (this.auth.isCajero()) {
       this.router.navigate(['/libro', libro.id]);
       return;
     }
-    this.irAEditar(libro);
-  }
-
-  irAMovimiento(libro: Libro): void {
-    this.router.navigate(['/inventario', libro.id, 'movimiento']);
+    this.abrirEditarLibro(libro);
   }
 
   pedirEliminar(libro: Libro): void {
@@ -177,5 +272,230 @@ export class LibrosListadoPage {
 
   cancelarEliminar(): void {
     this.libroAEliminar.set(null);
+  }
+
+  // --- Crear/editar libro ---
+
+  abrirCrearLibro(): void {
+    this.editandoLibro.set(null);
+    this.errorLibro.set(null);
+    this.portadaFile.set(null);
+    this.portadaPreviewUrl.set(null);
+    this.libroForm.reset({
+      titulo: '',
+      isbn: '',
+      sinopsis: '',
+      precioVenta: 0,
+      precioCosto: 0,
+      stockActual: 0,
+      stockMinimo: 5,
+      editorialId: '',
+      categoriaId: '',
+    });
+    this.libroForm.controls.isbn.enable();
+    this.libroForm.controls.stockActual.enable();
+    this.cargarEditorialesYCategorias();
+    this.mostrarFormLibro.set(true);
+  }
+
+  abrirEditarLibro(libro: Libro): void {
+    this.editandoLibro.set(libro);
+    this.errorLibro.set(null);
+    this.portadaFile.set(null);
+    this.portadaPreviewUrl.set(libro.imagenUrl);
+    this.libroForm.reset({
+      titulo: libro.titulo,
+      isbn: libro.isbn,
+      sinopsis: libro.sinopsis ?? '',
+      precioVenta: libro.precioVenta,
+      precioCosto: libro.precioCosto,
+      stockActual: libro.stockActual,
+      stockMinimo: libro.stockMinimo,
+      editorialId: libro.editorialId,
+      categoriaId: libro.categoriaId,
+    });
+    this.libroForm.controls.isbn.disable();
+    this.libroForm.controls.stockActual.disable();
+    this.cargarEditorialesYCategorias();
+    this.mostrarFormLibro.set(true);
+  }
+
+  private cargarEditorialesYCategorias(): void {
+    this.catalogoService.listarEditoriales().subscribe((data) => this.editoriales.set(data));
+    this.catalogoService.listarCategorias().subscribe((data) => this.categorias.set(data));
+  }
+
+  cerrarFormLibro(): void {
+    this.mostrarFormLibro.set(false);
+    this.errorLibro.set(null);
+  }
+
+  onPortadaSeleccionada(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const archivo = input.files?.[0];
+    if (!archivo) return;
+
+    if (!TIPOS_VALIDOS.includes(archivo.type)) {
+      this.errorLibro.set('La portada debe ser una imagen JPG, PNG o WEBP.');
+      input.value = '';
+      return;
+    }
+
+    if (archivo.size > TAMANO_MAXIMO) {
+      this.errorLibro.set('La portada no debe superar 2MB.');
+      input.value = '';
+      return;
+    }
+
+    const anterior = this.portadaFile() ? this.portadaPreviewUrl() : null;
+    if (anterior) URL.revokeObjectURL(anterior);
+
+    this.errorLibro.set(null);
+    this.portadaFile.set(archivo);
+    this.portadaPreviewUrl.set(URL.createObjectURL(archivo));
+  }
+
+  guardarLibro(): void {
+    if (this.libroForm.invalid) {
+      this.libroForm.markAllAsTouched();
+      return;
+    }
+
+    this.guardandoLibro.set(true);
+    this.errorLibro.set(null);
+    // Los `numeric` de Postgres llegan como string desde la API; si el usuario no
+    // toca el campo, el control conserva ese string y el DTO lo rechaza.
+    const valores = {
+      ...this.libroForm.getRawValue(),
+      precioVenta: Number(this.libroForm.controls.precioVenta.value),
+      precioCosto: Number(this.libroForm.controls.precioCosto.value),
+    };
+
+    const edicion = this.editandoLibro();
+    // En edición isbn no es editable (UpdateLibroDto lo prohíbe) y el stock solo
+    // se ajusta vía "Movimiento" — getRawValue() incluye ambos aunque estén deshabilitados.
+    const { isbn: _isbn, stockActual: _stockActual, ...cambios } = valores;
+
+    const peticion = edicion
+      ? this.catalogoService.actualizarLibro(edicion.id, cambios)
+      : this.catalogoService.crearLibro(valores);
+
+    peticion.subscribe({
+      next: (libro) => this.subirPortadaSiHay(libro.id),
+      error: (err: HttpErrorResponse) => {
+        this.guardandoLibro.set(false);
+        this.errorLibro.set(
+          err.status === 409 ? 'Ya existe un libro con ese ISBN.' : 'No se pudo guardar el libro.',
+        );
+      },
+    });
+  }
+
+  private subirPortadaSiHay(id: string): void {
+    const archivo = this.portadaFile();
+    if (!archivo) {
+      this.guardandoLibro.set(false);
+      this.cerrarFormLibro();
+      this.cargar();
+      return;
+    }
+
+    this.catalogoService.subirPortada(id, archivo).subscribe({
+      next: () => {
+        this.guardandoLibro.set(false);
+        this.cerrarFormLibro();
+        this.cargar();
+      },
+      error: () => {
+        this.guardandoLibro.set(false);
+        this.errorLibro.set(
+          'El libro se guardó, pero no se pudo subir la portada. Puedes intentarlo de nuevo desde "Editar".',
+        );
+      },
+    });
+  }
+
+  // --- Movimiento de inventario ---
+
+  abrirMovimiento(libro: Libro): void {
+    this.movimientoLibro.set(libro);
+    this.errorMovimiento.set(null);
+    this.movimientoForm.reset({ tipo: 'entrada', cantidad: 1, motivo: '' });
+    this.cargarMovimientos(libro.id);
+    this.mostrarFormLibro.set(false);
+  }
+
+  cerrarMovimiento(): void {
+    this.movimientoLibro.set(null);
+  }
+
+  private cargarMovimientos(libroId: string): void {
+    this.cargandoMovimientos.set(true);
+    this.inventarioService.buscarMovimientos({ libroId, limit: 6 }).subscribe({
+      next: (res) => {
+        this.movimientos.set(res.data);
+        this.cargandoMovimientos.set(false);
+      },
+      error: () => this.cargandoMovimientos.set(false),
+    });
+  }
+
+  elegirTipoMovimiento(tipo: TipoMovimiento): void {
+    this.movimientoForm.controls.tipo.setValue(tipo);
+    this.movimientoForm.controls.cantidad.setValue(
+      Math.abs(this.movimientoForm.controls.cantidad.value) || 1,
+    );
+    this.movimientoForm.controls.motivo.setValue('');
+  }
+
+  cambiarCantidadMovimiento(paso: number): void {
+    const actual = Number(this.movimientoForm.controls.cantidad.value) || 0;
+    let siguiente = actual + paso;
+    // Entrada/salida solo piden la magnitud; el ajuste puede ser negativo (sin pasar por 0).
+    if (this.tipoMovimiento() !== 'ajuste') siguiente = Math.max(1, siguiente);
+    else if (siguiente === 0) siguiente = paso > 0 ? 1 : -1;
+    this.movimientoForm.controls.cantidad.setValue(siguiente);
+  }
+
+  usarMotivoMovimiento(motivo: string): void {
+    this.movimientoForm.controls.motivo.setValue(motivo);
+  }
+
+  guardarMovimiento(): void {
+    const libro = this.movimientoLibro();
+    if (this.movimientoForm.invalid || !libro || this.stockNegativo()) {
+      this.movimientoForm.markAllAsTouched();
+      return;
+    }
+
+    this.guardandoMovimiento.set(true);
+    this.errorMovimiento.set(null);
+
+    const { tipo, motivo } = this.movimientoForm.getRawValue();
+    this.inventarioService
+      .registrarMovimiento({
+        libroId: libro.id,
+        tipo,
+        cantidad: this.deltaMovimiento(),
+        motivo: motivo.trim() || undefined,
+      })
+      .subscribe({
+        next: (mov) => {
+          this.guardandoMovimiento.set(false);
+          this.toast.exito(`Stock actualizado: ${mov.stockAnterior} → ${mov.stockNuevo}`);
+          this.movimientoForm.patchValue({ cantidad: 1, motivo: '' });
+          this.movimientoLibro.set({ ...libro, stockActual: mov.stockNuevo });
+          this.cargarMovimientos(libro.id);
+          this.cargar();
+        },
+        error: (err: HttpErrorResponse) => {
+          this.guardandoMovimiento.set(false);
+          this.errorMovimiento.set(
+            err.status === 400
+              ? (err.error?.message ?? 'Movimiento inválido: revisa el tipo y la cantidad.')
+              : 'No se pudo registrar el movimiento.',
+          );
+        },
+      });
   }
 }

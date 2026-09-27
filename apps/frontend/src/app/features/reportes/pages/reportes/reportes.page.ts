@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { DataTableColumn } from '@shared/ui/data-table/data-table.model';
 import { DataTableComponent } from '@shared/ui/data-table/data-table.component';
 import { StatCardComponent } from '@shared/ui/stat-card/stat-card.component';
+import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
 import { exportarExcel } from '@shared/utils/excel/excel-export';
 import { ReportesTabsComponent } from '../../components/reportes-tabs/reportes-tabs.component';
 import { ReportesService } from '@domain/reportes/reportes.service';
@@ -20,7 +21,13 @@ function haceDiasISO(dias: number): string {
 
 @Component({
   selector: 'app-reportes',
-  imports: [FormsModule, DataTableComponent, StatCardComponent, ReportesTabsComponent],
+  imports: [
+    FormsModule,
+    DataTableComponent,
+    StatCardComponent,
+    PageHeaderComponent,
+    ReportesTabsComponent,
+  ],
   templateUrl: './reportes.page.html',
   styleUrl: './reportes.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

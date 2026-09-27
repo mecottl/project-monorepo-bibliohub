@@ -3,9 +3,20 @@
     <button type="button" class="btn-primary" (click)="abrirCrear()">+ Nuevo empleado</button>
   </app-page-header>
 
+  <div class="filtros-bar">
+    <label class="filtros-bar__buscar">
+      Buscar
+      <app-search-input
+        ariaLabel="Buscar empleado por nombre o usuario"
+        placeholder="Buscar por nombre o usuario…"
+        (search)="onSearch($event)"
+      />
+    </label>
+  </div>
+
   <app-data-table
     [columns]="columnasEmpleados"
-    [data]="empleados()"
+    [data]="empleadosFiltrados()"
     [loading]="loadingEmpleados()"
     trackByKey="id"
     [rowActionsTemplate]="acciones"

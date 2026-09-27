@@ -7,6 +7,7 @@ import { DataTableColumn } from '@shared/ui/data-table/data-table.model';
 import { StatCardComponent } from '@shared/ui/stat-card/stat-card.component';
 import { PaginationComponent } from '@shared/ui/pagination/pagination.component';
 import { ConfirmModalComponent } from '@shared/ui/confirm-modal/confirm-modal.component';
+import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
 import { exportarExcel } from '@shared/utils/excel/excel-export';
 import { ReportesTabsComponent } from '../../components/reportes-tabs/reportes-tabs.component';
 import { ReportesService } from '@domain/reportes/reportes.service';
@@ -45,6 +46,7 @@ const ETIQUETA_ESTADO: Record<string, string> = {
     StatCardComponent,
     PaginationComponent,
     ConfirmModalComponent,
+    PageHeaderComponent,
     ReportesTabsComponent,
   ],
   templateUrl: './historial.page.html',

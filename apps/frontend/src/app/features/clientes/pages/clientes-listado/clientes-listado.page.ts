@@ -5,12 +5,19 @@ import { DataTableComponent } from '@shared/ui/data-table/data-table.component';
 import { SearchInputComponent } from '@shared/ui/search-input/search-input.component';
 import { PaginationComponent } from '@shared/ui/pagination/pagination.component';
 import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
+import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
 import { ClientesService } from '@domain/clientes/clientes.service';
 import { Cliente } from '@domain/clientes/cliente.model';
 
 @Component({
   selector: 'app-clientes-listado',
-  imports: [DataTableComponent, SearchInputComponent, PaginationComponent, EmptyStateComponent],
+  imports: [
+    DataTableComponent,
+    SearchInputComponent,
+    PaginationComponent,
+    EmptyStateComponent,
+    PageHeaderComponent,
+  ],
   templateUrl: './clientes-listado.page.html',
   styleUrl: './clientes-listado.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DataTableColumn } from '@shared/ui/data-table/data-table.model';
 import { DataTableComponent } from '@shared/ui/data-table/data-table.component';
+import { SearchInputComponent } from '@shared/ui/search-input/search-input.component';
 import { ConfirmModalComponent } from '@shared/ui/confirm-modal/confirm-modal.component';
 import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
 import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
@@ -10,11 +11,16 @@ import { DialogComponent } from '@shared/ui/dialog/dialog.component';
 import { ProveedoresService } from '../../services/proveedores.service';
 import { Proveedor } from '../../models/proveedor.model';
 
+function normalizar(texto: string): string {
+  return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+}
+
 @Component({
   selector: 'app-proveedores-listado',
   imports: [
     ReactiveFormsModule,
     DataTableComponent,
+    SearchInputComponent,
     ConfirmModalComponent,
     EmptyStateComponent,
     PageHeaderComponent,
@@ -30,7 +36,14 @@ export class ProveedoresListadoPage {
   private readonly fb = inject(FormBuilder);
 
   proveedores = signal<Proveedor[]>([]);
+  busqueda = signal('');
   loading = signal(true);
+
+  proveedoresFiltrados = computed(() => {
+    const termino = normalizar(this.busqueda());
+    if (!termino) return this.proveedores();
+    return this.proveedores().filter((p) => normalizar(p.nombre).includes(termino));
+  });
   mostrarForm = signal(false);
   editando = signal<Proveedor | null>(null);
   aEliminar = signal<Proveedor | null>(null);
@@ -69,6 +82,10 @@ export class ProveedoresListadoPage {
       },
       error: () => this.loading.set(false),
     });
+  }
+
+  onSearch(valor: string): void {
+    this.busqueda.set(valor);
   }
 
   abrirCrear(): void {

@@ -22,10 +22,21 @@
     <p class="catalogo-admin__error">{{ errorMensaje() }}</p>
   }
 
+  <div class="filtros-bar">
+    <label class="filtros-bar__buscar">
+      Buscar
+      <app-search-input
+        ariaLabel="Buscar por nombre"
+        placeholder="Buscar por nombre…"
+        (search)="onSearch($event)"
+      />
+    </label>
+  </div>
+
   @if (tab() === 'autores') {
     <app-data-table
       [columns]="columnasAutores"
-      [data]="autores()"
+      [data]="autoresFiltrados()"
       [loading]="loading()"
       trackByKey="id"
       [rowActionsTemplate]="accionesAutor"
@@ -41,7 +52,7 @@
   @if (tab() === 'editoriales') {
     <app-data-table
       [columns]="columnasEditoriales"
-      [data]="editoriales()"
+      [data]="editorialesFiltradas()"
       [loading]="loading()"
       trackByKey="id"
       [rowActionsTemplate]="accionesEditorial"
@@ -57,7 +68,7 @@
   @if (tab() === 'categorias') {
     <app-data-table
       [columns]="columnasCategorias"
-      [data]="categorias()"
+      [data]="categoriasFiltradas()"
       [loading]="loading()"
       trackByKey="id"
       [rowActionsTemplate]="accionesCategoria"
