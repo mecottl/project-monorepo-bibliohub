@@ -1,5 +1,5 @@
 <section class="bit">
-  <h1 class="font-display">Bitácora</h1>
+  <app-page-header titulo="Bitácora" />
   <p class="bit__nota">
     Registro de solo lectura de las acciones sensibles: ajustes de puntos, precios, inventario,
     cancelaciones, empleados y configuración.
@@ -48,39 +48,39 @@
     [totalPages]="resultado()?.totalPages ?? 1"
     (pageChange)="onPagina($event)"
   />
-
-  @if (seleccionada(); as e) {
-    <section class="bit__detalle" aria-label="Detalle del registro">
-      <header>
-        <h2 class="font-display">{{ etiqueta(e.accion) }}</h2>
-        <button type="button" class="btn-outline" (click)="seleccionada.set(null)">Cerrar</button>
-      </header>
-      <p class="bit__meta">
-        {{ e.fecha | date: 'dd/MM/yyyy HH:mm:ss' }} · {{ e.empleadoNombre || 'Sistema' }} ·
-        {{ e.entidad }} {{ e.entidadId }} · IP {{ e.ip || '—' }}
-      </p>
-      <div class="bit__cambio">
-        <div>
-          <h3>Antes</h3>
-          @for (par of pares(e.antes); track par[0]) {
-            <p>
-              <span>{{ par[0] }}</span> {{ par[1] === null ? '—' : par[1] }}
-            </p>
-          } @empty {
-            <p class="bit__vacio">—</p>
-          }
-        </div>
-        <div>
-          <h3>Después</h3>
-          @for (par of pares(e.despues); track par[0]) {
-            <p>
-              <span>{{ par[0] }}</span> {{ par[1] === null ? '—' : par[1] }}
-            </p>
-          } @empty {
-            <p class="bit__vacio">—</p>
-          }
-        </div>
-      </div>
-    </section>
-  }
 </section>
+
+<app-drawer
+  [abierto]="seleccionada() !== null"
+  [titulo]="tituloDetalle()"
+  (cerrado)="seleccionada.set(null)"
+>
+  @if (seleccionada(); as e) {
+    <p class="bit__meta">
+      {{ e.fecha | date: 'dd/MM/yyyy HH:mm:ss' }} · {{ e.empleadoNombre || 'Sistema' }} ·
+      {{ e.entidad }} {{ e.entidadId }} · IP {{ e.ip || '—' }}
+    </p>
+    <div class="bit__cambio">
+      <div>
+        <h3>Antes</h3>
+        @for (par of pares(e.antes); track par[0]) {
+          <p>
+            <span>{{ par[0] }}</span> {{ par[1] === null ? '—' : par[1] }}
+          </p>
+        } @empty {
+          <p class="bit__vacio">—</p>
+        }
+      </div>
+      <div>
+        <h3>Después</h3>
+        @for (par of pares(e.despues); track par[0]) {
+          <p>
+            <span>{{ par[0] }}</span> {{ par[1] === null ? '—' : par[1] }}
+          </p>
+        } @empty {
+          <p class="bit__vacio">—</p>
+        }
+      </div>
+    </div>
+  }
+</app-drawer>

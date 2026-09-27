@@ -25,46 +25,12 @@
   color: var(--color-gris-oscuro);
 }
 
-/* Panel de detalle */
-.hist__fondo {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  background: rgba(0, 0, 0, 0.35);
-}
-.hist__detalle {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 61;
-  width: min(460px, 100vw);
+/* Panel de detalle (contenido proyectado en app-drawer) */
+.hist__insignias {
   display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 24px;
-  overflow-y: auto;
-  background: var(--color-superficie);
-  box-shadow: var(--shadow-modal);
+  align-items: center;
+  gap: 8px;
   font-family: var(--font-ui);
-}
-.hist__detalle-cab {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-}
-.hist__detalle-cab h2 {
-  margin: 0 0 8px;
-  font-size: 22px;
-}
-.hist__cerrar {
-  border: none;
-  background: none;
-  font-size: 28px;
-  line-height: 1;
-  cursor: pointer;
-  color: var(--color-gris-oscuro);
 }
 .hist__insignia {
   display: inline-block;

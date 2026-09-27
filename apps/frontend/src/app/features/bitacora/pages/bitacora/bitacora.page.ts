@@ -1,9 +1,11 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DataTableComponent } from '@shared/ui/data-table/data-table.component';
 import { DataTableColumn } from '@shared/ui/data-table/data-table.model';
 import { PaginationComponent } from '@shared/ui/pagination/pagination.component';
+import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
+import { DrawerComponent } from '@shared/ui/drawer/drawer.component';
 import { exportarExcel } from '@shared/utils/excel/excel-export';
 import { BitacoraService } from '@domain/bitacora/bitacora.service';
 import {
@@ -32,7 +34,15 @@ const resumen = (v: Record<string, unknown> | null) =>
 
 @Component({
   selector: 'app-bitacora',
-  imports: [EmptyStateComponent, DatePipe, FormsModule, DataTableComponent, PaginationComponent],
+  imports: [
+    EmptyStateComponent,
+    DatePipe,
+    FormsModule,
+    DataTableComponent,
+    PaginationComponent,
+    PageHeaderComponent,
+    DrawerComponent,
+  ],
   templateUrl: './bitacora.page.html',
   styleUrl: './bitacora.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,6 +63,10 @@ export class BitacoraPage {
   cargando = signal(true);
   error = signal<string | null>(null);
   seleccionada = signal<EntradaBitacora | null>(null);
+  tituloDetalle = computed(() => {
+    const e = this.seleccionada();
+    return e ? etiqueta(e.accion) : '';
+  });
 
   readonly columnas: DataTableColumn<EntradaBitacora>[] = [
     {

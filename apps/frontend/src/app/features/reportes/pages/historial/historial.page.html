@@ -78,21 +78,14 @@
   />
 </section>
 
-@if (seleccionada(); as venta) {
-  <div class="hist__fondo" (click)="cerrar()" aria-hidden="true"></div>
-  <aside class="hist__detalle" role="dialog" aria-modal="true" aria-label="Detalle de la venta">
-    <header class="hist__detalle-cab">
-      <div>
-        <h2 class="font-display">Venta {{ venta.id.slice(0, 8).toUpperCase() }}</h2>
-        <span class="hist__insignia hist__insignia--{{ venta.estadoGrupo }}">{{
-          etiquetaEstado(venta.estadoGrupo)
-        }}</span>
-        <span class="hist__canal">{{ venta.canal === 'tienda' ? 'Tienda' : 'En línea' }}</span>
-      </div>
-      <button type="button" class="hist__cerrar" aria-label="Cerrar detalle" (click)="cerrar()">
-        ×
-      </button>
-    </header>
+<app-drawer [abierto]="seleccionada() !== null" [titulo]="tituloDetalle()" (cerrado)="cerrar()">
+  @if (seleccionada(); as venta) {
+    <div class="hist__insignias">
+      <span class="hist__insignia hist__insignia--{{ venta.estadoGrupo }}">{{
+        etiquetaEstado(venta.estadoGrupo)
+      }}</span>
+      <span class="hist__canal">{{ venta.canal === 'tienda' ? 'Tienda' : 'En línea' }}</span>
+    </div>
 
     <dl class="hist__meta">
       <div>
@@ -185,8 +178,8 @@
       }
       <button type="button" class="btn-primary" (click)="cerrar()">Cerrar</button>
     </footer>
-  </aside>
-}
+  }
+</app-drawer>
 
 <app-confirm-modal
   [open]="confirmandoCancelar()"

@@ -8,6 +8,7 @@ import { StatCardComponent } from '@shared/ui/stat-card/stat-card.component';
 import { PaginationComponent } from '@shared/ui/pagination/pagination.component';
 import { ConfirmModalComponent } from '@shared/ui/confirm-modal/confirm-modal.component';
 import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
+import { DrawerComponent } from '@shared/ui/drawer/drawer.component';
 import { exportarExcel } from '@shared/utils/excel/excel-export';
 import { ReportesTabsComponent } from '../../components/reportes-tabs/reportes-tabs.component';
 import { ReportesService } from '@domain/reportes/reportes.service';
@@ -47,6 +48,7 @@ const ETIQUETA_ESTADO: Record<string, string> = {
     PaginationComponent,
     ConfirmModalComponent,
     PageHeaderComponent,
+    DrawerComponent,
     ReportesTabsComponent,
   ],
   templateUrl: './historial.page.html',
@@ -131,6 +133,11 @@ export class HistorialVentasPage {
   puedeCancelar = computed(() => {
     const v = this.seleccionada();
     return !!v && v.canal === 'tienda' && v.estadoGrupo === 'completada';
+  });
+
+  tituloDetalle = computed(() => {
+    const v = this.seleccionada();
+    return v ? `Venta ${v.id.slice(0, 8).toUpperCase()}` : '';
   });
 
   constructor() {
