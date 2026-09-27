@@ -10,7 +10,7 @@
     [data]="pedidos()"
     [loading]="loading()"
     trackByKey="id"
-    (rowClick)="irADetalle($event)"
+    (rowClick)="abrirDetalle($event)"
   >
     <app-empty-state
       emptyState
@@ -126,3 +126,96 @@
     </form>
   </app-dialog>
 </section>
+
+<app-drawer
+  [abierto]="pedidoSeleccionado() !== null"
+  [titulo]="'Pedido a ' + (pedidoSeleccionado()?.proveedor?.nombre ?? '')"
+  (cerrado)="cerrarDetalle()"
+>
+  @if (pedidoSeleccionado(); as pedido) {
+    <div class="pedidos-compra-listado__insignias">
+      <span
+        class="pedidos-compra-listado__insignia pedidos-compra-listado__insignia--{{
+          pedido.estado
+        }}"
+        >{{ etiquetasEstado[pedido.estado] }}</span
+      >
+      <span class="pedidos-compra-listado__fecha">{{
+        pedido.fecha | date: 'dd/MM/yyyy HH:mm'
+      }}</span>
+    </div>
+
+    @if (pedido.notas) {
+      <p class="pedidos-compra-listado__notas">{{ pedido.notas }}</p>
+    }
+
+    @if (errorDetalle()) {
+      <p class="pedidos-compra-listado__error" role="alert">{{ errorDetalle() }}</p>
+    }
+
+    @if (cargandoDetalle()) {
+      <app-lista-skeleton [filas]="3" alto="40px" />
+    } @else {
+      <table class="pedidos-compra-listado__tabla">
+        <thead>
+          <tr>
+            <th>Libro</th>
+            <th>Solicitado</th>
+            <th>Recibido</th>
+            <th>Subtotal</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (detalle of pedido.detalles; track detalle.id) {
+            <tr>
+              <td>{{ detalle.libro?.titulo }}</td>
+              <td>{{ detalle.cantidadSolicitada }}</td>
+              <td>
+                @if (puedeRecibir()) {
+                  <input
+                    type="number"
+                    min="0"
+                    [max]="detalle.cantidadSolicitada"
+                    [attr.aria-label]="'Cantidad recibida de ' + detalle.libro?.titulo"
+                    [value]="cantidadesRecibidas()[detalle.id]"
+                    (input)="onCantidadChange(detalle.id, +$any($event.target).value)"
+                  />
+                } @else {
+                  {{ detalle.cantidadRecibida }}
+                }
+              </td>
+              <td>${{ detalle.subtotalLinea }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <p class="pedidos-compra-listado__total">Total: ${{ pedido.total }}</p>
+    }
+
+    <div class="dialog-actions">
+      @if (pedido.estado !== 'cancelado' && pedido.estado !== 'recibido') {
+        <button type="button" class="btn-outline" (click)="pedirCancelar()">Cancelar pedido</button>
+      }
+      @if (puedeRecibir()) {
+        <button
+          type="button"
+          class="btn-primary"
+          [disabled]="guardandoRecepcion()"
+          (click)="registrarRecepcion()"
+        >
+          {{ guardandoRecepcion() ? 'Guardando…' : 'Registrar recepción' }}
+        </button>
+      }
+    </div>
+  }
+</app-drawer>
+
+<app-confirm-modal
+  [open]="mostrarConfirmCancelar()"
+  title="Cancelar pedido"
+  message="¿Cancelar este pedido de compra? Esta acción no se puede deshacer."
+  confirmLabel="Cancelar pedido"
+  (confirmed)="confirmarCancelar()"
+  (cancelled)="cancelarModalCancelar()"
+/>

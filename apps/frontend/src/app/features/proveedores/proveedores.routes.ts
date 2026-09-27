@@ -22,13 +22,6 @@ export const PROVEEDORES_ROUTES: Routes = [
             (m) => m.PedidosCompraListadoPage,
           ),
       },
-      {
-        path: 'pedidos/:id',
-        loadComponent: () =>
-          import('./pages/pedido-compra-detalle/pedido-compra-detalle.page').then(
-            (m) => m.PedidoCompraDetallePage,
-          ),
-      },
     ],
   },
 ];

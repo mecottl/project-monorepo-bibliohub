@@ -68,3 +68,53 @@
   text-align: right;
   margin: 0;
 }
+
+/* --- Sidebar de detalle / recepción --- */
+.pedidos-compra-listado__insignias {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-ui);
+}
+
+.pedidos-compra-listado__insignia {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.pedidos-compra-listado__insignia--pendiente,
+.pedidos-compra-listado__insignia--enviado {
+  background: var(--color-aviso-fondo);
+  color: var(--color-aviso-texto);
+}
+
+.pedidos-compra-listado__insignia--recibido_parcial {
+  background: var(--color-crema);
+  color: var(--color-cafe-oscuro);
+}
+
+.pedidos-compra-listado__insignia--recibido {
+  background: var(--color-exito-fondo);
+  color: var(--color-exito-texto);
+}
+
+.pedidos-compra-listado__insignia--cancelado {
+  background: var(--color-error-fondo);
+  color: var(--color-error-texto);
+}
+
+.pedidos-compra-listado__fecha {
+  font-size: 12px;
+  color: var(--color-gris-oscuro);
+}
+
+.pedidos-compra-listado__notas {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-style: italic;
+  color: var(--color-gris-oscuro);
+}

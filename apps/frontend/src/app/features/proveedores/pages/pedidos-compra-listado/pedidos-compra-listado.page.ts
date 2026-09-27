@@ -1,13 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DataTableColumn } from '@shared/ui/data-table/data-table.model';
 import { DataTableComponent } from '@shared/ui/data-table/data-table.component';
 import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
+import { ListaSkeletonComponent } from '@shared/ui/skeleton/lista-skeleton.component';
 import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
 import { SectionTabsComponent, Pestana } from '@shared/ui/section-tabs/section-tabs.component';
 import { DialogComponent } from '@shared/ui/dialog/dialog.component';
+import { DrawerComponent } from '@shared/ui/drawer/drawer.component';
 import { SearchInputComponent } from '@shared/ui/search-input/search-input.component';
+import { ConfirmModalComponent } from '@shared/ui/confirm-modal/confirm-modal.component';
 import { ProveedoresService } from '../../services/proveedores.service';
 import { CatalogoService } from '@domain/catalogo/catalogo.service';
 import { EstadoPedidoCompra, PedidoCompra } from '../../models/pedido-compra.model';
@@ -20,16 +23,28 @@ interface LineaPedido {
   precioCosto: number;
 }
 
+const ETIQUETAS_ESTADO: Record<EstadoPedidoCompra, string> = {
+  pendiente: 'Pendiente',
+  enviado: 'Enviado',
+  recibido_parcial: 'Recibido parcial',
+  recibido: 'Recibido',
+  cancelado: 'Cancelado',
+};
+
 @Component({
   selector: 'app-pedidos-compra-listado',
   imports: [
     DataTableComponent,
     EmptyStateComponent,
+    ListaSkeletonComponent,
     PageHeaderComponent,
     SectionTabsComponent,
     DialogComponent,
+    DrawerComponent,
+    ConfirmModalComponent,
     SearchInputComponent,
     ReactiveFormsModule,
+    DatePipe,
   ],
   templateUrl: './pedidos-compra-listado.page.html',
   styleUrl: './pedidos-compra-listado.page.css',
@@ -39,7 +54,6 @@ export class PedidosCompraListadoPage {
   private readonly proveedoresService = inject(ProveedoresService);
   private readonly catalogoService = inject(CatalogoService);
   private readonly fb = inject(FormBuilder);
-  private readonly router = inject(Router);
 
   pedidos = signal<PedidoCompra[]>([]);
   loading = signal(true);
@@ -49,13 +63,7 @@ export class PedidosCompraListadoPage {
     { etiqueta: 'Pedidos de compra', ruta: '/proveedores/pedidos' },
   ];
 
-  private readonly etiquetasEstado: Record<EstadoPedidoCompra, string> = {
-    pendiente: 'Pendiente',
-    enviado: 'Enviado',
-    recibido_parcial: 'Recibido parcial',
-    recibido: 'Recibido',
-    cancelado: 'Cancelado',
-  };
+  readonly etiquetasEstado = ETIQUETAS_ESTADO;
 
   columnas: DataTableColumn<PedidoCompra>[] = [
     {
@@ -98,6 +106,15 @@ export class PedidosCompraListadoPage {
     this.lineas().reduce((acc, l) => acc + l.cantidadSolicitada * l.precioCosto, 0),
   );
 
+  // --- Detalle / recepción (sidebar, como bitácora: es un registro con historial de
+  // avance, no un formulario simple, así que no aplica el patrón de modal) ---
+  pedidoSeleccionado = signal<PedidoCompra | null>(null);
+  cargandoDetalle = signal(false);
+  cantidadesRecibidas = signal<Record<string, number>>({});
+  errorDetalle = signal<string | null>(null);
+  guardandoRecepcion = signal(false);
+  mostrarConfirmCancelar = signal(false);
+
   constructor() {
     this.cargar();
   }
@@ -111,10 +128,6 @@ export class PedidosCompraListadoPage {
       },
       error: () => this.loading.set(false),
     });
-  }
-
-  irADetalle(pedido: PedidoCompra): void {
-    this.router.navigate(['/proveedores/pedidos', pedido.id]);
   }
 
   // --- Nuevo pedido ---
@@ -190,12 +203,100 @@ export class PedidosCompraListadoPage {
         next: (pedido) => {
           this.guardando.set(false);
           this.cerrarForm();
-          this.router.navigate(['/proveedores/pedidos', pedido.id]);
+          this.cargar();
+          this.abrirDetalle(pedido);
         },
         error: (err) => {
           this.guardando.set(false);
           this.errorMensaje.set(err?.error?.message ?? 'No se pudo crear el pedido.');
         },
       });
+  }
+
+  // --- Detalle / recepción ---
+
+  abrirDetalle(pedido: PedidoCompra): void {
+    this.pedidoSeleccionado.set(pedido);
+    this.errorDetalle.set(null);
+    this.cargandoDetalle.set(true);
+    this.proveedoresService.obtenerPedido(pedido.id).subscribe({
+      next: (completo) => {
+        this.pedidoSeleccionado.set(completo);
+        this.cantidadesRecibidas.set(
+          Object.fromEntries((completo.detalles ?? []).map((d) => [d.id, d.cantidadRecibida])),
+        );
+        this.cargandoDetalle.set(false);
+      },
+      error: () => this.cargandoDetalle.set(false),
+    });
+  }
+
+  cerrarDetalle(): void {
+    this.pedidoSeleccionado.set(null);
+  }
+
+  puedeRecibir(): boolean {
+    const estado = this.pedidoSeleccionado()?.estado;
+    return estado === 'pendiente' || estado === 'enviado' || estado === 'recibido_parcial';
+  }
+
+  onCantidadChange(detalleId: string, valor: number): void {
+    this.cantidadesRecibidas.update((actuales) => ({ ...actuales, [detalleId]: valor }));
+  }
+
+  registrarRecepcion(): void {
+    const pedido = this.pedidoSeleccionado();
+    if (!pedido) return;
+
+    const items = (pedido.detalles ?? []).map((d) => ({
+      detalleId: d.id,
+      cantidadRecibida: this.cantidadesRecibidas()[d.id] ?? d.cantidadRecibida,
+    }));
+
+    this.guardandoRecepcion.set(true);
+    this.errorDetalle.set(null);
+    this.proveedoresService.recibirPedido(pedido.id, items).subscribe({
+      next: (actualizado) => {
+        this.pedidoSeleccionado.set(actualizado);
+        this.cantidadesRecibidas.set(
+          Object.fromEntries((actualizado.detalles ?? []).map((d) => [d.id, d.cantidadRecibida])),
+        );
+        this.guardandoRecepcion.set(false);
+        this.pedidos.update((actuales) =>
+          actuales.map((p) => (p.id === actualizado.id ? actualizado : p)),
+        );
+      },
+      error: (err) => {
+        this.guardandoRecepcion.set(false);
+        this.errorDetalle.set(err?.error?.message ?? 'No se pudo registrar la recepción.');
+      },
+    });
+  }
+
+  pedirCancelar(): void {
+    this.mostrarConfirmCancelar.set(true);
+  }
+
+  confirmarCancelar(): void {
+    const pedido = this.pedidoSeleccionado();
+    if (!pedido) return;
+
+    this.proveedoresService.cancelarPedido(pedido.id).subscribe({
+      next: (actualizado) => {
+        this.pedidoSeleccionado.set(actualizado);
+        this.mostrarConfirmCancelar.set(false);
+        this.pedidos.update((actuales) =>
+          actuales.map((p) => (p.id === actualizado.id ? actualizado : p)),
+        );
+      },
+      error: (err) => {
+        this.mostrarConfirmCancelar.set(false);
+        this.errorDetalle.set(err?.error?.message ?? 'No se pudo cancelar el pedido.');
+      },
+    });
+  }
+
+  cancelarModalCancelar(): void {
+    this.mostrarConfirmCancelar.set(false);
   }
 }
