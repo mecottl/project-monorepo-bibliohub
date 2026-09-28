@@ -104,6 +104,13 @@ export class PedidosController {
     return this.pedidosService.obtenerPedidoAdmin(id, this.baseUrl(req));
   }
 
+  // Historial de pedidos en línea de un cliente puntual, para la ficha de cliente en admin.
+  @Roles('admin', 'cajero')
+  @Get('admin/clientes/:clienteId/pedidos')
+  listarPedidosDeCliente(@Param('clienteId') clienteId: string, @Req() req: Request) {
+    return this.pedidosService.listarPedidos(clienteId, this.baseUrl(req));
+  }
+
   @Roles('admin', 'cajero')
   @Patch('admin/pedidos/:id/estado')
   cambiarEstado(@Param('id') id: string, @Body() dto: CambiarEstadoPedidoDto) {

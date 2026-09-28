@@ -24,6 +24,14 @@ export class VentasController {
     return this.ventasService.findAll(query);
   }
 
+  // Historial de compras en tienda de un cliente puntual, para la ficha de cliente en
+  // admin. Antes de ':id' para que 'cliente' no se interprete como un id de venta.
+  @Roles('admin', 'cajero')
+  @Get('cliente/:clienteId')
+  listarPorCliente(@Param('clienteId') clienteId: string) {
+    return this.ventasService.listarPorCliente(clienteId);
+  }
+
   @Roles('admin', 'cajero')
   @Get(':id')
   findOne(@Param('id') id: string) {

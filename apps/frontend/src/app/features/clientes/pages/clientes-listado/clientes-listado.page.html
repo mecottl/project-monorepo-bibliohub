@@ -23,6 +23,7 @@
   </app-data-table>
 
   <ng-template #acciones let-cliente>
+    <button type="button" class="link-btn" (click)="abrirHistorial(cliente)">Historial</button>
     <button type="button" class="link-btn" (click)="abrirAjuste(cliente)">Ajustar puntos</button>
   </ng-template>
 
@@ -179,3 +180,83 @@
     }
   </app-dialog>
 </section>
+
+<app-drawer
+  [abierto]="historialCliente() !== null"
+  [titulo]="'Historial de ' + (historialCliente()?.nombre ?? historialCliente()?.telefono ?? '')"
+  (cerrado)="cerrarHistorial()"
+>
+  <app-section-tabs
+    etiqueta="Secciones de historial"
+    [pestanas]="pestanasHistorial"
+    [activa]="historialTab()"
+    (cambio)="cambiarPestanaHistorial($event)"
+  />
+
+  @switch (historialTab()) {
+    @case ('puntos') {
+      @if (cargandoPuntosHist()) {
+        <app-lista-skeleton [filas]="3" alto="48px" />
+      } @else {
+        @for (m of movimientosPuntosHist(); track m.id) {
+          <div class="clientes-listado__hist-fila">
+            <span>
+              {{ m.concepto ?? (m.tipo === 'ganado' ? 'Puntos ganados' : 'Puntos canjeados') }}
+              <small class="clientes-listado__hist-meta"
+                >· {{ m.canal === 'pos' ? 'Tienda' : 'En línea' }} ·
+                {{ m.fecha | date: 'dd/MM/yyyy' }}</small
+              >
+            </span>
+            <span [class]="m.tipo === 'ganado' ? 'mov__delta--pos' : 'mov__delta--neg'"
+              >{{ m.tipo === 'ganado' ? '+' : '−' }}{{ m.puntos }}</span
+            >
+          </div>
+        } @empty {
+          <app-empty-state icono="deseos" title="Aún no tiene movimientos de puntos" />
+        }
+      }
+    }
+    @case ('compras') {
+      @if (cargandoComprasHist()) {
+        <app-lista-skeleton [filas]="3" alto="48px" />
+      } @else {
+        @for (v of comprasHist(); track v.id) {
+          <div class="clientes-listado__hist-fila">
+            <span>
+              Venta {{ v.id.slice(0, 8).toUpperCase() }}
+              <small class="clientes-listado__hist-meta"
+                >· {{ v.medioPago === 'efectivo' ? 'Efectivo' : 'Tarjeta' }} ·
+                {{ v.fecha | date: 'dd/MM/yyyy' }}
+                @if (v.estado === 'cancelada') {
+                  · cancelada
+                }
+              </small>
+            </span>
+            <strong>{{ v.total | currency }}</strong>
+          </div>
+        } @empty {
+          <app-empty-state icono="registros" title="Aún no tiene compras en tienda" />
+        }
+      }
+    }
+    @case ('pedidos') {
+      @if (cargandoPedidosHist()) {
+        <app-lista-skeleton [filas]="3" alto="48px" />
+      } @else {
+        @for (p of pedidosHist(); track p.id) {
+          <div class="clientes-listado__hist-fila">
+            <span>
+              Pedido {{ numeroOrden(p) }}
+              <small class="clientes-listado__hist-meta"
+                >· {{ etiquetasEstadoPedido[p.estado] }} · {{ p.fecha | date: 'dd/MM/yyyy' }}</small
+              >
+            </span>
+            <strong>{{ p.total | currency }}</strong>
+          </div>
+        } @empty {
+          <app-empty-state icono="pedidos" title="Aún no tiene pedidos en línea" />
+        }
+      }
+    }
+  }
+</app-drawer>

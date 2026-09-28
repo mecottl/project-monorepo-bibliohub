@@ -47,4 +47,11 @@ export class ClientesController {
   ajustarPuntos(@Param('id') id: string, @Body() dto: AjustePuntosClienteDto) {
     return this.clientesService.ajustarPuntos(id, dto);
   }
+
+  // Historial de puntos de un cliente puntual, para su ficha en admin.
+  @Roles('admin', 'cajero')
+  @Get(':id/puntos')
+  movimientosPuntos(@Param('id') id: string) {
+    return this.clientesService.movimientosPuntos(id);
+  }
 }

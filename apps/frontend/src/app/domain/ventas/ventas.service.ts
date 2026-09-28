@@ -20,4 +20,8 @@ export class VentasService {
   crear(payload: CreateVentaPayload): Observable<Venta> {
     return this.http.post<Venta>(this.baseUrl, payload);
   }
+
+  listarPorCliente(clienteId: string): Observable<Venta[]> {
+    return this.http.get<Venta[]>(`${this.baseUrl}/cliente/${clienteId}`);
+  }
 }

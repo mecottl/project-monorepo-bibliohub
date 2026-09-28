@@ -82,4 +82,8 @@ export class PedidosService {
   obtenerPedido(id: string): Observable<PedidoLinea> {
     return this.http.get<PedidoLinea>(`${this.baseUrl}/pedidos/${id}`);
   }
+
+  listarPedidosDeCliente(clienteId: string): Observable<PedidoLinea[]> {
+    return this.http.get<PedidoLinea[]>(`${this.baseUrl}/admin/clientes/${clienteId}/pedidos`);
+  }
 }

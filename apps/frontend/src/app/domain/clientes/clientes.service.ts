@@ -10,6 +10,7 @@ import {
   PaginatedClientes,
   UpdateClientePayload,
 } from '@domain/clientes/cliente.model';
+import { MovimientoPuntos } from '@domain/cuenta/cuenta.service';
 
 @Injectable({ providedIn: 'root' })
 export class ClientesService {
@@ -41,5 +42,9 @@ export class ClientesService {
 
   ajustarPuntos(id: string, payload: AjustePuntosPayload): Observable<Cliente> {
     return this.http.post<Cliente>(`${this.baseUrl}/${id}/ajuste-puntos`, payload);
+  }
+
+  movimientosPuntos(id: string): Observable<MovimientoPuntos[]> {
+    return this.http.get<MovimientoPuntos[]>(`${this.baseUrl}/${id}/puntos`);
   }
 }

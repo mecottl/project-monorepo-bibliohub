@@ -11,9 +11,21 @@ import { PaginationComponent } from '@shared/ui/pagination/pagination.component'
 import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
 import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
 import { DialogComponent } from '@shared/ui/dialog/dialog.component';
+import { DrawerComponent } from '@shared/ui/drawer/drawer.component';
+import { SectionTabsComponent, Pestana } from '@shared/ui/section-tabs/section-tabs.component';
+import { ListaSkeletonComponent } from '@shared/ui/skeleton/lista-skeleton.component';
 import { KodamaAvatarComponent } from '@shared/ui/kodama-avatar/kodama-avatar.component';
+import { CurrencyPipe } from '@angular/common';
 import { ClientesService } from '@domain/clientes/clientes.service';
 import { Cliente, TipoAjustePuntos } from '@domain/clientes/cliente.model';
+import { MovimientoPuntos } from '@domain/cuenta/cuenta.service';
+import { VentasService } from '@domain/ventas/ventas.service';
+import { Venta } from '@domain/ventas/venta.model';
+import { PedidosService } from '@domain/pedidos/pedidos.service';
+import { PedidoLinea } from '@domain/pedidos/pedido.model';
+import { ETIQUETAS_ESTADO, numeroOrden } from '@domain/pedidos/pedido-estado';
+
+type PestanaHistorial = 'puntos' | 'compras' | 'pedidos';
 
 const MOTIVOS_AJUSTE: Record<TipoAjustePuntos, string[]> = {
   ganado: ['Bono de bienvenida', 'Compensación por queja', 'Promoción especial'],
@@ -29,9 +41,13 @@ const MOTIVOS_AJUSTE: Record<TipoAjustePuntos, string[]> = {
     EmptyStateComponent,
     PageHeaderComponent,
     DialogComponent,
+    DrawerComponent,
+    SectionTabsComponent,
+    ListaSkeletonComponent,
     KodamaAvatarComponent,
     ReactiveFormsModule,
     DatePipe,
+    CurrencyPipe,
   ],
   templateUrl: './clientes-listado.page.html',
   styleUrl: './clientes-listado.page.css',
@@ -39,7 +55,12 @@ const MOTIVOS_AJUSTE: Record<TipoAjustePuntos, string[]> = {
 })
 export class ClientesListadoPage {
   private readonly clientesService = inject(ClientesService);
+  private readonly ventasService = inject(VentasService);
+  private readonly pedidosService = inject(PedidosService);
   private readonly fb = inject(FormBuilder);
+
+  readonly etiquetasEstadoPedido = ETIQUETAS_ESTADO;
+  readonly numeroOrden = numeroOrden;
 
   clientes = signal<Cliente[]>([]);
   total = signal(0);
@@ -247,6 +268,76 @@ export class ClientesListadoPage {
           );
         },
       });
+  }
+
+  // --- Historial (sidebar con pestañas: no es contenido editable, solo consulta) ---
+
+  historialCliente = signal<Cliente | null>(null);
+  historialTab = signal<PestanaHistorial>('puntos');
+  readonly pestanasHistorial: Pestana[] = [
+    { etiqueta: 'Puntos', valor: 'puntos' },
+    { etiqueta: 'Compras en tienda', valor: 'compras' },
+    { etiqueta: 'Pedidos en línea', valor: 'pedidos' },
+  ];
+
+  cargandoPuntosHist = signal(false);
+  movimientosPuntosHist = signal<MovimientoPuntos[] | null>(null);
+  cargandoComprasHist = signal(false);
+  comprasHist = signal<Venta[] | null>(null);
+  cargandoPedidosHist = signal(false);
+  pedidosHist = signal<PedidoLinea[] | null>(null);
+
+  abrirHistorial(cliente: Cliente): void {
+    this.historialCliente.set(cliente);
+    this.historialTab.set('puntos');
+    this.movimientosPuntosHist.set(null);
+    this.comprasHist.set(null);
+    this.pedidosHist.set(null);
+    this.cargarPestanaHistorial('puntos');
+  }
+
+  cerrarHistorial(): void {
+    this.historialCliente.set(null);
+  }
+
+  cambiarPestanaHistorial(valor: string): void {
+    const tab = valor as PestanaHistorial;
+    this.historialTab.set(tab);
+    this.cargarPestanaHistorial(tab);
+  }
+
+  private cargarPestanaHistorial(tab: PestanaHistorial): void {
+    const cliente = this.historialCliente();
+    if (!cliente) return;
+
+    if (tab === 'puntos' && this.movimientosPuntosHist() === null) {
+      this.cargandoPuntosHist.set(true);
+      this.clientesService.movimientosPuntos(cliente.id).subscribe({
+        next: (data) => {
+          this.movimientosPuntosHist.set(data);
+          this.cargandoPuntosHist.set(false);
+        },
+        error: () => this.cargandoPuntosHist.set(false),
+      });
+    } else if (tab === 'compras' && this.comprasHist() === null) {
+      this.cargandoComprasHist.set(true);
+      this.ventasService.listarPorCliente(cliente.id).subscribe({
+        next: (data) => {
+          this.comprasHist.set(data);
+          this.cargandoComprasHist.set(false);
+        },
+        error: () => this.cargandoComprasHist.set(false),
+      });
+    } else if (tab === 'pedidos' && this.pedidosHist() === null) {
+      this.cargandoPedidosHist.set(true);
+      this.pedidosService.listarPedidosDeCliente(cliente.id).subscribe({
+        next: (data) => {
+          this.pedidosHist.set(data);
+          this.cargandoPedidosHist.set(false);
+        },
+        error: () => this.cargandoPedidosHist.set(false),
+      });
+    }
   }
 
   private extraerMensajeError(err: HttpErrorResponse, porDefecto: string): string {
