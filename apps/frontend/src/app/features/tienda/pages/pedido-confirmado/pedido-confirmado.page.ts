@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AuthService } from '@core/auth/auth.service';
 
 @Component({
   selector: 'app-pedido-confirmado',
@@ -8,4 +9,6 @@ import { RouterLink } from '@angular/router';
   styleUrl: './pedido-confirmado.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class PedidoConfirmadoPage {}
+export class PedidoConfirmadoPage {
+  readonly auth = inject(AuthService);
+}

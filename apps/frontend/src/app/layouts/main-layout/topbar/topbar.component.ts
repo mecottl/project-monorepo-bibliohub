@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { CarritoPanelService } from '@domain/carrito/carrito-panel.service';
 import { AuthService } from '@core/auth/auth.service';
 import { CatalogoBusquedaService } from '@domain/catalogo/catalogo-busqueda.service';
@@ -32,7 +32,6 @@ export class TopbarComponent {
   carritoService = inject(CarritoService);
   readonly panel = inject(CarritoPanelService);
   readonly paleta = inject(PaletaComandosService);
-  private readonly router = inject(Router);
   private readonly deseos = inject(ListaDeseosService);
 
   mostrarAdminChrome = input.required<boolean>();
@@ -41,12 +40,8 @@ export class TopbarComponent {
 
   menuToggle = output<void>();
 
-  // El carrito abre un panel lateral (no navega); sin sesión de cliente lleva a iniciar sesión.
+  // El carrito abre un panel lateral (no navega); también lo pueden usar los invitados.
   abrirCarrito(): void {
-    if (!this.auth.isCliente()) {
-      this.router.navigate(['/login']);
-      return;
-    }
     this.panel.alternar();
   }
   logout = output<void>();

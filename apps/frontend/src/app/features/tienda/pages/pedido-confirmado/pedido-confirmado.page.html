@@ -1,8 +1,15 @@
 <section class="pedido-confirmado">
   <div class="pedido-confirmado__icono">✓</div>
   <h1 class="font-display">¡Gracias por tu compra!</h1>
+  @if (!auth.isCliente()) {
+    <p>Crea tu cuenta con el mismo teléfono para ver tu pedido y los puntos que acumulaste.</p>
+  }
   <div class="pedido-confirmado__acciones">
-    <a routerLink="/cuenta/compras" class="btn-primary">Ver mis compras</a>
+    @if (auth.isCliente()) {
+      <a routerLink="/cuenta/compras" class="btn-primary">Ver mis compras</a>
+    } @else {
+      <a routerLink="/registro" class="btn-primary">Crear mi cuenta</a>
+    }
     <a routerLink="/inicio" class="btn-outline">Seguir comprando</a>
   </div>
 </section>

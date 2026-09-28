@@ -65,6 +65,14 @@ export interface CheckoutPayload {
   guardarTarjeta?: boolean;
 }
 
+export interface CheckoutInvitadoPayload {
+  telefono: string;
+  email?: string;
+  tipoEntrega: TipoEntrega;
+  direccion?: CreateDireccionPayload;
+  items: { libroId: string; cantidad: number }[];
+}
+
 export type EstadoPedidoLinea =
   | 'recibido'
   | 'en_preparacion'

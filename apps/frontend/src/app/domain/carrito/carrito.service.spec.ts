@@ -24,6 +24,7 @@ describe('CarritoService', () => {
   });
 
   const carrito = { id: 'c1', items: [], totalItems: 3, subtotal: 300 };
+  const libro = { id: 'l1', titulo: 'Libro', precioVenta: 100, stockActual: 5, imagenUrl: null };
 
   it('cargar no consulta al servidor si el usuario no es cliente', () => {
     esCliente = false;
@@ -38,7 +39,7 @@ describe('CarritoService', () => {
   });
 
   it('agregar, actualizar y quitar reemplazan el carrito con la respuesta', () => {
-    servicio.agregarItem('l1', 2).subscribe();
+    servicio.agregarItem(libro, 2).subscribe();
     const post = http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/carrito/items'));
     expect(post.request.body).toEqual({ libroId: 'l1', cantidad: 2 });
     post.flush(carrito);
@@ -55,6 +56,26 @@ describe('CarritoService', () => {
       .expectOne((r) => r.method === 'DELETE' && r.url.endsWith('/carrito/items/l1'))
       .flush({ ...carrito, items: [], subtotal: 0 });
     expect(servicio.carrito().subtotal).toBe(0);
+  });
+
+  it('invitado: agrega, respeta el stock y guarda en localStorage sin llamar al servidor', () => {
+    esCliente = false;
+    const memoria = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => memoria.get(k) ?? null,
+      setItem: (k: string, v: string) => memoria.set(k, v),
+      removeItem: (k: string) => memoria.delete(k),
+    });
+    servicio.agregarItem(libro, 3).subscribe();
+    servicio.agregarItem(libro, 9).subscribe();
+    expect(servicio.carrito().totalItems).toBe(5);
+    expect(servicio.carrito().subtotal).toBe(500);
+    expect(JSON.parse(localStorage.getItem('carrito-invitado')!)).toHaveLength(1);
+
+    servicio.quitarItem('l1').subscribe();
+    expect(servicio.carrito().totalItems).toBe(0);
+    expect(localStorage.getItem('carrito-invitado')).toBeNull();
+    http.expectNone(() => true);
   });
 
   it('limpiarLocal deja el carrito vacío sin llamar al servidor', () => {

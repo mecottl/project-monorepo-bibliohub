@@ -1,13 +1,20 @@
 import { StripeService } from '@infra/stripe/stripe.service';
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, In, Repository } from 'typeorm';
 import Stripe from 'stripe';
 import { Carrito } from '@modules/carrito/entities/carrito.entity';
 import { ItemCarrito } from '@modules/carrito/entities/item-carrito.entity';
 import { Cliente } from '@modules/clientes/entities/cliente.entity';
+import { Libro } from '@modules/catalogo/entities/libro.entity';
 import { PedidoLinea } from '../entities/pedido-linea.entity';
 import { CheckoutDto } from '../dto/checkout.dto';
+import { InvitadoCheckoutDto, ItemInvitadoDto } from '../dto/invitado-checkout.dto';
 import { IniciarCheckoutResult, TotalesCheckout } from '../interfaces/pedidos.interface';
 import { DireccionesService } from './direcciones.service';
 import { CuentaService } from '@modules/cuenta/services/cuenta.service';
@@ -99,6 +106,84 @@ export class CheckoutService {
     }
 
     return { clientSecret: paymentIntent.client_secret, totales };
+  }
+
+  // --- Compra como invitado (sin cuenta) ---
+  // El cliente se identifica solo por teléfono: se reutiliza/crea como "solo teléfono" (nombre
+  // nulo). Si ese teléfono ya tiene cuenta se rechaza, para no operar sobre la cuenta de otra
+  // persona sin sesión. Sin puntos ni tarjetas guardadas (no hay identidad verificada).
+  async iniciarCheckoutInvitado(dto: InvitadoCheckoutDto): Promise<IniciarCheckoutResult> {
+    if (dto.tipoEntrega === 'envio_a_domicilio' && !dto.direccion) {
+      throw new BadRequestException('Falta la dirección de envío');
+    }
+
+    let cliente = await this.clienteRepository.findOne({ where: { telefono: dto.telefono } });
+    if (cliente && (cliente.cuentaActiva || cliente.passwordHash)) {
+      throw new ConflictException(
+        'Este teléfono ya tiene una cuenta. Inicia sesión para comprar con ella.',
+      );
+    }
+    if (!cliente) {
+      cliente = await this.clienteRepository.save(
+        this.clienteRepository.create({
+          telefono: dto.telefono,
+          nombre: null,
+          email: null,
+          passwordHash: null,
+          cuentaActiva: false,
+          puntosSaldo: 0,
+        }),
+      );
+    }
+    if (dto.email && !cliente.email) {
+      const usado = await this.clienteRepository.findOne({ where: { email: dto.email } });
+      if (!usado) await this.clienteRepository.update(cliente.id, { email: dto.email });
+    }
+
+    await this.cargarCarritoInvitado(cliente.id, dto.items);
+    const direccionId =
+      dto.tipoEntrega === 'envio_a_domicilio'
+        ? (await this.direcciones.crearDireccion(cliente.id, dto.direccion!)).id
+        : undefined;
+
+    return this.iniciarCheckout(cliente.id, { tipoEntrega: dto.tipoEntrega, direccionId });
+  }
+
+  // Sin JWT: se verifica directo con Stripe que el pago exista y esté cobrado (idempotente).
+  async confirmarPagoInvitado(paymentIntentId: string): Promise<{ pedidoId: string | null }> {
+    const paymentIntent = await this.stripe.api.paymentIntents.retrieve(paymentIntentId);
+    if (!paymentIntent.metadata.clienteId) {
+      throw new BadRequestException('El pago no corresponde a un pedido');
+    }
+    if (paymentIntent.status !== 'succeeded') {
+      throw new BadRequestException('El pago aún no está confirmado');
+    }
+    return { pedidoId: await this.procesarPago(paymentIntent) };
+  }
+
+  // Reemplaza el carrito del cliente "solo teléfono" por el que armó el invitado en su navegador.
+  private async cargarCarritoInvitado(clienteId: string, items: ItemInvitadoDto[]): Promise<void> {
+    const cantidades = new Map<string, number>();
+    for (const item of items) {
+      cantidades.set(item.libroId, (cantidades.get(item.libroId) ?? 0) + item.cantidad);
+    }
+    const libros = await this.dataSource
+      .getRepository(Libro)
+      .find({ where: { id: In([...cantidades.keys()]), activo: true } });
+    if (libros.length !== cantidades.size) {
+      throw new BadRequestException('Algún libro del carrito ya no está disponible');
+    }
+
+    await this.dataSource.transaction(async (manager) => {
+      let carrito = await manager.findOne(Carrito, { where: { clienteId } });
+      carrito ??= await manager.save(manager.create(Carrito, { clienteId }));
+      await manager.delete(ItemCarrito, { carritoId: carrito.id });
+      for (const [libroId, cantidad] of cantidades) {
+        await manager.save(
+          manager.create(ItemCarrito, { carritoId: carrito.id, libroId, cantidad }),
+        );
+      }
+    });
   }
 
   // Valida el carrito (existencia, vacío, stock) con mensajes claros y delega el cálculo a SQL.

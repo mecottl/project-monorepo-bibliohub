@@ -12,7 +12,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { SkipThrottle } from '@nestjs/throttler';
+import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import type { RawBodyRequest } from '@nestjs/common';
 import type { Request } from 'express';
 import { Public } from '@common/auth/public.decorator';
@@ -26,6 +26,7 @@ import { CreateDireccionDto } from '../dto/create-direccion.dto';
 import { UpdateDireccionDto } from '../dto/update-direccion.dto';
 import { CambiarEstadoPedidoDto } from '../dto/cambiar-estado.dto';
 import { CheckoutDto, TotalesCheckoutDto } from '../dto/checkout.dto';
+import { InvitadoCheckoutDto } from '../dto/invitado-checkout.dto';
 
 @ApiTags('pedidos')
 @Controller()
@@ -74,6 +75,24 @@ export class PedidosController {
   @Post('pedidos/checkout')
   iniciarCheckout(@CurrentUser() user: AuthenticatedUser, @Body() dto: CheckoutDto) {
     return this.checkoutService.iniciarCheckout(user.id, dto);
+  }
+
+  // Compra sin cuenta (issue #49): rutas públicas, con límite más estricto por ser anónimas.
+  @Public()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post('pedidos/invitado/checkout')
+  iniciarCheckoutInvitado(@Body() dto: InvitadoCheckoutDto) {
+    return this.checkoutService.iniciarCheckoutInvitado(dto);
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @Post('pedidos/invitado/confirmar-pago')
+  confirmarPagoInvitado(@Body('paymentIntentId') paymentIntentId: string) {
+    if (!paymentIntentId) {
+      throw new BadRequestException('Falta paymentIntentId');
+    }
+    return this.checkoutService.confirmarPagoInvitado(paymentIntentId);
   }
 
   @Roles('cliente')

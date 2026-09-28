@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '@core/api.config';
 import {
+  CheckoutInvitadoPayload,
   CheckoutPayload,
   CreateDireccionPayload,
   DireccionEntrega,
@@ -81,6 +82,21 @@ export class PedidosService {
 
   obtenerPedido(id: string): Observable<PedidoLinea> {
     return this.http.get<PedidoLinea>(`${this.baseUrl}/pedidos/${id}`);
+  }
+
+  // Compra sin cuenta: el carrito viaja completo y el cliente se identifica solo por teléfono.
+  iniciarCheckoutInvitado(payload: CheckoutInvitadoPayload): Observable<IniciarCheckoutResult> {
+    return this.http.post<IniciarCheckoutResult>(
+      `${this.baseUrl}/pedidos/invitado/checkout`,
+      payload,
+    );
+  }
+
+  confirmarPagoInvitado(paymentIntentId: string): Observable<{ pedidoId: string | null }> {
+    return this.http.post<{ pedidoId: string | null }>(
+      `${this.baseUrl}/pedidos/invitado/confirmar-pago`,
+      { paymentIntentId },
+    );
   }
 
   listarPedidosDeCliente(clienteId: string): Observable<PedidoLinea[]> {

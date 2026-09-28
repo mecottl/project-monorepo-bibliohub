@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from '@core/auth/auth.guard';
+import { clienteMatch } from '@core/auth/cliente.match';
 
 export const TIENDA_ROUTES: Routes = [
   {
@@ -20,13 +21,20 @@ export const TIENDA_ROUTES: Routes = [
   },
   {
     path: 'carrito',
+    canMatch: [clienteMatch],
     canActivate: [authGuard],
     loadComponent: () =>
       import('./pages/carrito-checkout/carrito-checkout.page').then((m) => m.CarritoCheckoutPage),
   },
   {
+    path: 'carrito',
+    loadComponent: () =>
+      import('./pages/checkout-invitado/checkout-invitado.page').then(
+        (m) => m.CheckoutInvitadoPage,
+      ),
+  },
+  {
     path: 'carrito/confirmacion',
-    canActivate: [authGuard],
     loadComponent: () =>
       import('./pages/pedido-confirmado/pedido-confirmado.page').then(
         (m) => m.PedidoConfirmadoPage,

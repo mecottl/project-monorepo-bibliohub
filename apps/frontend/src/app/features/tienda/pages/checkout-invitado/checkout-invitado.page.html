@@ -1,0 +1,187 @@
+<section class="invitado">
+  <h1 class="font-display">Tu carrito</h1>
+
+  @if (carrito().items.length === 0) {
+    <app-empty-state
+      icono="pedidos"
+      title="Tu carrito está vacío"
+      description="Agrega libros para comprar sin necesidad de crear una cuenta."
+    />
+    <a routerLink="/inicio" class="btn-primary invitado__volver">Explorar libros</a>
+  } @else {
+    <div class="card">
+      @for (item of carrito().items; track item.id) {
+        <div class="card__fila">
+          <span>
+            <strong>{{ item.libro.titulo }}</strong>
+            <small class="invitado__meta">{{ item.libro.precioVenta | currency }} c/u</small>
+          </span>
+          <span class="card__fila-acciones">
+            @if (!clientSecret()) {
+              <span class="mov__stepper">
+                <button
+                  type="button"
+                  aria-label="Disminuir cantidad"
+                  (click)="cambiarCantidad(item.libroId, item.cantidad - 1)"
+                >
+                  −
+                </button>
+                <input
+                  type="number"
+                  min="1"
+                  [attr.aria-label]="'Cantidad de ' + item.libro.titulo"
+                  [value]="item.cantidad"
+                  (change)="cambiarCantidad(item.libroId, +$any($event.target).value)"
+                />
+                <button
+                  type="button"
+                  aria-label="Aumentar cantidad"
+                  (click)="cambiarCantidad(item.libroId, item.cantidad + 1)"
+                >
+                  +
+                </button>
+              </span>
+              <button
+                type="button"
+                class="link-btn link-btn--danger"
+                (click)="quitar(item.libroId)"
+              >
+                Quitar
+              </button>
+            } @else {
+              ×{{ item.cantidad }}
+            }
+            <strong>{{ item.subtotal | currency }}</strong>
+          </span>
+        </div>
+      }
+      <p class="invitado__subtotal">Subtotal: {{ carrito().subtotal | currency }}</p>
+    </div>
+
+    <div class="card">
+      <h2 class="font-display">Tus datos</h2>
+      <p class="invitado__nota">
+        Compras sin crear cuenta. Con este teléfono acumulas puntos y, si luego te registras con él,
+        los encuentras en tu cuenta.
+      </p>
+      <form [formGroup]="form" class="invitado__form">
+        <div class="field">
+          <label for="inv-telefono">Teléfono (10 dígitos)</label>
+          <input id="inv-telefono" type="tel" formControlName="telefono" maxlength="10" />
+        </div>
+        <div class="field">
+          <label for="inv-email">Correo (opcional)</label>
+          <input id="inv-email" type="email" formControlName="email" />
+        </div>
+      </form>
+
+      <fieldset class="invitado__entrega" [disabled]="clientSecret() !== null">
+        <legend>Entrega</legend>
+        <div class="chips">
+          <button
+            type="button"
+            class="chip"
+            [class.is-activo]="tipoEntrega() === 'recoger_en_tienda'"
+            [attr.aria-pressed]="tipoEntrega() === 'recoger_en_tienda'"
+            (click)="tipoEntrega.set('recoger_en_tienda')"
+          >
+            Recoger en tienda
+          </button>
+          <button
+            type="button"
+            class="chip"
+            [class.is-activo]="tipoEntrega() === 'envio_a_domicilio'"
+            [attr.aria-pressed]="tipoEntrega() === 'envio_a_domicilio'"
+            (click)="tipoEntrega.set('envio_a_domicilio')"
+          >
+            Envío a domicilio
+          </button>
+        </div>
+      </fieldset>
+
+      @if (tipoEntrega() === 'envio_a_domicilio') {
+        <form [formGroup]="direccionForm" class="invitado__form">
+          <div class="field">
+            <label for="inv-calle">Calle y número</label>
+            <input id="inv-calle" type="text" formControlName="calle" />
+          </div>
+          <div class="field">
+            <label for="inv-colonia">Colonia</label>
+            <input id="inv-colonia" type="text" formControlName="colonia" />
+          </div>
+          <div class="invitado__fila">
+            <div class="field">
+              <label for="inv-ciudad">Ciudad</label>
+              <input id="inv-ciudad" type="text" formControlName="ciudad" />
+            </div>
+            <div class="field">
+              <label for="inv-estado">Estado</label>
+              <input id="inv-estado" type="text" formControlName="estado" />
+            </div>
+            <div class="field">
+              <label for="inv-cp">C.P.</label>
+              <input id="inv-cp" type="text" formControlName="codigoPostal" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="inv-ref">Referencias (opcional)</label>
+            <input id="inv-ref" type="text" formControlName="referencias" />
+          </div>
+        </form>
+      }
+    </div>
+
+    @if (error()) {
+      <p class="invitado__error" role="alert">{{ error() }}</p>
+    }
+
+    @if (!clientSecret()) {
+      <div class="dialog-actions">
+        <button
+          type="button"
+          class="btn-primary"
+          [disabled]="procesando()"
+          (click)="continuarAlPago()"
+        >
+          {{ procesando() ? 'Preparando pago…' : 'Continuar al pago' }}
+        </button>
+      </div>
+    } @else {
+      <div class="card">
+        <h2 class="font-display">Pago</h2>
+        @if (totales(); as t) {
+          <dl class="invitado__totales">
+            <div>
+              <dt>Subtotal</dt>
+              <dd>{{ t.subtotal | currency }}</dd>
+            </div>
+            @if (t.costoEnvio > 0) {
+              <div>
+                <dt>Envío</dt>
+                <dd>{{ t.costoEnvio | currency }}</dd>
+              </div>
+            }
+            <div class="invitado__total">
+              <dt>Total</dt>
+              <dd>{{ t.total | currency }}</dd>
+            </div>
+          </dl>
+        }
+        <div id="stripe-invitado-element"></div>
+        <div class="dialog-actions">
+          <button
+            type="button"
+            class="btn-outline"
+            [disabled]="procesando()"
+            (click)="editarDatos()"
+          >
+            Editar datos
+          </button>
+          <button type="button" class="btn-primary" [disabled]="procesando()" (click)="pagar()">
+            {{ procesando() ? 'Procesando…' : 'Pagar' }}
+          </button>
+        </div>
+      </div>
+    }
+  }
+</section>

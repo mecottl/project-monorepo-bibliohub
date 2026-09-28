@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
-import { Router, RouterLink } from '@angular/router';
-import { AuthService } from '@core/auth/auth.service';
+import { RouterLink } from '@angular/router';
 import { CarritoService } from '@domain/carrito/carrito.service';
 import { CarritoPanelService } from '@domain/carrito/carrito-panel.service';
 import { ListaDeseosService } from '@domain/lista-deseos/lista-deseos.service';
@@ -17,9 +16,7 @@ import { ToastService } from '@core/toast/toast.service';
 })
 export class BookCardComponent {
   private readonly toast = inject(ToastService);
-  private readonly auth = inject(AuthService);
   private readonly carritoService = inject(CarritoService);
-  private readonly router = inject(Router);
   private readonly panel = inject(CarritoPanelService);
   readonly deseos = inject(ListaDeseosService);
 
@@ -45,13 +42,8 @@ export class BookCardComponent {
   );
 
   agregarAlCarrito(): void {
-    if (!this.auth.isCliente()) {
-      this.router.navigate(['/login']);
-      return;
-    }
-
     this.agregando.set(true);
-    this.carritoService.agregarItem(this.libro().id).subscribe({
+    this.carritoService.agregarItem(this.libro()).subscribe({
       next: () => {
         this.agregando.set(false);
         this.agregado.set(true);

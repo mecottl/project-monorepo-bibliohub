@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { CheckoutService } from './checkout.service';
 
 const metadata = {
@@ -160,5 +160,41 @@ describe('CheckoutService (totales previos y cobro con tarjeta guardada)', () =>
     expect(stripe.api.paymentIntents.create).toHaveBeenCalledWith(
       expect.objectContaining({ setup_future_usage: 'off_session' }),
     );
+  });
+});
+
+describe('CheckoutService (invitado)', () => {
+  const dto = {
+    telefono: '9991234567',
+    tipoEntrega: 'recoger_en_tienda' as const,
+    items: [{ libroId: 'l-1', cantidad: 1 }],
+  };
+
+  function crearInvitado(cliente: object | null) {
+    const clienteRepo = { findOne: jest.fn().mockResolvedValue(cliente), save: jest.fn() };
+    const servicio = new CheckoutService(
+      {} as never,
+      {} as never,
+      clienteRepo as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+    return { servicio, clienteRepo };
+  }
+
+  it('rechaza un teléfono que ya tiene cuenta (no se opera sobre la cuenta de otra persona)', async () => {
+    const { servicio } = crearInvitado({ id: 'c1', cuentaActiva: true, passwordHash: 'x' });
+    await expect(servicio.iniciarCheckoutInvitado(dto)).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('exige dirección cuando el envío es a domicilio', async () => {
+    const { servicio, clienteRepo } = crearInvitado(null);
+    await expect(
+      servicio.iniciarCheckoutInvitado({ ...dto, tipoEntrega: 'envio_a_domicilio' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(clienteRepo.findOne).not.toHaveBeenCalled();
   });
 });

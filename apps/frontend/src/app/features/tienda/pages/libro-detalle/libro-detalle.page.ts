@@ -4,7 +4,6 @@ import { CurrencyPipe } from '@angular/common';
 import { CatalogoService } from '@domain/catalogo/catalogo.service';
 import { BookCardComponent } from '../../components/book-card/book-card.component';
 import { StatusBadgeComponent } from '@shared/ui/status-badge/status-badge.component';
-import { AuthService } from '@core/auth/auth.service';
 import { ListaDeseosService } from '@domain/lista-deseos/lista-deseos.service';
 import { CarritoService } from '@domain/carrito/carrito.service';
 import { Libro } from '@domain/catalogo/catalogo.model';
@@ -28,7 +27,6 @@ export class LibroDetallePage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly catalogoService = inject(CatalogoService);
-  private readonly auth = inject(AuthService);
   private readonly carritoService = inject(CarritoService);
   readonly deseos = inject(ListaDeseosService);
 
@@ -62,12 +60,7 @@ export class LibroDetallePage {
     const libro = this.libro();
     if (!libro) return;
 
-    if (!this.auth.isCliente()) {
-      this.router.navigate(['/login']);
-      return;
-    }
-
-    this.carritoService.agregarItem(libro.id).subscribe(() => {
+    this.carritoService.agregarItem(libro).subscribe(() => {
       this.agregado.set(true);
       setTimeout(() => this.agregado.set(false), 1500);
     });
