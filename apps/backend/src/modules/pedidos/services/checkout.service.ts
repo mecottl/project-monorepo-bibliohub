@@ -1,11 +1,7 @@
 import { StripeService } from '@infra/stripe/stripe.service';
-import {
-  BadRequestException,
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { randomBytes } from 'node:crypto';
 import { DataSource, In, Repository } from 'typeorm';
 import Stripe from 'stripe';
 import { Carrito } from '@modules/carrito/entities/carrito.entity';
@@ -53,7 +49,11 @@ export class CheckoutService {
     return this.calcularTotales(clienteId, dto.tipoEntrega, puntosUsados);
   }
 
-  async iniciarCheckout(clienteId: string, dto: CheckoutDto): Promise<IniciarCheckoutResult> {
+  async iniciarCheckout(
+    clienteId: string,
+    dto: CheckoutDto,
+    contacto?: { telefono?: string; email?: string },
+  ): Promise<IniciarCheckoutResult> {
     const cliente = await this.clienteRepository.findOne({ where: { id: clienteId } });
     if (!cliente) {
       throw new NotFoundException('Cliente no encontrado');
@@ -98,6 +98,8 @@ export class CheckoutService {
         direccionId: dto.direccionId ?? '',
         tipoEntrega: dto.tipoEntrega,
         puntosUsados: String(puntosUsados),
+        contactoTelefono: contacto?.telefono ?? '',
+        contactoEmail: contacto?.email ?? '',
       },
     });
 
@@ -109,24 +111,27 @@ export class CheckoutService {
   }
 
   // --- Compra como invitado (sin cuenta) ---
-  // El cliente se identifica solo por teléfono: se reutiliza/crea como "solo teléfono" (nombre
-  // nulo). Si ese teléfono ya tiene cuenta se rechaza, para no operar sobre la cuenta de otra
-  // persona sin sesión. Sin puntos ni tarjetas guardadas (no hay identidad verificada).
+  // No exige teléfono ni sesión. Con teléfono libre (o de un cliente "solo teléfono") la compra se
+  // liga a ese cliente y acumula sus puntos. Sin teléfono, o con el de una cuenta registrada, se
+  // usa un cliente técnico propio de la compra: así no se toca el carrito, direcciones ni puntos de
+  // esa cuenta. Sin puntos ni tarjetas guardadas (no hay identidad verificada).
   async iniciarCheckoutInvitado(dto: InvitadoCheckoutDto): Promise<IniciarCheckoutResult> {
     if (dto.tipoEntrega === 'envio_a_domicilio' && !dto.direccion) {
       throw new BadRequestException('Falta la dirección de envío');
     }
 
-    let cliente = await this.clienteRepository.findOne({ where: { telefono: dto.telefono } });
-    if (cliente && (cliente.cuentaActiva || cliente.passwordHash)) {
-      throw new ConflictException(
-        'Este teléfono ya tiene una cuenta. Inicia sesión para comprar con ella.',
-      );
-    }
+    let cliente = dto.telefono
+      ? await this.clienteRepository.findOne({ where: { telefono: dto.telefono } })
+      : null;
+    const tieneCuenta = !!cliente && (cliente.cuentaActiva || !!cliente.passwordHash);
+    if (tieneCuenta) cliente = null;
+
     if (!cliente) {
+      const telefonoLibre = dto.telefono && !tieneCuenta ? dto.telefono : null;
       cliente = await this.clienteRepository.save(
         this.clienteRepository.create({
-          telefono: dto.telefono,
+          // Los clientes técnicos llevan un identificador que no es un teléfono (columna única).
+          telefono: telefonoLibre ?? `INV-${randomBytes(6).toString('hex')}`,
           nombre: null,
           email: null,
           passwordHash: null,
@@ -135,7 +140,7 @@ export class CheckoutService {
         }),
       );
     }
-    if (dto.email && !cliente.email) {
+    if (dto.email && !cliente.email && /^[0-9]{10}$/.test(cliente.telefono)) {
       const usado = await this.clienteRepository.findOne({ where: { email: dto.email } });
       if (!usado) await this.clienteRepository.update(cliente.id, { email: dto.email });
     }
@@ -146,7 +151,11 @@ export class CheckoutService {
         ? (await this.direcciones.crearDireccion(cliente.id, dto.direccion!)).id
         : undefined;
 
-    return this.iniciarCheckout(cliente.id, { tipoEntrega: dto.tipoEntrega, direccionId });
+    return this.iniciarCheckout(
+      cliente.id,
+      { tipoEntrega: dto.tipoEntrega, direccionId },
+      { telefono: dto.telefono, email: dto.email },
+    );
   }
 
   // Sin JWT: se verifica directo con Stripe que el pago exista y esté cobrado (idempotente).
@@ -259,7 +268,8 @@ export class CheckoutService {
 
   // Idempotente: webhook y confirmarPago pueden llegar ambos para el mismo pago.
   private async procesarPago(paymentIntent: Stripe.PaymentIntent): Promise<string | null> {
-    const { clienteId, direccionId, tipoEntrega, puntosUsados } = paymentIntent.metadata;
+    const { clienteId, direccionId, tipoEntrega, puntosUsados, contactoTelefono, contactoEmail } =
+      paymentIntent.metadata;
 
     const buscar = () =>
       this.pedidoRepository.findOne({ where: { stripePaymentIntentId: paymentIntent.id } });
@@ -286,6 +296,8 @@ export class CheckoutService {
     await this.pedidoRepository.update(pedidoId, {
       stripePaymentIntentId: paymentIntent.id,
       estadoPago: 'pagado',
+      contactoTelefono: contactoTelefono || null,
+      contactoEmail: contactoEmail || null,
       updatedAt: new Date(),
     });
     return pedidoId;

@@ -61,12 +61,13 @@
     <div class="card">
       <h2 class="font-display">Tus datos</h2>
       <p class="invitado__nota">
-        Compras sin crear cuenta. Con este teléfono acumulas puntos y, si luego te registras con él,
-        los encuentras en tu cuenta.
+        Compras sin crear cuenta ni iniciar sesión. El teléfono y el correo son opcionales: sirven
+        para contactarte y, con un teléfono, acumulas puntos que luego encuentras si te registras
+        con él.
       </p>
       <form [formGroup]="form" class="invitado__form">
         <div class="field">
-          <label for="inv-telefono">Teléfono (10 dígitos)</label>
+          <label for="inv-telefono">Teléfono (opcional, 10 dígitos)</label>
           <input id="inv-telefono" type="tel" formControlName="telefono" maxlength="10" />
         </div>
         <div class="field">

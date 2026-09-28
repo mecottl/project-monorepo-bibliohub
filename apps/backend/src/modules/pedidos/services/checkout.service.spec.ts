@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import { CheckoutService } from './checkout.service';
 
 const metadata = {
@@ -184,11 +184,6 @@ describe('CheckoutService (invitado)', () => {
     );
     return { servicio, clienteRepo };
   }
-
-  it('rechaza un teléfono que ya tiene cuenta (no se opera sobre la cuenta de otra persona)', async () => {
-    const { servicio } = crearInvitado({ id: 'c1', cuentaActiva: true, passwordHash: 'x' });
-    await expect(servicio.iniciarCheckoutInvitado(dto)).rejects.toBeInstanceOf(ConflictException);
-  });
 
   it('exige dirección cuando el envío es a domicilio', async () => {
     const { servicio, clienteRepo } = crearInvitado(null);

@@ -1150,6 +1150,8 @@ CREATE TABLE public.pedido_linea (
     updated_at timestamp without time zone DEFAULT now() NOT NULL,
     stripe_payment_intent_id character varying(255),
     estado_pago character varying(20) DEFAULT 'pendiente'::character varying NOT NULL,
+    contacto_telefono character varying(20),
+    contacto_email character varying(150),
     CONSTRAINT pedido_linea_costo_envio_check CHECK ((costo_envio >= (0)::numeric)),
     CONSTRAINT pedido_linea_descuento_puntos_check CHECK ((descuento_puntos >= (0)::numeric)),
     CONSTRAINT pedido_linea_estado_check CHECK (((estado)::text = ANY ((ARRAY['recibido'::character varying, 'en_preparacion'::character varying, 'listo'::character varying, 'enviado'::character varying, 'entregado'::character varying, 'cancelado'::character varying])::text[]))),

@@ -34,6 +34,8 @@ export class ClientesService {
 
     const qb: SelectQueryBuilder<Cliente> = this.clienteRepository
       .createQueryBuilder('cliente')
+      // Los clientes técnicos de compras de invitado sin teléfono (INV-…) no son clientes reales.
+      .where("cliente.telefono ~ '^[0-9]{10}$'")
       .orderBy('cliente.fechaRegistro', 'DESC');
 
     if (busqueda) {

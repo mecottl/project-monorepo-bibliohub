@@ -26,13 +26,14 @@ export class ItemInvitadoDto {
   cantidad!: number;
 }
 
-// Compra sin cuenta: el carrito viaja completo (vive en el navegador) y el cliente se
-// identifica solo por teléfono. No admite puntos ni tarjetas guardadas.
+// Compra sin cuenta: el carrito viaja completo (vive en el navegador) y el comprador puede dejar
+// teléfono/correo de contacto (opcionales). No admite puntos ni tarjetas guardadas.
 export class InvitadoCheckoutDto {
-  @ApiProperty({ example: '9991234567' })
+  @ApiPropertyOptional({ example: '9991234567' })
+  @IsOptional()
   @IsString()
   @Matches(/^[0-9]{10}$/, { message: 'El teléfono debe contener solo dígitos (10)' })
-  telefono!: string;
+  telefono?: string;
 
   @ApiPropertyOptional({ example: 'maria@example.com' })
   @IsOptional()

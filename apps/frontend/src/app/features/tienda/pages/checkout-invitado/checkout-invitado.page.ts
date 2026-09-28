@@ -49,7 +49,7 @@ export class CheckoutInvitadoPage {
   private elements: StripeElements | null = null;
 
   form = this.fb.nonNullable.group({
-    telefono: ['', [Validators.required, Validators.pattern(/^[0-9]{10}$/)]],
+    telefono: ['', [Validators.pattern(/^[0-9]{10}$/)]],
     email: ['', [Validators.email]],
   });
 
@@ -92,7 +92,7 @@ export class CheckoutInvitadoPage {
 
     this.pedidosService
       .iniciarCheckoutInvitado({
-        telefono,
+        telefono: telefono || undefined,
         email: email || undefined,
         tipoEntrega: this.tipoEntrega(),
         direccion: envio

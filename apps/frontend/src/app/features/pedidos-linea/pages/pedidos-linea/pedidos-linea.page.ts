@@ -67,7 +67,12 @@ const FILTROS: (EstadoPedidoLinea | 'activos')[] = [
               <span class="compra__fecha">{{ p.fecha | date: 'dd/MM/yyyy HH:mm' }}</span>
             </div>
             <p class="cuenta-hint">
-              {{ p.cliente?.nombre || 'Sin nombre' }} · {{ p.cliente?.telefono }} ·
+              {{ p.cliente?.nombre || 'Sin nombre' }} ·
+              {{ p.contactoTelefono || p.cliente?.telefono }}
+              @if (p.contactoEmail) {
+                · {{ p.contactoEmail }}
+              }
+              ·
               {{
                 p.tipoEntrega === 'envio_a_domicilio' ? 'Envío a domicilio' : 'Recoger en tienda'
               }}

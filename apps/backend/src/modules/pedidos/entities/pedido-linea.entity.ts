@@ -72,6 +72,13 @@ export class PedidoLinea {
   @Column({ type: 'text', nullable: true })
   notas!: string | null;
 
+  // Contacto que dejó un invitado (puede no coincidir con ningún cliente).
+  @Column({ type: 'varchar', length: 20, name: 'contacto_telefono', nullable: true })
+  contactoTelefono!: string | null;
+
+  @Column({ type: 'varchar', length: 150, name: 'contacto_email', nullable: true })
+  contactoEmail!: string | null;
+
   @Column({ type: 'varchar', length: 255, name: 'stripe_payment_intent_id', nullable: true })
   stripePaymentIntentId!: string | null;
 

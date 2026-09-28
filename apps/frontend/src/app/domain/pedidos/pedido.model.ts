@@ -66,7 +66,7 @@ export interface CheckoutPayload {
 }
 
 export interface CheckoutInvitadoPayload {
-  telefono: string;
+  telefono?: string;
   email?: string;
   tipoEntrega: TipoEntrega;
   direccion?: CreateDireccionPayload;
@@ -97,6 +97,9 @@ export interface PedidoLinea {
   // 'tienda' = venta física (POS) ligada al cliente; sin rastreo.
   origen?: 'online' | 'tienda';
   medioPago?: 'efectivo' | 'tarjeta';
+  // Contacto que dejó un invitado (puede no coincidir con el cliente del pedido).
+  contactoTelefono?: string | null;
+  contactoEmail?: string | null;
   fecha: string;
   estado: EstadoPedidoLinea;
   tipoEntrega: TipoEntrega;
