@@ -105,10 +105,15 @@
   white-space: pre-line;
 }
 
-.libro-detalle__sugeridos-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 16px;
+.libro-detalle__sugeridos {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.libro-detalle__sugeridos h2 {
+  font-size: 22px;
+  color: var(--color-negro-suave);
 }
 
 @media (max-width: 640px) {

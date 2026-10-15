@@ -38,8 +38,8 @@
 
 .tienda-home__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 220px));
-  gap: 24px;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 20px;
 }
 
 .tienda-home__sentinel {
@@ -50,6 +50,6 @@
 @media (max-width: 480px) {
   .tienda-home__grid {
     gap: 16px;
-    grid-template-columns: repeat(auto-fill, minmax(140px, 170px));
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   }
 }
