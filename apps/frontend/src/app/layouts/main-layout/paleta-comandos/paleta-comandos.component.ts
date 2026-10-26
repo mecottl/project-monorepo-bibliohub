@@ -22,7 +22,7 @@ interface Comando {
 const COMANDOS: Comando[] = [
   { etiqueta: 'Dashboard', grupo: 'Ir a', ruta: '/dashboard', solo: 'admin' },
   { etiqueta: 'Ventas (punto de venta)', grupo: 'Ir a', ruta: '/ventas' },
-  { etiqueta: 'Pedidos en línea', grupo: 'Ir a', ruta: '/pedidos-en-linea' },
+  { etiqueta: 'Pedidos en línea', grupo: 'Ir a', ruta: '/pedidos-en-linea', solo: 'admin' },
   { etiqueta: 'Inventario', grupo: 'Ir a', ruta: '/inventario' },
   {
     etiqueta: 'Catálogo: autores, editoriales y categorías',
@@ -36,7 +36,7 @@ const COMANDOS: Comando[] = [
   { etiqueta: 'Historial de ventas', grupo: 'Ir a', ruta: '/reportes/historial', solo: 'admin' },
   { etiqueta: 'Empleados', grupo: 'Ir a', ruta: '/empleados', solo: 'admin' },
   { etiqueta: 'Bitácora', grupo: 'Ir a', ruta: '/bitacora', solo: 'admin' },
-  { etiqueta: 'Configuración', grupo: 'Ir a', ruta: '/configuracion' },
+  { etiqueta: 'Configuración', grupo: 'Ir a', ruta: '/configuracion', solo: 'admin' },
   { etiqueta: 'Ver la tienda como cliente', grupo: 'Acciones', ruta: '/inicio' },
 ];
 

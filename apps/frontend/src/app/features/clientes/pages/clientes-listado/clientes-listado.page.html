@@ -13,7 +13,7 @@
     [loading]="loading()"
     trackByKey="id"
     [rowActionsTemplate]="acciones"
-    (rowClick)="abrirEditar($event)"
+    (rowClick)="abrirFila($event)"
   >
     <app-empty-state
       emptyState
@@ -24,7 +24,9 @@
 
   <ng-template #acciones let-cliente>
     <button type="button" class="link-btn" (click)="abrirHistorial(cliente)">Historial</button>
-    <button type="button" class="link-btn" (click)="abrirAjuste(cliente)">Ajustar puntos</button>
+    @if (!auth.isCajero()) {
+      <button type="button" class="link-btn" (click)="abrirAjuste(cliente)">Ajustar puntos</button>
+    }
   </ng-template>
 
   <app-pagination [page]="page()" [totalPages]="totalPages()" (pageChange)="onPageChange($event)" />

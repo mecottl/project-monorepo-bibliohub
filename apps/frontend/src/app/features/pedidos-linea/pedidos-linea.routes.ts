@@ -6,7 +6,7 @@ export const PEDIDOS_LINEA_ROUTES: Routes = [
   {
     path: '',
     canActivate: [authGuard, roleGuard],
-    data: { roles: ['admin', 'cajero'] },
+    data: { roles: ['admin'] },
     loadComponent: () =>
       import('./pages/pedidos-linea/pedidos-linea.page').then((m) => m.PedidosLineaPage),
   },

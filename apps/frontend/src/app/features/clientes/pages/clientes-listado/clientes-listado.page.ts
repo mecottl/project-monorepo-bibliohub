@@ -1,3 +1,4 @@
+import { AuthService } from '@core/auth/auth.service';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -54,6 +55,7 @@ const MOTIVOS_AJUSTE: Record<TipoAjustePuntos, string[]> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ClientesListadoPage {
+  readonly auth = inject(AuthService);
   private readonly clientesService = inject(ClientesService);
   private readonly ventasService = inject(VentasService);
   private readonly pedidosService = inject(PedidosService);
@@ -286,6 +288,12 @@ export class ClientesListadoPage {
   comprasHist = signal<Venta[] | null>(null);
   cargandoPedidosHist = signal(false);
   pedidosHist = signal<PedidoLinea[] | null>(null);
+
+  // Admin: editar; cajero: solo consulta (historial).
+  abrirFila(cliente: Cliente): void {
+    if (this.auth.isCajero()) this.abrirHistorial(cliente);
+    else this.abrirEditar(cliente);
+  }
 
   abrirHistorial(cliente: Cliente): void {
     this.historialCliente.set(cliente);

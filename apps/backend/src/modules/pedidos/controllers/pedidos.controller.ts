@@ -108,7 +108,7 @@ export class PedidosController {
   }
 
   // Rutas 'admin/...' antes de 'pedidos/:id' no chocan: prefijo distinto.
-  @Roles('admin', 'cajero')
+  @Roles('admin')
   @Get('admin/pedidos')
   listarPedidosAdmin(@Query('estado') estado: string | undefined, @Req() req: Request) {
     return this.pedidosService.listarPedidosAdmin(
@@ -117,7 +117,7 @@ export class PedidosController {
     );
   }
 
-  @Roles('admin', 'cajero')
+  @Roles('admin')
   @Get('admin/pedidos/:id')
   obtenerPedidoAdmin(@Param('id') id: string, @Req() req: Request) {
     return this.pedidosService.obtenerPedidoAdmin(id, this.baseUrl(req));
@@ -130,7 +130,7 @@ export class PedidosController {
     return this.pedidosService.listarPedidos(clienteId, this.baseUrl(req));
   }
 
-  @Roles('admin', 'cajero')
+  @Roles('admin')
   @Patch('admin/pedidos/:id/estado')
   cambiarEstado(@Param('id') id: string, @Body() dto: CambiarEstadoPedidoDto) {
     return this.pedidosService.cambiarEstado(id, dto.estado);

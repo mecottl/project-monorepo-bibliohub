@@ -6,7 +6,7 @@ export const CONFIGURACION_ROUTES: Routes = [
   {
     path: '',
     canActivate: [authGuard, roleGuard],
-    data: { roles: ['admin', 'cajero'] },
+    data: { roles: ['admin'] },
     loadComponent: () =>
       import('./pages/configuracion/configuracion.page').then((m) => m.ConfiguracionPage),
   },
