@@ -20,6 +20,7 @@ Variables (ver `apps/backend/.env.example`):
 | `CORS_ORIGINS` | Orígenes del frontend, separados por coma. |
 | `TRUST_PROXY=true` | Si va detrás de un proxy/balanceador (para el límite por IP). |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Modo test mientras no se cobre dinero real. |
+| `STRIPE_TERMINAL_READER_ID` | Lector de la terminal de tarjeta del POS (`tmr_…`). En modo test, un lector simulado: `stripe.terminal.readers.create({ registration_code: 'simulated-wpe', location })`. Con un lector real, regístralo en el dashboard de Stripe. |
 | `EMAIL_DRIVER` (+ `SMTP_*`, `EMAIL_FROM`, `FRONTEND_URL`) | `console` imprime los correos en el log; `smtp` los envía. |
 | `LOG_FORMAT=json` | Logs JSON (en producción ya lo son). |
 

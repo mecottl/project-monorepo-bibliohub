@@ -8,6 +8,16 @@ export interface CreateVentaPayload {
   medioPago: 'efectivo' | 'tarjeta';
   puntosUsados?: number;
   items: ItemVentaPayload[];
+  /** Cobro aprobado en la terminal; obligatorio con medioPago 'tarjeta'. */
+  cobroId?: string;
+}
+
+export type CobroTarjetaPayload = Omit<CreateVentaPayload, 'medioPago' | 'cobroId'>;
+
+export interface ResultadoCobro {
+  estado: 'pendiente' | 'aprobado' | 'rechazado' | 'cancelado';
+  monto: number;
+  detalle?: string;
 }
 
 export interface DetalleVenta {

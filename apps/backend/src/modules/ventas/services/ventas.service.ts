@@ -1,13 +1,18 @@
 import { BitacoraService } from '@modules/bitacora/services/bitacora.service';
 import { ConfiguracionService } from '@modules/configuracion/services/configuracion.service';
 import { CONFIG } from '@modules/configuracion/config-claves';
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository, DataSource, SelectQueryBuilder } from 'typeorm';
 import { Venta } from '../entities/venta.entity';
 import { Libro } from '@modules/catalogo/entities/libro.entity';
 import { ClientesService } from '@modules/clientes/services/clientes.service';
-import { CreateVentaDto } from '../dto/create-venta.dto';
+import {
+  PAGO_PRESENCIAL,
+  ResultadoCobro,
+  type PagoPresencial,
+} from '@infra/pago-presencial/pago-presencial.interface';
+import { CreateVentaDto, IniciarCobroDto } from '../dto/create-venta.dto';
 import { QueryVentaDto } from '../dto/query-venta.dto';
 import { PaginatedVentas, VentaSegura } from '../interfaces/ventas.interface';
 
@@ -22,6 +27,7 @@ export class VentasService {
     private readonly clientesService: ClientesService,
     private readonly configuracion: ConfiguracionService,
     private readonly bitacora: BitacoraService,
+    @Inject(PAGO_PRESENCIAL) private readonly pagoPresencial: PagoPresencial,
   ) {}
 
   // La lógica transaccional (validar stock, calcular subtotal/descuento/total,
@@ -32,6 +38,7 @@ export class VentasService {
     if ((dto.puntosUsados ?? 0) > 0 && !dto.clienteTelefono) {
       throw new BadRequestException('No se pueden usar puntos sin especificar un cliente.');
     }
+    if (dto.medioPago === 'tarjeta') await this.validarCobro(dto);
 
     // Cliente "solo teléfono": si el teléfono no existe todavía, se crea aquí mismo.
     // Reutiliza el helper que ClientesService ya tenía preparado para este módulo —
@@ -42,26 +49,7 @@ export class VentasService {
       clienteId = cliente.id;
     }
 
-    // El precio de cada línea SIEMPRE sale del catálogo real (libro.precioVenta),
-    // nunca de lo que mande el cliente HTTP — evita vender a un precio manipulado.
-    const libroIds = dto.items.map((item) => item.libroId);
-    const libros = await this.libroRepository.find({ where: { id: In(libroIds) } });
-    const librosPorId = new Map(libros.map((libro) => [libro.id, libro]));
-
-    const itemsSql = dto.items.map((item) => {
-      const libro = librosPorId.get(item.libroId);
-      if (!libro) {
-        throw new NotFoundException(`Libro con id ${item.libroId} no encontrado`);
-      }
-      if (!libro.activo) {
-        throw new BadRequestException(`El libro "${libro.titulo}" no está activo para venta`);
-      }
-      return {
-        libro_id: item.libroId,
-        cantidad: item.cantidad,
-        precio_unitario: libro.precioVenta,
-      };
-    });
+    const itemsSql = await this.itemsDesdeCatalogo(dto.items);
 
     if ((dto.puntosUsados ?? 0) > 0 && clienteId) {
       await this.validarPuntos(clienteId, dto.puntosUsados ?? 0, itemsSql);
@@ -75,10 +63,96 @@ export class VentasService {
       );
       ventaId = resultado[0].id;
     } catch (error) {
+      // Ya se cobró en la terminal pero la venta no se pudo registrar (p. ej. sin stock): se devuelve el dinero.
+      if (dto.cobroId) await this.pagoPresencial.reembolsar(dto.cobroId);
       throw new BadRequestException(this.mensajeDesdePostgres(error));
     }
 
+    if (dto.cobroId) await this.ventaRepository.update(ventaId, { referenciaPago: dto.cobroId });
     return this.findOne(ventaId);
+  }
+
+  // El precio de cada línea SIEMPRE sale del catálogo real (libro.precioVenta),
+  // nunca de lo que mande el cliente HTTP — evita vender a un precio manipulado.
+  private async itemsDesdeCatalogo(items: CreateVentaDto['items']) {
+    const libros = await this.libroRepository.find({
+      where: { id: In(items.map((item) => item.libroId)) },
+    });
+    const librosPorId = new Map(libros.map((libro) => [libro.id, libro]));
+
+    return items.map((item) => {
+      const libro = librosPorId.get(item.libroId);
+      if (!libro) {
+        throw new NotFoundException(`Libro con id ${item.libroId} no encontrado`);
+      }
+      if (!libro.activo) {
+        throw new BadRequestException(`El libro "${libro.titulo}" no está activo para venta`);
+      }
+      return {
+        libro_id: item.libroId,
+        cantidad: item.cantidad,
+        precio_unitario: libro.precioVenta,
+      };
+    });
+  }
+
+  // Total en centavos que se cobrará (mismo cálculo que confirmar_venta_pos). No crea clientes.
+  private async totalCentavos(dto: IniciarCobroDto): Promise<number> {
+    const itemsSql = await this.itemsDesdeCatalogo(dto.items);
+    const subtotal = itemsSql.reduce((acc, i) => acc + i.cantidad * Number(i.precio_unitario), 0);
+    const puntos = dto.puntosUsados ?? 0;
+    if (puntos === 0) return Math.round(subtotal * 100);
+
+    const info = dto.clienteTelefono
+      ? await this.clientesService.consultarPorTelefono(dto.clienteTelefono)
+      : null;
+    if (!info?.existe || !info.id) {
+      throw new BadRequestException('No se pueden usar puntos sin un cliente registrado.');
+    }
+    await this.validarPuntos(info.id, puntos, itemsSql);
+    return Math.max(Math.round((subtotal - puntos * info.tasaCanje) * 100), 0);
+  }
+
+  async iniciarCobro(dto: IniciarCobroDto): Promise<{ cobroId: string; monto: number }> {
+    const monto = await this.totalCentavos(dto);
+    if (monto <= 0) {
+      throw new BadRequestException('No hay nada que cobrar con tarjeta (total en cero).');
+    }
+    const cobroId = await this.pagoPresencial.iniciar(monto);
+    return { cobroId, monto };
+  }
+
+  estadoCobro(cobroId: string): Promise<ResultadoCobro> {
+    return this.pagoPresencial.estado(cobroId);
+  }
+
+  async cancelarCobro(cobroId: string): Promise<{ message: string }> {
+    const { estado } = await this.pagoPresencial.estado(cobroId);
+    if (estado === 'aprobado') {
+      throw new BadRequestException('El cobro ya fue aprobado; no se puede cancelar.');
+    }
+    if (estado === 'pendiente') await this.pagoPresencial.cancelar(cobroId);
+    return { message: 'Cobro cancelado.' };
+  }
+
+  // La venta con tarjeta solo se registra si el cobro está aprobado, por el monto exacto y sin usarse antes.
+  private async validarCobro(dto: CreateVentaDto): Promise<void> {
+    if (!dto.cobroId) {
+      throw new BadRequestException('Falta el cobro de la terminal para pagar con tarjeta.');
+    }
+    if (await this.ventaRepository.exists({ where: { referenciaPago: dto.cobroId } })) {
+      throw new BadRequestException('Ese cobro ya se usó en otra venta.');
+    }
+    const [cobro, esperado] = await Promise.all([
+      this.pagoPresencial.estado(dto.cobroId),
+      this.totalCentavos(dto),
+    ]);
+    if (cobro.estado !== 'aprobado') {
+      throw new BadRequestException('El cobro con tarjeta no está aprobado.');
+    }
+    if (cobro.monto !== esperado) {
+      throw new BadRequestException('El monto cobrado no coincide con el total de la venta.');
+    }
   }
 
   // Los puntos no pueden exceder el saldo del cliente ni el valor de la venta (canjearlos de más se perderían).
@@ -189,6 +263,9 @@ export class VentasService {
     } catch (error) {
       throw new BadRequestException(this.mensajeDesdePostgres(error));
     }
+
+    // Pagada con tarjeta en terminal: se devuelve el dinero al cliente.
+    if (venta.referenciaPago) await this.pagoPresencial.reembolsar(venta.referenciaPago);
 
     await this.bitacora.registrar({
       accion: 'cancelar_venta',

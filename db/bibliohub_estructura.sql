@@ -965,6 +965,7 @@ CREATE TABLE public.venta (
     puntos_usados integer DEFAULT 0 NOT NULL,
     puntos_ganados integer DEFAULT 0 NOT NULL,
     estado character varying(20) DEFAULT 'completada'::character varying NOT NULL,
+    referencia_pago character varying(100),
     CONSTRAINT venta_descuento_puntos_check CHECK ((descuento_puntos >= (0)::numeric)),
     CONSTRAINT venta_estado_check CHECK (((estado)::text = ANY ((ARRAY['completada'::character varying, 'cancelada'::character varying])::text[]))),
     CONSTRAINT venta_medio_pago_check CHECK (((medio_pago)::text = ANY ((ARRAY['efectivo'::character varying, 'tarjeta'::character varying])::text[]))),
@@ -1962,6 +1963,13 @@ CREATE INDEX idx_venta_estado ON public.venta USING btree (estado);
 --
 
 CREATE INDEX idx_venta_fecha ON public.venta USING btree (fecha);
+
+
+--
+-- Name: venta_referencia_pago_key; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX venta_referencia_pago_key ON public.venta USING btree (referencia_pago) WHERE (referencia_pago IS NOT NULL);
 
 
 --

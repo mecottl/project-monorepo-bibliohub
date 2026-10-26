@@ -4,7 +4,7 @@ import { Roles } from '@common/auth/roles.decorator';
 import { CurrentUser } from '@common/auth/current-user.decorator';
 import type { AuthenticatedUser } from '@common/auth/jwt-payload.interface';
 import { VentasService } from '../services/ventas.service';
-import { CreateVentaDto } from '../dto/create-venta.dto';
+import { CreateVentaDto, IniciarCobroDto } from '../dto/create-venta.dto';
 import { QueryVentaDto } from '../dto/query-venta.dto';
 
 @ApiTags('ventas')
@@ -16,6 +16,26 @@ export class VentasController {
   @Post()
   crear(@Body() dto: CreateVentaDto, @CurrentUser() user: AuthenticatedUser) {
     return this.ventasService.crear(dto, user.id);
+  }
+
+  // Cobro con tarjeta en la terminal: se inicia, se consulta hasta que se aprueba y luego se
+  // registra la venta con POST /ventas (medioPago 'tarjeta' + cobroId). Antes de ':id'.
+  @Roles('admin', 'cajero')
+  @Post('tarjeta/cobros')
+  iniciarCobro(@Body() dto: IniciarCobroDto) {
+    return this.ventasService.iniciarCobro(dto);
+  }
+
+  @Roles('admin', 'cajero')
+  @Get('tarjeta/cobros/:cobroId')
+  estadoCobro(@Param('cobroId') cobroId: string) {
+    return this.ventasService.estadoCobro(cobroId);
+  }
+
+  @Roles('admin', 'cajero')
+  @Post('tarjeta/cobros/:cobroId/cancelar')
+  cancelarCobro(@Param('cobroId') cobroId: string) {
+    return this.ventasService.cancelarCobro(cobroId);
   }
 
   @Roles('admin', 'cajero')

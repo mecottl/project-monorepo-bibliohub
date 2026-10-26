@@ -235,14 +235,23 @@
 
         <div class="pos__medio-pago">
           <label class="pos__medio-pago-opcion">
-            <input type="radio" name="medioPago" checked disabled />
+            <input
+              type="radio"
+              name="medioPago"
+              [checked]="medioPago() === 'efectivo'"
+              [disabled]="cobrando()"
+              (change)="medioPago.set('efectivo')"
+            />
             Efectivo
           </label>
-          <label
-            class="pos__medio-pago-opcion pos__medio-pago-opcion--deshabilitada"
-            title="Integración con terminal de tarjeta — próximamente"
-          >
-            <input type="radio" name="medioPago" disabled />
+          <label class="pos__medio-pago-opcion">
+            <input
+              type="radio"
+              name="medioPago"
+              [checked]="medioPago() === 'tarjeta'"
+              [disabled]="cobrando()"
+              (change)="medioPago.set('tarjeta')"
+            />
             Tarjeta
           </label>
         </div>
@@ -251,14 +260,29 @@
           <p class="pos__error" role="alert">{{ errorMensaje() }}</p>
         }
 
-        <button
-          type="button"
-          class="btn-primary pos__btn-cobrar"
-          [disabled]="!puedeCobrar()"
-          (click)="cobrar()"
-        >
-          {{ cobrando() ? 'Cobrando…' : 'Cobrar' }}
-        </button>
+        @if (cobroTarjeta(); as cobro) {
+          <p class="pos__terminal" role="status">
+            Esperando la tarjeta en la terminal… ${{ (cobro.monto / 100).toFixed(2) }}
+          </p>
+          <button
+            type="button"
+            class="btn-outline pos__btn-cobrar"
+            (click)="cancelarCobroTarjeta()"
+          >
+            Cancelar cobro
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="btn-primary pos__btn-cobrar"
+            [disabled]="!puedeCobrar()"
+            (click)="cobrar()"
+          >
+            {{
+              cobrando() ? 'Cobrando…' : medioPago() === 'tarjeta' ? 'Cobrar con tarjeta' : 'Cobrar'
+            }}
+          </button>
+        }
       </section>
     </div>
   </section>

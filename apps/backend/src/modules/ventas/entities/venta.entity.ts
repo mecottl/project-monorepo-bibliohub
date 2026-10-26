@@ -56,6 +56,10 @@ export class Venta {
   @Column({ type: 'int', name: 'puntos_ganados' })
   puntosGanados!: number;
 
+  // Referencia del cobro con tarjeta en terminal (null en efectivo).
+  @Column({ type: 'varchar', length: 100, name: 'referencia_pago', nullable: true })
+  referenciaPago!: string | null;
+
   @Column({ type: 'varchar', length: 20, default: 'completada' })
   estado!: EstadoVenta;
 

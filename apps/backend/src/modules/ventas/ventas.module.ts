@@ -8,10 +8,12 @@ import { Libro } from '@modules/catalogo/entities/libro.entity';
 import { VentasController } from './controllers/ventas.controller';
 import { VentasService } from './services/ventas.service';
 import { ClientesModule } from '@modules/clientes/clientes.module';
+import { PagoPresencialModule } from '@infra/pago-presencial/pago-presencial.module';
 
 @Module({
   imports: [
     BitacoraModule,
+    PagoPresencialModule,
     ConfiguracionModule,
     TypeOrmModule.forFeature([Venta, DetalleVenta, Libro]),
     ClientesModule,

@@ -55,6 +55,7 @@ exports[`App (e2e) mapa de rutas, roles y acceso público 1`] = `
   "GET /ventas roles=admin,cajero",
   "GET /ventas/:id roles=admin,cajero",
   "GET /ventas/cliente/:clienteId roles=admin,cajero",
+  "GET /ventas/tarjeta/cobros/:cobroId roles=admin,cajero",
   "PATCH /admin/pedidos/:id/estado roles=admin,cajero",
   "PATCH /carrito/items/:libroId roles=cliente",
   "PATCH /catalogo/autores/:id roles=admin",
@@ -104,5 +105,7 @@ exports[`App (e2e) mapa de rutas, roles y acceso público 1`] = `
   "POST /telemetria/errores roles=- publico",
   "POST /ventas roles=admin,cajero",
   "POST /ventas/:id/cancelar roles=admin",
+  "POST /ventas/tarjeta/cobros roles=admin,cajero",
+  "POST /ventas/tarjeta/cobros/:cobroId/cancelar roles=admin,cajero",
 ]
 `;

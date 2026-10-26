@@ -2,7 +2,12 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '@core/api.config';
-import { CreateVentaPayload, Venta } from '@domain/ventas/venta.model';
+import {
+  CobroTarjetaPayload,
+  CreateVentaPayload,
+  ResultadoCobro,
+  Venta,
+} from '@domain/ventas/venta.model';
 
 @Injectable({ providedIn: 'root' })
 export class VentasService {
@@ -19,6 +24,24 @@ export class VentasService {
 
   crear(payload: CreateVentaPayload): Observable<Venta> {
     return this.http.post<Venta>(this.baseUrl, payload);
+  }
+
+  // Cobro con tarjeta en la terminal: se inicia, se consulta hasta que se aprueba y luego se crea la venta.
+  iniciarCobroTarjeta(
+    payload: CobroTarjetaPayload,
+  ): Observable<{ cobroId: string; monto: number }> {
+    return this.http.post<{ cobroId: string; monto: number }>(
+      `${this.baseUrl}/tarjeta/cobros`,
+      payload,
+    );
+  }
+
+  estadoCobroTarjeta(cobroId: string): Observable<ResultadoCobro> {
+    return this.http.get<ResultadoCobro>(`${this.baseUrl}/tarjeta/cobros/${cobroId}`);
+  }
+
+  cancelarCobroTarjeta(cobroId: string): Observable<unknown> {
+    return this.http.post(`${this.baseUrl}/tarjeta/cobros/${cobroId}/cancelar`, {});
   }
 
   listarPorCliente(clienteId: string): Observable<Venta[]> {

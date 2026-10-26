@@ -10,7 +10,7 @@ import {
   ArrayMinSize,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, OmitType } from '@nestjs/swagger';
 
 export class ItemVentaDto {
   @ApiProperty({ example: 'uuid-del-libro' })
@@ -61,4 +61,15 @@ export class CreateVentaDto {
   @Type(() => ItemVentaDto)
   @ArrayMinSize(1, { message: 'La venta debe tener al menos un item' })
   items!: ItemVentaDto[];
+
+  @ApiPropertyOptional({
+    description:
+      'Referencia del cobro aprobado en la terminal (POST /ventas/tarjeta/cobros). Obligatoria con medioPago "tarjeta".',
+  })
+  @IsOptional()
+  @IsString()
+  cobroId?: string;
 }
+
+// Datos para cobrar en la terminal: lo mismo que la venta, sin medio de pago ni cobro previo.
+export class IniciarCobroDto extends OmitType(CreateVentaDto, ['medioPago', 'cobroId'] as const) {}

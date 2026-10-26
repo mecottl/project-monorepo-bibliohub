@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
+import { Subscription, switchMap, takeWhile, timer } from 'rxjs';
 import { SearchInputComponent } from '@shared/ui/search-input/search-input.component';
 import { CatalogoService } from '@domain/catalogo/catalogo.service';
 import { Libro } from '@domain/catalogo/catalogo.model';
 import { ClientesService } from '@domain/clientes/clientes.service';
 import { ConsultaTelefono } from '@domain/clientes/cliente.model';
 import { VentasService } from '@domain/ventas/ventas.service';
-import { Venta } from '@domain/ventas/venta.model';
+import { CreateVentaPayload, Venta } from '@domain/ventas/venta.model';
 
 interface ItemCarrito {
   libro: Libro;
@@ -32,10 +33,11 @@ export class PosPage {
   carrito = signal<ItemCarrito[]>([]);
   clienteTelefono = signal('');
 
-  // 'tarjeta' se puede seleccionar en el estado del componente, pero el radio está
-  // deshabilitado en el template (ver Paso 5) — la integración real con terminal de
-  // pago todavía no existe.
   medioPago = signal<MedioPago>('efectivo');
+
+  // Cobro en curso en la terminal de tarjeta (null si no hay): se consulta hasta que se aprueba.
+  cobroTarjeta = signal<{ id: string; monto: number } | null>(null);
+  private sondeo?: Subscription;
 
   cobrando = signal(false);
   errorMensaje = signal<string | null>(null);
@@ -85,9 +87,7 @@ export class PosPage {
     this.carrito().reduce((acc, item) => acc + Number(item.libro.precioVenta) * item.cantidad, 0),
   );
 
-  puedeCobrar = computed(
-    () => this.carrito().length > 0 && this.medioPago() === 'efectivo' && !this.cobrando(),
-  );
+  puedeCobrar = computed(() => this.carrito().length > 0 && !this.cobrando());
 
   buscar(termino: string): void {
     this.buscoAlgunaVez.set(true);
@@ -166,43 +166,100 @@ export class PosPage {
     return nombres.length ? nombres.join(', ') : 'Autor desconocido';
   }
 
+  private datosVenta() {
+    return {
+      clienteTelefono: this.clienteTelefono() || undefined,
+      puntosUsados: this.puntosUsados() > 0 ? this.puntosUsados() : undefined,
+      items: this.carrito().map((item) => ({ libroId: item.libro.id, cantidad: item.cantidad })),
+    };
+  }
+
   cobrar(): void {
     if (!this.puedeCobrar()) return;
 
     this.cobrando.set(true);
     this.errorMensaje.set(null);
 
-    this.ventasService
-      .crear({
-        clienteTelefono: this.clienteTelefono() || undefined,
-        medioPago: this.medioPago(),
-        puntosUsados: this.puntosUsados() > 0 ? this.puntosUsados() : undefined,
-        items: this.carrito().map((item) => ({
-          libroId: item.libro.id,
-          cantidad: item.cantidad,
-        })),
-      })
-      .subscribe({
-        next: (venta) => {
-          this.cobrando.set(false);
-          this.ventaConfirmada.set(venta);
-          this.ultimosItems.set(this.carrito());
-          this.clienteTelefonoVenta.set(this.clienteTelefono() || null);
-          this.carrito.set([]);
-          this.clienteTelefono.set('');
-          this.clienteInfo.set(null);
-          this.puntosUsados.set(0);
-          this.resultados.set([]);
-        },
-        error: (err: HttpErrorResponse) => {
-          this.cobrando.set(false);
-          this.errorMensaje.set(
-            err.status === 400
-              ? (err.error?.message ?? 'No se pudo completar la venta.')
-              : 'No se pudo completar la venta. Intenta de nuevo.',
-          );
-        },
-      });
+    if (this.medioPago() === 'tarjeta') {
+      this.cobrarConTarjeta();
+      return;
+    }
+    this.registrarVenta({ ...this.datosVenta(), medioPago: 'efectivo' });
+  }
+
+  // Manda el monto a la terminal y espera (sondeo cada 1.5 s) a que se apruebe, rechace o cancele.
+  private cobrarConTarjeta(): void {
+    this.ventasService.iniciarCobroTarjeta(this.datosVenta()).subscribe({
+      next: ({ cobroId, monto }) => {
+        this.cobroTarjeta.set({ id: cobroId, monto });
+        this.sondeo = timer(0, 1500)
+          .pipe(
+            switchMap(() => this.ventasService.estadoCobroTarjeta(cobroId)),
+            takeWhile((cobro) => cobro.estado === 'pendiente', true),
+          )
+          .subscribe({
+            next: (cobro) => {
+              if (cobro.estado === 'aprobado') {
+                this.cobroTarjeta.set(null);
+                this.registrarVenta({ ...this.datosVenta(), medioPago: 'tarjeta', cobroId });
+              } else if (cobro.estado !== 'pendiente') {
+                this.terminarCobroTarjeta(
+                  cobro.estado === 'rechazado'
+                    ? (cobro.detalle ?? 'La tarjeta fue rechazada.')
+                    : 'Cobro cancelado.',
+                );
+              }
+            },
+            error: () => this.terminarCobroTarjeta('No se pudo consultar la terminal.'),
+          });
+      },
+      error: (err: HttpErrorResponse) =>
+        this.terminarCobroTarjeta(
+          err.error?.message ?? 'No se pudo iniciar el cobro en la terminal.',
+        ),
+    });
+  }
+
+  cancelarCobroTarjeta(): void {
+    const cobro = this.cobroTarjeta();
+    if (!cobro) return;
+    this.ventasService.cancelarCobroTarjeta(cobro.id).subscribe({
+      next: () => this.terminarCobroTarjeta(null),
+      // Si el cobro ya se aprobó no se puede cancelar: el sondeo seguirá y registrará la venta.
+      error: (err: HttpErrorResponse) =>
+        this.errorMensaje.set(err.error?.message ?? 'No se pudo cancelar el cobro.'),
+    });
+  }
+
+  private terminarCobroTarjeta(error: string | null): void {
+    this.sondeo?.unsubscribe();
+    this.cobroTarjeta.set(null);
+    this.cobrando.set(false);
+    this.errorMensaje.set(error);
+  }
+
+  private registrarVenta(payload: CreateVentaPayload): void {
+    this.ventasService.crear(payload).subscribe({
+      next: (venta) => {
+        this.cobrando.set(false);
+        this.ventaConfirmada.set(venta);
+        this.ultimosItems.set(this.carrito());
+        this.clienteTelefonoVenta.set(this.clienteTelefono() || null);
+        this.carrito.set([]);
+        this.clienteTelefono.set('');
+        this.clienteInfo.set(null);
+        this.puntosUsados.set(0);
+        this.resultados.set([]);
+      },
+      error: (err: HttpErrorResponse) => {
+        this.cobrando.set(false);
+        this.errorMensaje.set(
+          err.status === 400
+            ? (err.error?.message ?? 'No se pudo completar la venta.')
+            : 'No se pudo completar la venta. Intenta de nuevo.',
+        );
+      },
+    });
   }
 
   nuevaVenta(): void {
