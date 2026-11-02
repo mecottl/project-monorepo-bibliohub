@@ -1,0 +1,50 @@
+# App móvil (Flutter)
+
+`apps/mobile` es la app para que el cliente haga sus pedidos en línea desde el teléfono. Usa la misma
+API que la tienda web (`/api`). Vive en el monorepo pero **fuera de pnpm/Nx** (es un proyecto Dart): se
+trabaja con los comandos de Flutter y el CI la verifica en el job `movil`.
+
+## Requisitos
+
+- Flutter estable (3.44 o superior) y, para compilar Android, el SDK de Android con las licencias
+  aceptadas (`flutter doctor --android-licenses`).
+- El backend corriendo (`pnpm --filter backend start:dev`, puerto 2077).
+
+## Correr la app
+
+```bash
+cd apps/mobile
+flutter pub get
+flutter run                      # emulador o teléfono conectado
+```
+
+La URL de la API se elige al compilar:
+
+| Destino | URL por defecto |
+|---|---|
+| Emulador de Android | `http://10.0.2.2:2077/api` (el `localhost` del equipo) |
+| iOS simulador / web / escritorio | `http://localhost:2077/api` |
+| Teléfono físico o servidor remoto | `--dart-define=API_BASE_URL=http://IP-DEL-EQUIPO:2077/api` |
+
+### Vista previa en el navegador (sin emulador)
+
+```bash
+flutter run -d web-server --web-port 4300 --release
+```
+
+El navegador exige CORS: agrega el origen a `CORS_ORIGINS` del backend
+(`CORS_ORIGINS=http://localhost:4200,http://localhost:4300`). Se usa `--release` porque el modo debug
+de Flutter web necesita un servicio de depuración que no siempre conecta.
+
+## Verificación
+
+```bash
+dart format .
+flutter analyze
+flutter test
+```
+
+## Secretos
+
+La app no guarda llaves en el repositorio: la URL de la API y, más adelante, la llave pública de Stripe
+se pasan con `--dart-define`.

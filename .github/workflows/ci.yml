@@ -55,3 +55,22 @@ jobs:
           pnpm --filter backend migrar
       - name: Pruebas de integración y e2e (backend)
         run: pnpm test:e2e
+
+  movil:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Formato
+        run: dart format --output=none --set-exit-if-changed .
+      - name: Análisis estático
+        run: flutter analyze
+      - name: Pruebas
+        run: flutter test

@@ -1,11 +1,12 @@
 # BiblioHub — Guía para agentes de código
 
-Monorepo con `apps/frontend` (Angular 21.2) y `apps/backend` (NestJS), PostgreSQL, pnpm.
+Monorepo con `apps/frontend` (Angular 21.2), `apps/backend` (NestJS) y `apps/mobile` (Flutter), PostgreSQL, pnpm.
 
 ## Convenciones por app
 
 - Trabajando en `apps/frontend/`: sigue `apps/frontend/AGENTS.md`.
 - Trabajando en `apps/backend/`: sigue `apps/backend/AGENTS.md`.
+- Trabajando en `apps/mobile/`: sigue `apps/mobile/AGENTS.md` (app Flutter, fuera de pnpm/Nx; ver `docs/movil.md`).
 
 ## Fuente de verdad del esquema de base de datos
 
