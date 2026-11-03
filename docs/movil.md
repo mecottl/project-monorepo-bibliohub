@@ -57,6 +57,16 @@ git checkout -- ios/Runner.xcodeproj/project.pbxproj   # la herramienta lo daña
 
 El nombre visible (`BiblioHub`) está en `android:label` y en `CFBundleDisplayName`.
 
+## Pantalla de carga
+
+La app abre en `/splash` (`features/splash`): restaura la sesión y precarga el inicio, dura entre 600 ms y 5 s y pasa sola al inicio con un fundido; no tiene botón. Antes de que arranque Flutter se ve la pantalla nativa (mismo fondo y logo, en claro y oscuro). Se regenera con:
+
+```bash
+cd apps/mobile
+dart run tool/generar_iconos.dart      # también compone assets/splash/
+dart run flutter_native_splash:create
+```
+
 ## Verificación
 
 ```bash

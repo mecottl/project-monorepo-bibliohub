@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -11,6 +11,7 @@ import '../../features/catalogo/catalogo_page.dart';
 import '../../features/catalogo/libro_detalle_page.dart';
 import '../../features/inicio/inicio_page.dart';
 import '../../features/shell/shell_page.dart';
+import '../../features/splash/splash_page.dart';
 import '../auth/sesion_provider.dart';
 
 /// Rutas que exigen sesión. Cada issue que agrega una pantalla de cliente
@@ -37,14 +38,29 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(cambioDeSesion.dispose);
 
   return GoRouter(
-    initialLocation: '/',
+    initialLocation: '/splash',
     refreshListenable: cambioDeSesion,
     redirect: (context, estado) =>
         redirigir(estado.matchedLocation, haySesion: ref.read(sesionProvider)),
     routes: [
+      GoRoute(
+        path: '/splash',
+        pageBuilder: (context, estado) => CustomTransitionPage<void>(
+          key: estado.pageKey,
+          child: const SplashPage(),
+          transitionsBuilder: (context, animacion, _, hijo) =>
+              FadeTransition(opacity: animacion, child: hijo),
+        ),
+      ),
       StatefulShellRoute.indexedStack(
-        builder: (context, estado, navegacion) =>
-            ShellPage(navegacion: navegacion),
+        // Fundido desde la pantalla de carga (y al volver del login).
+        pageBuilder: (context, estado, navegacion) =>
+            CustomTransitionPage<void>(
+              key: estado.pageKey,
+              child: ShellPage(navegacion: navegacion),
+              transitionsBuilder: (context, animacion, _, hijo) =>
+                  FadeTransition(opacity: animacion, child: hijo),
+            ),
         branches: [
           StatefulShellBranch(
             routes: [
