@@ -28,6 +28,16 @@ export interface Perfil {
   fechaRegistro: Date;
 }
 
+// Stripe lista las tarjetas de la más nueva a la más antigua; sin una marcada, la predeterminada es la más antigua.
+export function elegirPredeterminada(
+  metodos: { id: string; created: number }[],
+  marcada: string | null,
+): string | null {
+  if (marcada && metodos.some((m) => m.id === marcada)) return marcada;
+  const masAntigua = [...metodos].sort((a, b) => a.created - b.created)[0];
+  return masAntigua?.id ?? null;
+}
+
 export interface TarjetaGuardada {
   id: string;
   marca: string;
@@ -174,7 +184,7 @@ export class CuentaService {
   }
 
   // La predeterminada es la que el Customer de Stripe tiene en invoice_settings; si no hay ninguna marcada,
-  // se considera la primera guardada.
+  // se considera la primera guardada (la más antigua: agregar una tarjeta no cambia la predeterminada).
   async listarTarjetas(clienteId: string): Promise<TarjetaGuardada[]> {
     const { stripeCustomerId } = await this.buscar(clienteId);
     if (!stripeCustomerId) return [];
@@ -187,9 +197,7 @@ export class CuentaService {
       !customer.deleted && typeof customer.invoice_settings?.default_payment_method === 'string'
         ? customer.invoice_settings.default_payment_method
         : null;
-    const predeterminadaId = metodos.data.some((m) => m.id === marcada)
-      ? marcada
-      : (metodos.data[0]?.id ?? null);
+    const predeterminadaId = elegirPredeterminada(metodos.data, marcada);
 
     return metodos.data.map((metodo) => ({
       id: metodo.id,
