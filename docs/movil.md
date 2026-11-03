@@ -67,6 +67,10 @@ dart run tool/generar_iconos.dart      # también compone assets/splash/
 dart run flutter_native_splash:create
 ```
 
+## Mi cuenta
+
+La pestaña **Cuenta** (`/cuenta`, solo clientes con sesión; sin ella lleva al login y regresa) reúne: **datos personales** (nombre y correo; el teléfono es el usuario y no se edita), **puntos** (saldo, cómo se ganan y se usan, e historial), **direcciones** (agregar, editar, hacer principal y eliminar), **tarjetas guardadas** (predeterminada, eliminar y agregar una nueva con el PaymentSheet de Stripe en modo guardar, sin cobrar) y **cambio de contraseña** (mismas reglas que el registro; el servidor cierra las demás sesiones). Desde ahí también se cierra la sesión, en este dispositivo o en todos. Todo usa los endpoints `/cuenta/*` y `/direcciones` de la web.
+
 ## Compra y pago con Stripe
 
 El carrito lleva a `/checkout` (`features/checkout`). El cliente con sesión pasa por **Entrega → Puntos → Pago**; el invitado (sin cuenta, teléfono y correo opcionales) por **Datos y entrega → Pago**, igual que la web (#49). Los totales los calcula siempre el servidor (`/pedidos/checkout/totales`), la app solo los muestra. Al terminar se abre `/pedido-confirmado` con el número de orden (los primeros 8 caracteres del id del pedido).

@@ -8,9 +8,16 @@ void main() {
   });
 
   test('rutas protegidas sin sesión mandan al login', () {
-    expect(redirigir('/cuenta', haySesion: false), '/login');
-    expect(redirigir('/cuenta/perfil', haySesion: false), '/login');
-    expect(redirigir('/pedidos/abc', haySesion: false), '/login');
+    // El login recibe la ruta pedida para regresar a ella al terminar.
+    expect(redirigir('/cuenta', haySesion: false), '/login?volver=%2Fcuenta');
+    expect(
+      redirigir('/cuenta/perfil', haySesion: false),
+      '/login?volver=%2Fcuenta%2Fperfil',
+    );
+    expect(
+      redirigir('/pedidos/abc', haySesion: false),
+      '/login?volver=%2Fpedidos%2Fabc',
+    );
   });
 
   test('rutas protegidas con sesión pasan', () {

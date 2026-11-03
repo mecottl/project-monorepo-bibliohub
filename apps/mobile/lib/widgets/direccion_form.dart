@@ -1,10 +1,23 @@
 import 'package:flutter/material.dart';
 
-import '../../domain/pedidos/checkout.dart';
+import '../domain/pedidos/checkout.dart';
 
 /// Campos de una dirección de envío. Los usa el cliente (en una hoja que se guarda en
 /// su cuenta) y el invitado (en línea, sin guardarse).
 class DireccionControlador {
+  DireccionControlador();
+
+  /// Formulario precargado con una dirección existente (para editarla).
+  DireccionControlador.desde(Direccion d) {
+    alias.text = d.alias;
+    calle.text = d.calle;
+    colonia.text = d.colonia ?? '';
+    ciudad.text = d.ciudad;
+    estado.text = d.estado;
+    codigoPostal.text = d.codigoPostal;
+    referencias.text = d.referencias ?? '';
+  }
+
   final formKey = GlobalKey<FormState>();
   final alias = TextEditingController();
   final calle = TextEditingController();
@@ -47,9 +60,16 @@ String? _obligatorio(String? v, String mensaje) =>
     (v == null || v.trim().isEmpty) ? mensaje : null;
 
 class CamposDireccion extends StatelessWidget {
-  const CamposDireccion({super.key, required this.controlador});
+  const CamposDireccion({
+    super.key,
+    required this.controlador,
+    this.conAlias = false,
+  });
 
   final DireccionControlador controlador;
+
+  /// Pide un nombre para la dirección ("Casa", "Trabajo"…); solo en la libreta de la cuenta.
+  final bool conAlias;
 
   @override
   Widget build(BuildContext context) {
@@ -58,6 +78,20 @@ class CamposDireccion extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (conAlias) ...[
+            TextFormField(
+              controller: controlador.alias,
+              textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.next,
+              maxLength: 60,
+              decoration: const InputDecoration(
+                labelText: 'Nombre (opcional)',
+                hintText: 'Casa, Trabajo…',
+                counterText: '',
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           TextFormField(
             controller: controlador.calle,
             textCapitalization: TextCapitalization.words,
@@ -146,24 +180,31 @@ class CamposDireccion extends StatelessWidget {
   }
 }
 
-/// Hoja para agregar una dirección nueva a la cuenta; devuelve la dirección escrita.
-Future<NuevaDireccion?> pedirDireccion(BuildContext context) =>
-    showModalBottomSheet<NuevaDireccion>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => const _HojaDireccion(),
-    );
+/// Hoja para agregar una dirección a la cuenta, o para editar [editar]; devuelve lo escrito.
+Future<NuevaDireccion?> pedirDireccion(
+  BuildContext context, {
+  Direccion? editar,
+}) => showModalBottomSheet<NuevaDireccion>(
+  context: context,
+  useRootNavigator: true,
+  isScrollControlled: true,
+  showDragHandle: true,
+  builder: (_) => _HojaDireccion(editar: editar),
+);
 
 class _HojaDireccion extends StatefulWidget {
-  const _HojaDireccion();
+  const _HojaDireccion({this.editar});
+
+  final Direccion? editar;
 
   @override
   State<_HojaDireccion> createState() => _HojaDireccionState();
 }
 
 class _HojaDireccionState extends State<_HojaDireccion> {
-  final _controlador = DireccionControlador();
+  late final _controlador = widget.editar == null
+      ? DireccionControlador()
+      : DireccionControlador.desde(widget.editar!);
 
   @override
   void dispose() {
@@ -174,6 +215,7 @@ class _HojaDireccionState extends State<_HojaDireccion> {
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context).textTheme;
+    final edita = widget.editar != null;
     return Padding(
       padding: EdgeInsets.fromLTRB(
         20,
@@ -187,10 +229,13 @@ class _HojaDireccionState extends State<_HojaDireccion> {
           children: [
             Semantics(
               header: true,
-              child: Text('Nueva dirección', style: tema.headlineSmall),
+              child: Text(
+                edita ? 'Editar dirección' : 'Nueva dirección',
+                style: tema.headlineSmall,
+              ),
             ),
             const SizedBox(height: 16),
-            CamposDireccion(controlador: _controlador),
+            CamposDireccion(controlador: _controlador, conAlias: true),
             const SizedBox(height: 20),
             FilledButton(
               onPressed: () {

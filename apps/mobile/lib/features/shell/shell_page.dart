@@ -4,8 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../domain/carrito/carrito_provider.dart';
 
-/// Marco con la barra de navegación inferior: Inicio, Catálogo y Carrito (con la
-/// cantidad de unidades en una insignia). Cada pestaña conserva su estado.
+/// Marco con la barra de navegación inferior: Inicio, Catálogo, Carrito (con la
+/// cantidad de unidades en una insignia) y Cuenta. Cada pestaña conserva su estado.
 class ShellPage extends ConsumerWidget {
   const ShellPage({super.key, required this.navegacion});
 
@@ -40,6 +40,11 @@ class ShellPage extends ConsumerWidget {
             tooltip: enCarrito == 0
                 ? 'Carrito'
                 : 'Carrito, $enCarrito ${enCarrito == 1 ? 'unidad' : 'unidades'}',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person),
+            label: 'Cuenta',
           ),
         ],
       ),

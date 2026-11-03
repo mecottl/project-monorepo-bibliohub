@@ -8,6 +8,12 @@ import '../../features/auth/registro_page.dart';
 import '../../features/auth/restablecer_page.dart';
 import '../../features/carrito/carrito_page.dart';
 import '../../features/checkout/checkout_page.dart';
+import '../../features/cuenta/cuenta_page.dart';
+import '../../features/cuenta/direcciones_page.dart';
+import '../../features/cuenta/password_page.dart';
+import '../../features/cuenta/perfil_page.dart';
+import '../../features/cuenta/puntos_page.dart';
+import '../../features/cuenta/tarjetas_page.dart';
 import '../../features/checkout/pedido_confirmado_page.dart';
 import '../../features/catalogo/catalogo_page.dart';
 import '../../features/catalogo/libro_detalle_page.dart';
@@ -31,7 +37,13 @@ String? redirigir(String ubicacion, {required bool haySesion}) {
   final protegida = rutasProtegidas.any(
     (r) => ruta == r || ruta.startsWith('$r/'),
   );
-  if (protegida && !haySesion) return '/login';
+  if (protegida && !haySesion) {
+    // Tras iniciar sesión regresa a donde iba.
+    return Uri(
+      path: '/login',
+      queryParameters: {'volver': ubicacion},
+    ).toString();
+  }
   if (haySesion && rutasDeAcceso.contains(ruta)) {
     // Quien venía de otra pantalla (p. ej. el pago) regresa a ella.
     final volver = uri.queryParameters['volver'];
@@ -96,6 +108,36 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/carrito',
                 builder: (context, estado) => const CarritoPage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/cuenta',
+                builder: (context, estado) => const CuentaPage(),
+                routes: [
+                  GoRoute(
+                    path: 'perfil',
+                    builder: (context, estado) => const PerfilPage(),
+                  ),
+                  GoRoute(
+                    path: 'puntos',
+                    builder: (context, estado) => const PuntosPage(),
+                  ),
+                  GoRoute(
+                    path: 'direcciones',
+                    builder: (context, estado) => const DireccionesPage(),
+                  ),
+                  GoRoute(
+                    path: 'tarjetas',
+                    builder: (context, estado) => const TarjetasPage(),
+                  ),
+                  GoRoute(
+                    path: 'password',
+                    builder: (context, estado) => const PasswordPage(),
+                  ),
+                ],
               ),
             ],
           ),

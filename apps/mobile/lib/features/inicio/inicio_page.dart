@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../core/auth/sesion_provider.dart';
 import '../../core/http/api_exception.dart';
 import '../../core/theme/app_colors.dart';
-import '../../domain/auth/auth_service.dart';
 import '../../domain/catalogo/catalogo_service.dart';
 import '../../widgets/error_reintento.dart';
 import '../../widgets/libro_card.dart';
@@ -36,23 +35,10 @@ class InicioPage extends ConsumerWidget {
         ),
         actions: [
           if (haySesion)
-            PopupMenuButton<_Accion>(
+            IconButton(
               tooltip: 'Mi cuenta',
               icon: const Icon(Icons.account_circle_outlined),
-              onSelected: (a) => switch (a) {
-                _Accion.salir => ref.read(authServiceProvider).cerrarSesion(),
-                _Accion.salirEnTodos => _salirEnTodos(context, ref),
-              },
-              itemBuilder: (_) => const [
-                PopupMenuItem(
-                  value: _Accion.salir,
-                  child: Text('Cerrar sesión'),
-                ),
-                PopupMenuItem(
-                  value: _Accion.salirEnTodos,
-                  child: Text('Cerrar sesión en todos los dispositivos'),
-                ),
-              ],
+              onPressed: () => context.go('/cuenta'),
             )
           else
             TextButton(
@@ -160,19 +146,6 @@ class InicioPage extends ConsumerWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-enum _Accion { salir, salirEnTodos }
-
-Future<void> _salirEnTodos(BuildContext context, WidgetRef ref) async {
-  final mensajero = ScaffoldMessenger.of(context);
-  try {
-    await ref.read(authServiceProvider).cerrarSesionEnTodos();
-  } catch (e) {
-    mensajero.showSnackBar(
-      SnackBar(content: Text(ApiException.desde(e).message)),
     );
   }
 }

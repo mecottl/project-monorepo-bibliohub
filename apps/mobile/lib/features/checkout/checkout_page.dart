@@ -11,9 +11,9 @@ import '../../domain/carrito/carrito_provider.dart';
 import '../../domain/pedidos/checkout.dart';
 import '../../domain/pedidos/checkout_service.dart';
 import '../../domain/pedidos/pasarela_pago.dart';
+import '../../widgets/direccion_form.dart';
 import '../../widgets/error_reintento.dart';
 import '../../widgets/mensaje_error.dart';
-import 'direccion_form.dart';
 import 'opcion_seleccionable.dart';
 
 /// Compra en línea por pasos, con avance y retroceso:

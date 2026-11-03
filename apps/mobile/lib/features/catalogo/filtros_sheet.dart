@@ -9,6 +9,7 @@ Future<FiltrosCatalogo?> mostrarFiltros(
   FiltrosCatalogo actuales,
 ) => showModalBottomSheet<FiltrosCatalogo>(
   context: context,
+  useRootNavigator: true,
   isScrollControlled: true,
   showDragHandle: true,
   builder: (_) => _FiltrosSheet(actuales: actuales),

@@ -29,6 +29,21 @@ class CheckoutApi {
     return Direccion.fromJson(r.data!);
   }
 
+  /// Edita una dirección; con `principal` la marca como predeterminada.
+  Future<void> actualizarDireccion(
+    String id, {
+    NuevaDireccion? datos,
+    bool? principal,
+  }) => _llamar(
+    () => _dio.patch<Map<String, dynamic>>(
+      '/direcciones/$id',
+      data: {...?datos?.aJson(), 'esPrincipal': ?principal},
+    ),
+  );
+
+  Future<void> eliminarDireccion(String id) =>
+      _llamar(() => _dio.delete<Map<String, dynamic>>('/direcciones/$id'));
+
   Future<List<TarjetaGuardada>> tarjetas() async {
     final r = await _llamar(() => _dio.get<List<dynamic>>('/cuenta/tarjetas'));
     return [

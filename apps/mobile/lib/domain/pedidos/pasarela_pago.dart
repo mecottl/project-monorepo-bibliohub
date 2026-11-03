@@ -33,6 +33,9 @@ abstract class PasarelaPago {
     required String etiquetaBoton,
   });
 
+  /// Guarda una tarjeta nueva en la cuenta (SetupIntent), sin cobrar nada.
+  Future<ResultadoPago> guardarTarjeta(String setupClientSecret);
+
   /// Cobra con una tarjeta guardada (`pm_…`) del cliente.
   Future<ResultadoPago> pagarConTarjetaGuardada(
     String clientSecret,
@@ -72,6 +75,20 @@ class StripePasarela implements PasarelaPago {
     );
     await Stripe.instance.presentPaymentSheet();
   });
+
+  @override
+  Future<ResultadoPago> guardarTarjeta(String setupClientSecret) =>
+      _ejecutar(() async {
+        await Stripe.instance.initPaymentSheet(
+          paymentSheetParameters: SetupPaymentSheetParameters(
+            setupIntentClientSecret: setupClientSecret,
+            merchantDisplayName: 'BiblioHub',
+            style: ThemeMode.system,
+            primaryButtonLabel: 'Guardar tarjeta',
+          ),
+        );
+        await Stripe.instance.presentPaymentSheet();
+      });
 
   @override
   Future<ResultadoPago> pagarConTarjetaGuardada(

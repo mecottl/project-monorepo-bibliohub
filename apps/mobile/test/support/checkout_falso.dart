@@ -78,6 +78,20 @@ class CheckoutApiFalsa extends CheckoutApi {
     );
   }
 
+  @override
+  Future<void> actualizarDireccion(
+    String id, {
+    NuevaDireccion? datos,
+    bool? principal,
+  }) async {
+    llamadas.add('actualizarDireccion $id ${datos?.calle} $principal');
+  }
+
+  @override
+  Future<void> eliminarDireccion(String id) async {
+    llamadas.add('eliminarDireccion $id');
+  }
+
   TotalesCheckout _calcular(TipoEntrega entrega, int puntos) {
     final envio = entrega == TipoEntrega.envioADomicilio ? 80.0 : 0.0;
     return TotalesCheckout(
@@ -169,6 +183,12 @@ class PasarelaFalsa implements PasarelaPago {
     required String etiquetaBoton,
   }) async {
     llamadas.add('nueva $clientSecret $etiquetaBoton');
+    return resultado;
+  }
+
+  @override
+  Future<ResultadoPago> guardarTarjeta(String setupClientSecret) async {
+    llamadas.add('guardar $setupClientSecret');
     return resultado;
   }
 
