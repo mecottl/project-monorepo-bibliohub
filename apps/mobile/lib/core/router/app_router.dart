@@ -6,6 +6,8 @@ import '../../features/auth/login_page.dart';
 import '../../features/auth/recuperar_page.dart';
 import '../../features/auth/registro_page.dart';
 import '../../features/auth/restablecer_page.dart';
+import '../../features/catalogo/catalogo_page.dart';
+import '../../features/catalogo/libro_detalle_page.dart';
 import '../../features/inicio/inicio_page.dart';
 import '../auth/sesion_provider.dart';
 
@@ -39,6 +41,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         redirigir(estado.matchedLocation, haySesion: ref.read(sesionProvider)),
     routes: [
       GoRoute(path: '/', builder: (context, estado) => const InicioPage()),
+      GoRoute(
+        path: '/catalogo',
+        builder: (context, estado) => CatalogoPage(
+          busqueda: estado.uri.queryParameters['q'] ?? '',
+          categoriaId: estado.uri.queryParameters['categoria'],
+        ),
+      ),
+      GoRoute(
+        path: '/libro/:id',
+        builder: (context, estado) =>
+            LibroDetallePage(id: estado.pathParameters['id']!),
+      ),
       GoRoute(path: '/login', builder: (context, estado) => const LoginPage()),
       GoRoute(
         path: '/registro',

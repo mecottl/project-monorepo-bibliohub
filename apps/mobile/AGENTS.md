@@ -10,6 +10,7 @@ HTTP: dio. Cómo correrla: `docs/movil.md`.
   `auth/` (token seguro y sesión), `router/` (go_router y rutas protegidas), `theme/` (tokens).
 - `domain/<area>/` — modelos y servicios de API (uno por área, como `domain/` del frontend web).
 - `features/<pantalla>/` — pantallas y widgets propios; consumen `domain/` por providers.
+- `widgets/` — widgets compartidos entre pantallas (portada, tarjeta de libro, error con reintento); pueden usar `core/` y `domain/`.
 - `core/` no importa `features/`; las features no se importan entre sí.
 
 ## Reglas

@@ -102,6 +102,17 @@ class AppTheme {
         labelStyle: base.labelLarge?.copyWith(color: c.negroSuave),
         shape: const StadiumBorder(),
       ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? c.superficie : c.cafeMedio,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? c.cafeMedio : c.superficie,
+        ),
+        trackOutlineColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? c.cafeMedio : c.grisClaro,
+        ),
+      ),
       dividerTheme: DividerThemeData(color: c.beige, space: 1),
     );
   }
