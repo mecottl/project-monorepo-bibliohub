@@ -74,3 +74,31 @@ describe('AuthService: bloqueo por intentos fallidos', () => {
     expect(r.accessToken).toBe('token');
   });
 });
+
+describe('AuthService: registro de cliente', () => {
+  it('guarda la sesión del token entregado, igual que el login', async () => {
+    const sesionRepo = { save: jest.fn(), create: jest.fn((x) => x) };
+    const clienteRepo = {
+      findOne: jest.fn().mockResolvedValue(null),
+      create: jest.fn((x) => ({ id: 'c9', ...x })),
+      save: jest.fn(async (x) => x),
+    };
+    const servicio = new AuthService(
+      clienteRepo as never,
+      {} as never,
+      {} as never,
+      sesionRepo as never,
+      { sign: jest.fn().mockReturnValue('token') } as never,
+      {} as never,
+    );
+    const res = await servicio.registrarCliente({
+      telefono,
+      nombre: 'Ana',
+      password: 'Lectura#2026',
+    });
+    expect(res.accessToken).toBe('token');
+    expect(sesionRepo.save).toHaveBeenCalledWith(
+      expect.objectContaining({ clienteId: 'c9', tokenHash: expect.any(String) }),
+    );
+  });
+});

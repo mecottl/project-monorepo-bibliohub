@@ -189,8 +189,11 @@ export class AuthService {
       nombre: cliente.nombre ?? cliente.telefono,
     };
 
+    const accessToken = this.jwtService.sign(payload);
+    await this.guardarSesion(accessToken, { clienteId: cliente.id });
+
     return {
-      accessToken: this.jwtService.sign(payload),
+      accessToken,
       tipo: 'cliente',
       perfil: {
         id: cliente.id,
