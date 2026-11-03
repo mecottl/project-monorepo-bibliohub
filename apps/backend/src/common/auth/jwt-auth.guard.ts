@@ -15,7 +15,13 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
       context.getClass(),
     ]);
     if (isPublic) {
-      return true;
+      // Una ruta pública con token identifica al usuario si la sesión es válida (el
+      // interceptor de datos internos lo necesita); un token inválido no la bloquea.
+      if (!context.switchToHttp().getRequest().headers.authorization) return true;
+      return Promise.resolve(super.canActivate(context)).then(
+        () => true,
+        () => true,
+      );
     }
     return super.canActivate(context);
   }

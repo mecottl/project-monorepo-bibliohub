@@ -62,6 +62,20 @@ describe('App (e2e)', () => {
     await request(app.getHttpServer()).get('/api/catalogo/categorias').expect(200);
   });
 
+  it('el catálogo público no expone el costo ni el stock mínimo', async () => {
+    const lista = await request(app.getHttpServer())
+      .get('/api/catalogo/libros?limit=1')
+      .expect(200);
+    const libro = lista.body.data[0];
+    expect(libro).toBeDefined();
+    expect(libro).not.toHaveProperty('precioCosto');
+    expect(libro).not.toHaveProperty('stockMinimo');
+    const ficha = await request(app.getHttpServer())
+      .get(`/api/catalogo/libros/${libro.id}`)
+      .expect(200);
+    expect(ficha.body).not.toHaveProperty('precioCosto');
+  });
+
   it.each([
     ['/api/clientes'],
     ['/api/ventas'],

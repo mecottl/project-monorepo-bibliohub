@@ -21,6 +21,7 @@ import { CarritoModule } from '@modules/carrito/carrito.module';
 import { PedidosModule } from '@modules/pedidos/pedidos.module';
 import { BitacoraModule } from '@modules/bitacora/bitacora.module';
 import { ActorInterceptor } from '@common/logging/actor.interceptor';
+import { OcultarDatosInternosInterceptor } from '@common/auth/ocultar-datos-internos.interceptor';
 import { CuentaModule } from '@modules/cuenta/cuenta.module';
 import { HealthModule } from '@modules/health/health.module';
 import { TelemetriaModule } from '@modules/telemetria/telemetria.module';
@@ -64,6 +65,7 @@ import { ListaDeseosModule } from '@modules/lista-deseos/lista-deseos.module';
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_INTERCEPTOR, useClass: ActorInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: OcultarDatosInternosInterceptor },
   ],
 })
 export class AppModule {}

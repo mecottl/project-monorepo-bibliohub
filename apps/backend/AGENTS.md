@@ -108,3 +108,7 @@ Archivos SQL en `apps/backend/migrations/` (`AAAA-MM-DD_nombre.sql`), con tabla 
 ## Bitácora (auditoría)
 
 `BitacoraService.registrar({ accion, entidad, entidadId, antes, despues })` guarda quién (empleado del JWT, tomado del contexto de la petición vía `ActorInterceptor`) hizo qué, con IP. Úsalo al añadir acciones sensibles (dinero, puntos, stock, precios, empleados, configuración, cancelaciones). Si registrar falla no rompe la operación. La API solo expone lectura (`GET /bitacora`, admin). Acciones ya cubiertas: ajuste de puntos, cambios de precio/stock mínimo/activo de libros, bajas de libro, movimientos de inventario, cancelación de ventas y pedidos, alta y cambios de empleados, cambios de configuración.
+
+## Datos internos en respuestas
+
+`OcultarDatosInternosInterceptor` (global) quita `precioCosto` y `stockMinimo` de cualquier respuesta que no sea para un admin o cajero, aunque el libro venga anidado (carrito, lista de deseos, pedidos). Para que funcione en rutas `@Public` (catálogo), `JwtAuthGuard` identifica al usuario si llega un token válido, sin bloquear si es inválido. Un campo interno nuevo se agrega a `CAMPOS_INTERNOS` en `common/auth/ocultar-datos-internos.interceptor.ts`.
