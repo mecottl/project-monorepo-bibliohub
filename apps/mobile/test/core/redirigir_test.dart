@@ -20,4 +20,11 @@ void main() {
   test('un prefijo parecido no cuenta como ruta protegida', () {
     expect(redirigir('/cuentas', haySesion: false), isNull);
   });
+
+  test('con sesión, las pantallas de acceso llevan al inicio', () {
+    expect(redirigir('/login', haySesion: true), '/');
+    expect(redirigir('/registro', haySesion: true), '/');
+    expect(redirigir('/login', haySesion: false), isNull);
+    expect(redirigir('/restablecer', haySesion: true), isNull);
+  });
 }

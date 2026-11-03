@@ -2,6 +2,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/auth/login_page.dart';
+import '../../features/auth/recuperar_page.dart';
+import '../../features/auth/registro_page.dart';
+import '../../features/auth/restablecer_page.dart';
 import '../../features/inicio/inicio_page.dart';
 import '../auth/sesion_provider.dart';
 
@@ -9,13 +13,18 @@ import '../auth/sesion_provider.dart';
 /// (pedidos, cuenta, lista de deseos…) suma aquí su prefijo.
 const rutasProtegidas = <String>['/cuenta', '/pedidos', '/lista-deseos'];
 
+/// Pantallas de acceso: con sesión abierta no tienen sentido y llevan al inicio.
+const rutasDeAcceso = <String>['/login', '/registro', '/recuperar'];
+
 /// `null` deja pasar; si no, la ruta a la que hay que mandar al usuario.
 @visibleForTesting
 String? redirigir(String ubicacion, {required bool haySesion}) {
   final protegida = rutasProtegidas.any(
     (r) => ubicacion == r || ubicacion.startsWith('$r/'),
   );
-  return protegida && !haySesion ? '/login' : null;
+  if (protegida && !haySesion) return '/login';
+  if (haySesion && rutasDeAcceso.contains(ubicacion)) return '/';
+  return null;
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -30,6 +39,20 @@ final routerProvider = Provider<GoRouter>((ref) {
         redirigir(estado.matchedLocation, haySesion: ref.read(sesionProvider)),
     routes: [
       GoRoute(path: '/', builder: (context, estado) => const InicioPage()),
+      GoRoute(path: '/login', builder: (context, estado) => const LoginPage()),
+      GoRoute(
+        path: '/registro',
+        builder: (context, estado) => const RegistroPage(),
+      ),
+      GoRoute(
+        path: '/recuperar',
+        builder: (context, estado) => const RecuperarPage(),
+      ),
+      GoRoute(
+        path: '/restablecer',
+        builder: (context, estado) =>
+            RestablecerPage(token: estado.uri.queryParameters['token'] ?? ''),
+      ),
     ],
   );
 });

@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/auth/sesion_provider.dart';
 
 import '../../core/http/api_exception.dart';
 import '../../core/theme/app_colors.dart';
+import '../../domain/auth/auth_service.dart';
 import '../../domain/catalogo/catalogo_service.dart';
 
 /// Pantalla de arranque: confirma que la app habla con la API mostrando las
@@ -13,6 +17,7 @@ class InicioPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final categorias = ref.watch(categoriasProvider);
+    final haySesion = ref.watch(sesionProvider);
     final c = context.colores;
     final tema = Theme.of(context);
     final logo = tema.brightness == Brightness.dark
@@ -28,6 +33,32 @@ class InicioPage extends ConsumerWidget {
             Text('BiblioHub', style: tema.textTheme.titleLarge),
           ],
         ),
+        actions: [
+          if (haySesion)
+            PopupMenuButton<_Accion>(
+              tooltip: 'Mi cuenta',
+              icon: const Icon(Icons.account_circle_outlined),
+              onSelected: (a) => switch (a) {
+                _Accion.salir => ref.read(authServiceProvider).cerrarSesion(),
+                _Accion.salirEnTodos => _salirEnTodos(context, ref),
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(
+                  value: _Accion.salir,
+                  child: Text('Cerrar sesión'),
+                ),
+                PopupMenuItem(
+                  value: _Accion.salirEnTodos,
+                  child: Text('Cerrar sesión en todos los dispositivos'),
+                ),
+              ],
+            )
+          else
+            TextButton(
+              onPressed: () => context.push('/login'),
+              child: const Text('Iniciar sesión'),
+            ),
+        ],
       ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(categoriasProvider.future),
@@ -76,6 +107,19 @@ class InicioPage extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+enum _Accion { salir, salirEnTodos }
+
+Future<void> _salirEnTodos(BuildContext context, WidgetRef ref) async {
+  final mensajero = ScaffoldMessenger.of(context);
+  try {
+    await ref.read(authServiceProvider).cerrarSesionEnTodos();
+  } catch (e) {
+    mensajero.showSnackBar(
+      SnackBar(content: Text(ApiException.desde(e).message)),
     );
   }
 }

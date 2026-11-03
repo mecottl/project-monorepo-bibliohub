@@ -20,10 +20,10 @@ flutter run                      # emulador o teléfono conectado
 
 La URL de la API se elige al compilar:
 
-| Destino | URL por defecto |
-|---|---|
-| Emulador de Android | `http://10.0.2.2:2077/api` (el `localhost` del equipo) |
-| iOS simulador / web / escritorio | `http://localhost:2077/api` |
+| Destino                           | URL por defecto                                            |
+| --------------------------------- | ---------------------------------------------------------- |
+| Emulador de Android               | `http://10.0.2.2:2077/api` (el `localhost` del equipo)     |
+| iOS simulador / web / escritorio  | `http://localhost:2077/api`                                |
 | Teléfono físico o servidor remoto | `--dart-define=API_BASE_URL=http://IP-DEL-EQUIPO:2077/api` |
 
 ### Vista previa en el navegador (sin emulador)
@@ -35,6 +35,14 @@ flutter run -d web-server --web-port 4300 --release
 El navegador exige CORS: agrega el origen a `CORS_ORIGINS` del backend
 (`CORS_ORIGINS=http://localhost:4200,http://localhost:4300`). Se usa `--release` porque el modo debug
 de Flutter web necesita un servicio de depuración que no siempre conecta.
+
+## Autenticación
+
+Pantallas `/login`, `/registro`, `/recuperar` y `/restablecer` (código del correo, o `?token=`). Usan los
+mismos endpoints y reglas que la web (`/auth/*`): teléfono de 10 dígitos, contraseña segura
+(`core/validation/contrasena.dart`, espejo de la política del backend) y bloqueo por intentos. Solo los
+clientes abren sesión: si entra un empleado (admin/cajero) se revoca su token y se muestra un aviso. El
+menú de la cuenta, en el inicio, cierra la sesión en este dispositivo o en todos.
 
 ## Verificación
 
