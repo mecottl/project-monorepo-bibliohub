@@ -43,6 +43,12 @@ class CuentaPage extends ConsumerWidget {
             ),
             const SizedBox(height: 20),
             const _Opcion(
+              icono: Icons.receipt_long_outlined,
+              titulo: 'Mis pedidos',
+              subtitulo: 'Seguimiento e historial de compras',
+              ruta: '/cuenta/pedidos',
+            ),
+            const _Opcion(
               icono: Icons.person_outline,
               titulo: 'Datos personales',
               subtitulo: 'Nombre y correo',

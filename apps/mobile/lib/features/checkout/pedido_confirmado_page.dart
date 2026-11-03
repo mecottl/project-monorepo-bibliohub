@@ -98,15 +98,18 @@ class PedidoConfirmadoPage extends ConsumerWidget {
                       ),
                       const SizedBox(height: 12),
                     ],
-                    haySesion
-                        ? FilledButton(
-                            onPressed: () => context.go('/'),
-                            child: const Text('Seguir comprando'),
-                          )
-                        : OutlinedButton(
-                            onPressed: () => context.go('/'),
-                            child: const Text('Seguir comprando'),
-                          ),
+                    if (haySesion && pedidoId != null) ...[
+                      FilledButton(
+                        onPressed: () =>
+                            context.go('/cuenta/pedidos/online/$pedidoId'),
+                        child: const Text('Ver mi pedido'),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    OutlinedButton(
+                      onPressed: () => context.go('/'),
+                      child: const Text('Seguir comprando'),
+                    ),
                   ],
                 ),
               ),

@@ -6,6 +6,7 @@ import '../../features/auth/login_page.dart';
 import '../../features/auth/recuperar_page.dart';
 import '../../features/auth/registro_page.dart';
 import '../../features/auth/restablecer_page.dart';
+import '../../domain/pedidos/pedido.dart';
 import '../../features/carrito/carrito_page.dart';
 import '../../features/checkout/checkout_page.dart';
 import '../../features/cuenta/cuenta_page.dart';
@@ -14,6 +15,8 @@ import '../../features/cuenta/password_page.dart';
 import '../../features/cuenta/perfil_page.dart';
 import '../../features/cuenta/puntos_page.dart';
 import '../../features/cuenta/tarjetas_page.dart';
+import '../../features/pedidos/pedido_detalle_page.dart';
+import '../../features/pedidos/pedidos_page.dart';
 import '../../features/checkout/pedido_confirmado_page.dart';
 import '../../features/catalogo/catalogo_page.dart';
 import '../../features/catalogo/libro_detalle_page.dart';
@@ -117,6 +120,21 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: '/cuenta',
                 builder: (context, estado) => const CuentaPage(),
                 routes: [
+                  GoRoute(
+                    path: 'pedidos',
+                    builder: (context, estado) => const PedidosPage(),
+                    routes: [
+                      GoRoute(
+                        path: ':origen/:id',
+                        builder: (context, estado) => PedidoDetallePage(
+                          origen: estado.pathParameters['origen'] == 'tienda'
+                              ? OrigenPedido.tienda
+                              : OrigenPedido.online,
+                          id: estado.pathParameters['id']!,
+                        ),
+                      ),
+                    ],
+                  ),
                   GoRoute(
                     path: 'perfil',
                     builder: (context, estado) => const PerfilPage(),

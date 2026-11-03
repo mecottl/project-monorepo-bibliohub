@@ -25,7 +25,7 @@ Future<void> _montar(
   CheckoutApiFalsa? checkout,
   PasarelaFalsa? pasarela,
 }) async {
-  tester.view.physicalSize = const Size(1080, 2400);
+  tester.view.physicalSize = const Size(1080, 3900);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(

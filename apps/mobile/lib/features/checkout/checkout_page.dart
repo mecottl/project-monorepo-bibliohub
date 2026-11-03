@@ -14,6 +14,7 @@ import '../../domain/pedidos/pasarela_pago.dart';
 import '../../widgets/direccion_form.dart';
 import '../../widgets/error_reintento.dart';
 import '../../widgets/mensaje_error.dart';
+import '../../widgets/resumen_totales.dart';
 import 'opcion_seleccionable.dart';
 
 /// Compra en línea por pasos, con avance y retroceso:

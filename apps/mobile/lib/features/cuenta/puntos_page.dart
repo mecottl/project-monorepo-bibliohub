@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/format/fecha.dart';
 import '../../core/format/moneda.dart';
 import '../../core/http/api_exception.dart';
 import '../../core/theme/app_colors.dart';
@@ -120,11 +121,6 @@ class _Contenido extends StatelessWidget {
   }
 }
 
-String _fecha(DateTime f) {
-  final l = f.toLocal();
-  return '${l.day.toString().padLeft(2, '0')}/${l.month.toString().padLeft(2, '0')}/${l.year}';
-}
-
 class _Movimiento extends StatelessWidget {
   const _Movimiento({required this.movimiento});
 
@@ -138,7 +134,7 @@ class _Movimiento extends StatelessWidget {
     return Semantics(
       label:
           '${movimiento.descripcion}, ${movimiento.esGanado ? 'más' : 'menos'} '
-          '${movimiento.puntos.abs()} puntos, ${_fecha(movimiento.fecha)}',
+          '${movimiento.puntos.abs()} puntos, ${formatoFecha(movimiento.fecha)}',
       excludeSemantics: true,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),
@@ -150,7 +146,7 @@ class _Movimiento extends StatelessWidget {
                 children: [
                   Text(movimiento.descripcion, style: tema.bodyLarge),
                   Text(
-                    _fecha(movimiento.fecha),
+                    formatoFecha(movimiento.fecha),
                     style: tema.bodySmall?.copyWith(color: c.grisOscuro),
                   ),
                 ],
