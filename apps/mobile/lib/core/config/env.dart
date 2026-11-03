@@ -5,6 +5,12 @@ import 'package:flutter/foundation.dart';
 class Env {
   static const _apiBaseUrl = String.fromEnvironment('API_BASE_URL');
 
+  /// Llave pública de Stripe (`pk_test_…` / `pk_live_…`), con `--dart-define=STRIPE_PUBLISHABLE_KEY=…`.
+  /// Es pública por diseño, pero igual no se guarda en el repositorio. La secreta vive solo en el backend.
+  static const stripePublishableKey = String.fromEnvironment(
+    'STRIPE_PUBLISHABLE_KEY',
+  );
+
   /// Sin `--dart-define` apunta al backend local; en el emulador de Android el
   /// `localhost` del equipo es 10.0.2.2.
   static String get apiBaseUrl {

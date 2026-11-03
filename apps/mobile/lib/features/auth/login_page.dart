@@ -4,10 +4,14 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/http/api_exception.dart';
 import '../../domain/auth/auth_service.dart';
+import '../../widgets/mensaje_error.dart';
 import 'auth_scaffold.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
-  const LoginPage({super.key});
+  const LoginPage({super.key, this.volverA});
+
+  /// Ruta a la que regresar tras iniciar sesión (por ejemplo el pago); por omisión, el inicio.
+  final String? volverA;
 
   @override
   ConsumerState<LoginPage> createState() => _LoginPageState();
@@ -27,6 +31,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     super.dispose();
   }
 
+  String get _destino {
+    final v = widget.volverA;
+    return v != null && v.startsWith('/') && !v.startsWith('//') ? v : '/';
+  }
+
   Future<void> _enviar() async {
     if (!_form.currentState!.validate()) return;
     setState(() {
@@ -37,7 +46,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       await ref
           .read(authServiceProvider)
           .login(_identificador.text, _password.text);
-      if (mounted) context.go('/');
+      if (mounted) context.go(_destino);
     } catch (e) {
       if (!mounted) return;
       setState(() {

@@ -7,6 +7,8 @@ import '../../features/auth/recuperar_page.dart';
 import '../../features/auth/registro_page.dart';
 import '../../features/auth/restablecer_page.dart';
 import '../../features/carrito/carrito_page.dart';
+import '../../features/checkout/checkout_page.dart';
+import '../../features/checkout/pedido_confirmado_page.dart';
 import '../../features/catalogo/catalogo_page.dart';
 import '../../features/catalogo/libro_detalle_page.dart';
 import '../../features/inicio/inicio_page.dart';
@@ -24,11 +26,19 @@ const rutasDeAcceso = <String>['/login', '/registro', '/recuperar'];
 /// `null` deja pasar; si no, la ruta a la que hay que mandar al usuario.
 @visibleForTesting
 String? redirigir(String ubicacion, {required bool haySesion}) {
+  final uri = Uri.parse(ubicacion);
+  final ruta = uri.path;
   final protegida = rutasProtegidas.any(
-    (r) => ubicacion == r || ubicacion.startsWith('$r/'),
+    (r) => ruta == r || ruta.startsWith('$r/'),
   );
   if (protegida && !haySesion) return '/login';
-  if (haySesion && rutasDeAcceso.contains(ubicacion)) return '/';
+  if (haySesion && rutasDeAcceso.contains(ruta)) {
+    // Quien venía de otra pantalla (p. ej. el pago) regresa a ella.
+    final volver = uri.queryParameters['volver'];
+    final valido =
+        volver != null && volver.startsWith('/') && !volver.startsWith('//');
+    return valido ? volver : '/';
+  }
   return null;
 }
 
@@ -41,7 +51,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: '/splash',
     refreshListenable: cambioDeSesion,
     redirect: (context, estado) =>
-        redirigir(estado.matchedLocation, haySesion: ref.read(sesionProvider)),
+        redirigir(estado.uri.toString(), haySesion: ref.read(sesionProvider)),
     routes: [
       GoRoute(
         path: '/splash',
@@ -96,7 +106,20 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, estado) =>
             LibroDetallePage(id: estado.pathParameters['id']!),
       ),
-      GoRoute(path: '/login', builder: (context, estado) => const LoginPage()),
+      GoRoute(
+        path: '/checkout',
+        builder: (context, estado) => const CheckoutPage(),
+      ),
+      GoRoute(
+        path: '/pedido-confirmado',
+        builder: (context, estado) =>
+            PedidoConfirmadoPage(pedidoId: estado.uri.queryParameters['id']),
+      ),
+      GoRoute(
+        path: '/login',
+        builder: (context, estado) =>
+            LoginPage(volverA: estado.uri.queryParameters['volver']),
+      ),
       GoRoute(
         path: '/registro',
         builder: (context, estado) => const RegistroPage(),

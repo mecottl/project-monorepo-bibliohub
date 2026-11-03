@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/http/api_exception.dart';
 import '../../domain/auth/auth_service.dart';
+import '../../widgets/mensaje_error.dart';
 import 'auth_scaffold.dart';
 
 class RecuperarPage extends ConsumerStatefulWidget {

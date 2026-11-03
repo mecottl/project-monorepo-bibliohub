@@ -1,5 +1,6 @@
 package mx.bibliohub.bibliohub
 
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity : FlutterActivity()
+// flutter_stripe (PaymentSheet) necesita una FragmentActivity y un tema de Material/AppCompat.
+class MainActivity : FlutterFragmentActivity()

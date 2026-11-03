@@ -248,21 +248,32 @@ class _Resumen extends StatelessWidget {
       ),
       child: SafeArea(
         top: false,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              unidades == 1
-                  ? 'Subtotal (1 libro)'
-                  : 'Subtotal ($unidades libros)',
-              style: tema.bodyLarge,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  unidades == 1
+                      ? 'Subtotal (1 libro)'
+                      : 'Subtotal ($unidades libros)',
+                  style: tema.bodyLarge,
+                ),
+                Text(
+                  formatoMoneda(carrito.subtotal),
+                  style: tema.titleLarge?.copyWith(
+                    fontFamily: tema.bodyLarge?.fontFamily,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
             ),
-            Text(
-              formatoMoneda(carrito.subtotal),
-              style: tema.titleLarge?.copyWith(
-                fontFamily: tema.bodyLarge?.fontFamily,
-                fontWeight: FontWeight.w700,
-              ),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: () => context.push('/checkout'),
+              child: const Text('Continuar con la compra'),
             ),
           ],
         ),

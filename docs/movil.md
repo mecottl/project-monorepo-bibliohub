@@ -67,6 +67,25 @@ dart run tool/generar_iconos.dart      # también compone assets/splash/
 dart run flutter_native_splash:create
 ```
 
+## Compra y pago con Stripe
+
+El carrito lleva a `/checkout` (`features/checkout`). El cliente con sesión pasa por **Entrega → Puntos → Pago**; el invitado (sin cuenta, teléfono y correo opcionales) por **Datos y entrega → Pago**, igual que la web (#49). Los totales los calcula siempre el servidor (`/pedidos/checkout/totales`), la app solo los muestra. Al terminar se abre `/pedido-confirmado` con el número de orden (los primeros 8 caracteres del id del pedido).
+
+El pago usa `flutter_stripe`:
+
+- **Tarjeta guardada** (la predeterminada llega preseleccionada): el servidor crea el cobro con `metodoPagoId` y la app lo confirma con `confirmPayment`.
+- **Tarjeta nueva:** se escribe en el PaymentSheet de Stripe; si el cliente marca "Guardar", el cobro se crea con `guardarTarjeta` y Stripe la deja guardada.
+- Tras el cobro, la app llama a `/pedidos/confirmar-pago` (o `/pedidos/invitado/confirmar-pago`) con el `paymentIntentId`: el backend lo verifica con Stripe y crea el pedido, igual que la web. Si esa llamada falla después de cobrar, la app ofrece "Confirmar pedido" y no vuelve a cobrar.
+- El backend no necesitó cambios: PaymentSheet solo requiere el `clientSecret` porque las tarjetas guardadas las muestra la propia pantalla de pago (no hace falta ephemeral key ni customer session).
+
+La llave **pública** de Stripe se pasa al compilar; la secreta vive solo en el backend:
+
+```bash
+flutter run --dart-define=STRIPE_PUBLISHABLE_KEY=pk_test_...
+```
+
+Sin ella, el pago muestra que no está configurado. En modo prueba sirven las [tarjetas de prueba de Stripe](https://docs.stripe.com/testing) (por ejemplo `4242 4242 4242 4242`, cualquier fecha futura y CVC). En Android, `MainActivity` es una `FlutterFragmentActivity` y los temas heredan de Material (requisitos de PaymentSheet).
+
 ## Verificación
 
 ```bash
