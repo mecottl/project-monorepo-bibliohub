@@ -8,6 +8,7 @@ import '../../domain/carrito/carrito_provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../domain/catalogo/catalogo_service.dart';
 import '../../domain/catalogo/libro.dart';
+import '../../widgets/corazon_deseo.dart';
 import '../../widgets/error_reintento.dart';
 import '../../widgets/libro_card.dart';
 import '../../widgets/portada_libro.dart';
@@ -22,7 +23,9 @@ class LibroDetallePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final libro = ref.watch(libroProvider(id));
     return Scaffold(
-      appBar: AppBar(),
+      appBar: AppBar(
+        actions: [if (libro.hasValue) CorazonDeseo(libro: libro.requireValue)],
+      ),
       body: libro.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) {

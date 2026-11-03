@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/format/moneda.dart';
 import '../core/theme/app_colors.dart';
 import '../domain/catalogo/libro.dart';
+import 'corazon_deseo.dart';
 import 'portada_libro.dart';
 
 /// Alto de una [LibroCard] de [ancho] dado: portada 2:3 más el bloque de texto
@@ -23,7 +24,7 @@ class LibroCard extends StatelessWidget {
     final c = context.colores;
     final tema = Theme.of(context).textTheme;
     final autor = libro.autoresTexto;
-    return Semantics(
+    final tarjeta = Semantics(
       button: true,
       label:
           '${libro.titulo}${autor == null ? '' : ', de $autor'}, '
@@ -88,6 +89,17 @@ class LibroCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+    // El corazón va fuera del InkWell para ser un control aparte (no abre la ficha).
+    return Stack(
+      children: [
+        tarjeta,
+        Positioned(
+          top: 0,
+          right: 0,
+          child: CorazonDeseo(libro: libro, sobreImagen: true),
+        ),
+      ],
     );
   }
 }

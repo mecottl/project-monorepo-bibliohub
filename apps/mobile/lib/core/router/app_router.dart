@@ -15,6 +15,7 @@ import '../../features/cuenta/password_page.dart';
 import '../../features/cuenta/perfil_page.dart';
 import '../../features/cuenta/puntos_page.dart';
 import '../../features/cuenta/tarjetas_page.dart';
+import '../../features/deseos/lista_deseos_page.dart';
 import '../../features/pedidos/pedido_detalle_page.dart';
 import '../../features/pedidos/pedidos_page.dart';
 import '../../features/checkout/pedido_confirmado_page.dart';
@@ -134,6 +135,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                         ),
                       ),
                     ],
+                  ),
+                  GoRoute(
+                    path: 'deseos',
+                    builder: (context, estado) => const ListaDeseosPage(),
                   ),
                   GoRoute(
                     path: 'perfil',

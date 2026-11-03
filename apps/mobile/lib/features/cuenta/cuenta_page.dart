@@ -49,6 +49,12 @@ class CuentaPage extends ConsumerWidget {
               ruta: '/cuenta/pedidos',
             ),
             const _Opcion(
+              icono: Icons.favorite_border,
+              titulo: 'Lista de deseos',
+              subtitulo: 'Libros que quieres comprar después',
+              ruta: '/cuenta/deseos',
+            ),
+            const _Opcion(
               icono: Icons.person_outline,
               titulo: 'Datos personales',
               subtitulo: 'Nombre y correo',
