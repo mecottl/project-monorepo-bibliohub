@@ -44,6 +44,19 @@ mismos endpoints y reglas que la web (`/auth/*`): teléfono de 10 dígitos, cont
 clientes abren sesión: si entra un empleado (admin/cajero) se revoca su token y se muestra un aviso. El
 menú de la cuenta, en el inicio, cierra la sesión en este dispositivo o en todos.
 
+## Ícono de la app
+
+El ícono sale del logo de la marca (`assets/images/logo.png`). Para regenerarlo (Android adaptativo, monocromático de Android 13+ e iOS sin transparencia):
+
+```bash
+cd apps/mobile
+dart run tool/generar_iconos.dart      # compone assets/icon/icono.png y primer_plano.png
+dart run flutter_launcher_icons        # escribe los íconos de android/ e ios/
+git checkout -- ios/Runner.xcodeproj/project.pbxproj   # la herramienta lo daña
+```
+
+El nombre visible (`BiblioHub`) está en `android:label` y en `CFBundleDisplayName`.
+
 ## Verificación
 
 ```bash
