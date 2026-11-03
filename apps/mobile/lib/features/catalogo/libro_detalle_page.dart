@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/format/moneda.dart';
 import '../../core/http/api_exception.dart';
+import '../../domain/carrito/carrito_provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../domain/catalogo/catalogo_service.dart';
 import '../../domain/catalogo/libro.dart';
@@ -66,7 +67,11 @@ class _Ficha extends ConsumerWidget {
             child: Semantics(
               label: 'Portada de ${libro.titulo}',
               image: true,
-              child: PortadaLibro(libro: libro, radio: 14),
+              child: PortadaLibro(
+                titulo: libro.titulo,
+                imagenUrl: libro.imagenUrl,
+                radio: 14,
+              ),
             ),
           ),
         ),
@@ -98,6 +103,8 @@ class _Ficha extends ConsumerWidget {
             fontWeight: FontWeight.w700,
           ),
         ),
+        const SizedBox(height: 16),
+        _AgregarAlCarrito(libro: libro),
         const SizedBox(height: 20),
         if (libro.editorial != null)
           _Dato(etiqueta: 'Editorial', valor: libro.editorial!),
@@ -151,6 +158,45 @@ class _Ficha extends ConsumerWidget {
         ),
       ],
     );
+  }
+}
+
+/// Agrega una unidad al carrito sin exigir sesión; avisa si ya no hay más stock.
+class _AgregarAlCarrito extends ConsumerWidget {
+  const _AgregarAlCarrito({required this.libro});
+
+  final Libro libro;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return FilledButton.icon(
+      onPressed: libro.disponible ? () => _agregar(context, ref) : null,
+      icon: const Icon(Icons.add_shopping_cart),
+      label: Text(libro.disponible ? 'Agregar al carrito' : 'Agotado'),
+    );
+  }
+
+  Future<void> _agregar(BuildContext context, WidgetRef ref) async {
+    final mensajero = ScaffoldMessenger.of(context);
+    final router = GoRouter.maybeOf(context);
+    try {
+      await ref.read(carritoProvider.notifier).agregar(libro);
+      mensajero
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: const Text('Agregado al carrito'),
+            action: SnackBarAction(
+              label: 'Ver carrito',
+              onPressed: () => router?.go('/carrito'),
+            ),
+          ),
+        );
+    } catch (e) {
+      mensajero
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(ApiException.desde(e).message)));
+    }
   }
 }
 

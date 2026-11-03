@@ -36,6 +36,23 @@ class _CatalogoPageState extends ConsumerState<CatalogoPage> {
     _scroll.addListener(_alDesplazar);
   }
 
+  // La pestaña del catálogo sigue viva: si llega otra búsqueda o categoría desde el
+  // inicio, se aplica.
+  @override
+  void didUpdateWidget(CatalogoPage anterior) {
+    super.didUpdateWidget(anterior);
+    if (widget.busqueda != anterior.busqueda ||
+        widget.categoriaId != anterior.categoriaId) {
+      _buscador.text = widget.busqueda;
+      _aplicar(
+        FiltrosCatalogo(
+          busqueda: widget.busqueda,
+          categoriaId: widget.categoriaId,
+        ),
+      );
+    }
+  }
+
   @override
   void dispose() {
     _scroll.dispose();

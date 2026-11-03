@@ -79,7 +79,7 @@ class InicioPage extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
           children: [
             _CampoBusqueda(
-              alBuscar: (q) => context.push(
+              alBuscar: (q) => context.go(
                 Uri(path: '/catalogo', queryParameters: {'q': q}).toString(),
               ),
             ),
@@ -106,7 +106,7 @@ class InicioPage extends ConsumerWidget {
                         for (final categoria in lista)
                           ActionChip(
                             label: Text(categoria.nombre),
-                            onPressed: () => context.push(
+                            onPressed: () => context.go(
                               Uri(
                                 path: '/catalogo',
                                 queryParameters: {'categoria': categoria.id},
@@ -151,7 +151,7 @@ class InicioPage extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
             OutlinedButton(
-              onPressed: () => context.push('/catalogo'),
+              onPressed: () => context.go('/catalogo'),
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size.fromHeight(48),
               ),

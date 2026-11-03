@@ -38,7 +38,7 @@ class LibroCard extends StatelessWidget {
           children: [
             Stack(
               children: [
-                PortadaLibro(libro: libro),
+                PortadaLibro(titulo: libro.titulo, imagenUrl: libro.imagenUrl),
                 if (!libro.disponible)
                   Positioned(
                     top: 8,

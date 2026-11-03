@@ -2,13 +2,18 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
-import '../domain/catalogo/libro.dart';
 
 /// Portada 2:3 con caché de disco; sin imagen (o si falla) muestra el título.
 class PortadaLibro extends StatelessWidget {
-  const PortadaLibro({super.key, required this.libro, this.radio = 10});
+  const PortadaLibro({
+    super.key,
+    required this.titulo,
+    this.imagenUrl,
+    this.radio = 10,
+  });
 
-  final Libro libro;
+  final String titulo;
+  final String? imagenUrl;
   final double radio;
 
   @override
@@ -19,7 +24,7 @@ class PortadaLibro extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       alignment: Alignment.center,
       child: Text(
-        libro.titulo,
+        titulo,
         textAlign: TextAlign.center,
         maxLines: 5,
         overflow: TextOverflow.ellipsis,
@@ -28,7 +33,7 @@ class PortadaLibro extends StatelessWidget {
         ).textTheme.titleMedium?.copyWith(color: c.acentoTexto),
       ),
     );
-    final url = libro.imagenUrl;
+    final url = imagenUrl;
     return AspectRatio(
       aspectRatio: 2 / 3,
       child: ClipRRect(

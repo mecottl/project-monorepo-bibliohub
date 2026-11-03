@@ -102,6 +102,13 @@ class AppTheme {
         labelStyle: base.labelLarge?.copyWith(color: c.negroSuave),
         shape: const StadiumBorder(),
       ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: c.superficie,
+        indicatorColor: c.beige,
+        labelTextStyle: WidgetStatePropertyAll(
+          base.labelMedium?.copyWith(color: c.negroSuave),
+        ),
+      ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(
           (s) => s.contains(WidgetState.selected) ? c.superficie : c.cafeMedio,

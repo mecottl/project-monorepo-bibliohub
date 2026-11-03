@@ -6,9 +6,11 @@ import '../../features/auth/login_page.dart';
 import '../../features/auth/recuperar_page.dart';
 import '../../features/auth/registro_page.dart';
 import '../../features/auth/restablecer_page.dart';
+import '../../features/carrito/carrito_page.dart';
 import '../../features/catalogo/catalogo_page.dart';
 import '../../features/catalogo/libro_detalle_page.dart';
 import '../../features/inicio/inicio_page.dart';
+import '../../features/shell/shell_page.dart';
 import '../auth/sesion_provider.dart';
 
 /// Rutas que exigen sesión. Cada issue que agrega una pantalla de cliente
@@ -40,13 +42,38 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, estado) =>
         redirigir(estado.matchedLocation, haySesion: ref.read(sesionProvider)),
     routes: [
-      GoRoute(path: '/', builder: (context, estado) => const InicioPage()),
-      GoRoute(
-        path: '/catalogo',
-        builder: (context, estado) => CatalogoPage(
-          busqueda: estado.uri.queryParameters['q'] ?? '',
-          categoriaId: estado.uri.queryParameters['categoria'],
-        ),
+      StatefulShellRoute.indexedStack(
+        builder: (context, estado, navegacion) =>
+            ShellPage(navegacion: navegacion),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/',
+                builder: (context, estado) => const InicioPage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/catalogo',
+                builder: (context, estado) => CatalogoPage(
+                  busqueda: estado.uri.queryParameters['q'] ?? '',
+                  categoriaId: estado.uri.queryParameters['categoria'],
+                ),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/carrito',
+                builder: (context, estado) => const CarritoPage(),
+              ),
+            ],
+          ),
+        ],
       ),
       GoRoute(
         path: '/libro/:id',
