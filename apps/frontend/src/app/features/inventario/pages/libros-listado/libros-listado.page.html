@@ -16,6 +16,12 @@
   />
 
   <div class="chips">
+    @if (etiquetasSel().size > 0) {
+      <button type="button" class="btn-primary" (click)="imprimirEtiquetasSeleccion()">
+        Imprimir etiquetas ({{ etiquetasSel().size }})
+      </button>
+      <button type="button" class="chip" (click)="limpiarEtiquetas()">Quitar selección</button>
+    }
     <button
       type="button"
       class="chip"
@@ -50,6 +56,15 @@
   </app-data-table>
 
   <ng-template #acciones let-libro>
+    <label class="libros-listado__etiqueta">
+      <input
+        type="checkbox"
+        [checked]="estaEnEtiquetas(libro)"
+        (change)="alternarEtiqueta(libro)"
+        (click)="$event.stopPropagation()"
+      />
+      Etiqueta
+    </label>
     <button type="button" class="link-btn" (click)="abrirMovimiento(libro)">Movimiento</button>
     <button type="button" class="link-btn link-btn--danger" (click)="pedirEliminar(libro)">
       Eliminar

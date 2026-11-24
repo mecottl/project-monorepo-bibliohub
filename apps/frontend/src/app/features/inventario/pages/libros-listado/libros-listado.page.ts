@@ -20,6 +20,7 @@ import { ToastService } from '@core/toast/toast.service';
 import { CatalogoService } from '@domain/catalogo/catalogo.service';
 import { Categoria, Editorial, Libro, LibroAutor } from '@domain/catalogo/catalogo.model';
 import { InventarioService } from '../../services/inventario.service';
+import { imprimirEtiquetas } from '@shared/utils/etiquetas';
 import { MovimientoInventario, TipoMovimiento } from '../../models/movimiento.model';
 
 const TIPOS_VALIDOS = ['image/jpeg', 'image/png', 'image/webp'];
@@ -129,6 +130,36 @@ export class LibrosListadoPage {
     () =>
       `¿Eliminar "${this.libroAEliminar()?.titulo ?? ''}"? Si tiene ventas asociadas, se dará de baja en vez de borrarse.`,
   );
+
+  // --- Etiquetas de precio: la selección se conserva al cambiar de página ---
+  etiquetasSel = signal<ReadonlyMap<string, Libro>>(new Map());
+
+  estaEnEtiquetas(libro: Libro): boolean {
+    return this.etiquetasSel().has(libro.id);
+  }
+
+  alternarEtiqueta(libro: Libro): void {
+    this.etiquetasSel.update((actual) => {
+      const nuevo = new Map(actual);
+      if (!nuevo.delete(libro.id)) nuevo.set(libro.id, libro);
+      return nuevo;
+    });
+  }
+
+  imprimirEtiquetasSeleccion(): void {
+    const libros = [...this.etiquetasSel().values()];
+    const ok = imprimirEtiquetas(
+      libros.map((l) => ({ titulo: l.titulo, isbn: l.isbn, precio: Number(l.precioVenta) })),
+    );
+    if (!ok)
+      this.toast.error(
+        'El navegador bloqueó la ventana de impresión. Permite las ventanas emergentes.',
+      );
+  }
+
+  limpiarEtiquetas(): void {
+    this.etiquetasSel.set(new Map());
+  }
 
   // --- Crear/editar libro (modal) ---
   mostrarFormLibro = signal(false);

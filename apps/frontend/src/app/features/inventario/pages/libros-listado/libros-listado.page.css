@@ -256,3 +256,12 @@
     grid-column: 1 / -1;
   }
 }
+
+.libros-listado__etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
