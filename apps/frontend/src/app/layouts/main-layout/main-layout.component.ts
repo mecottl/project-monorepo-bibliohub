@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { AuthService } from '@core/auth/auth.service';
 import { CatalogoBusquedaService } from '@domain/catalogo/catalogo-busqueda.service';
@@ -27,6 +27,7 @@ const RUTAS_ADMIN = [
   selector: 'app-main-layout',
   imports: [
     PaletaComandosComponent,
+    RouterLink,
     RouterOutlet,
     SidebarComponent,
     TopbarComponent,

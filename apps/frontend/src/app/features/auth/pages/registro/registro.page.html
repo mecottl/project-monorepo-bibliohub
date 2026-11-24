@@ -54,7 +54,13 @@
       <small class="ayuda-contrasena">{{ ayudaContrasena }}</small>
     </div>
 
-    <button type="submit" class="login-page__submit" [disabled]="form.invalid || loading()">
+    <app-aceptar-terminos [(aceptado)]="aceptoTerminos" />
+
+    <button
+      type="submit"
+      class="login-page__submit"
+      [disabled]="form.invalid || !aceptoTerminos() || loading()"
+    >
       {{ loading() ? 'Creando cuenta...' : 'Crear cuenta' }}
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path

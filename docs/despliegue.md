@@ -81,3 +81,7 @@ Configura el webhook de Stripe apuntando a `https://TU-DOMINIO/api/pedidos/webho
 - Cada ficha de libro (`/libro/:id`) pone en el navegador su título, descripción, Open Graph, URL canónica y datos estructurados `Book` con la oferta. Eso lo leen los buscadores que ejecutan JavaScript (Google, Bing).
 - **Prerender/SSR (evaluado, no incluido):** las vistas previas de WhatsApp, Facebook o X no ejecutan JavaScript, así que no verían esas etiquetas. Si importan, la opción de menor costo es prerender solo de `/libro/:id` o un endpoint que sirva el HTML con las etiquetas a esos rastreadores; el SSR completo de Angular cambiaría el despliegue.
 - Tras publicar, envía `https://tu-dominio/sitemap.xml` en Google Search Console.
+
+## Documentos legales
+
+Términos, aviso de privacidad y devoluciones viven en `apps/frontend/src/app/features/legal/legal.contenido.ts` (rutas `/terminos`, `/privacidad`, `/devoluciones`). El texto es una base preliminar: antes de producción debe revisarlo alguien con conocimiento legal y entonces se pone `REVISADO_LEGALMENTE = true` para quitar el aviso. `NG_APP_CONTACTO_LEGAL` (correo para derechos ARCO) se muestra en los documentos si está definido.

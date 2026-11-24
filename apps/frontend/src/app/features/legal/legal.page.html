@@ -1,0 +1,41 @@
+<article class="legal">
+  <header>
+    <h1 class="font-display">{{ contenido().titulo }}</h1>
+    <p class="legal__fecha">Última actualización: {{ actualizado }}</p>
+    @if (preliminar) {
+      <p class="legal__aviso" role="note">
+        Versión preliminar: este texto está pendiente de revisión legal.
+      </p>
+    }
+    <p class="legal__intro">{{ contenido().introduccion }}</p>
+  </header>
+
+  @for (seccion of contenido().secciones; track seccion.titulo) {
+    <section>
+      <h2>{{ seccion.titulo }}</h2>
+      @for (parrafo of seccion.parrafos ?? []; track parrafo) {
+        <p>{{ parrafo }}</p>
+      }
+      @if (seccion.lista) {
+        <ul>
+          @for (item of seccion.lista; track item) {
+            <li>{{ item }}</li>
+          }
+        </ul>
+      }
+    </section>
+  }
+
+  @if (contacto) {
+    <section>
+      <h2>Contacto</h2>
+      <p>Para dudas, aclaraciones o para ejercer tus derechos escríbenos a {{ contacto }}.</p>
+    </section>
+  }
+
+  <nav class="legal__otros" aria-label="Otros documentos legales">
+    @for (otro of otros; track otro.ruta) {
+      <a [routerLink]="otro.ruta">{{ otro.titulo }}</a>
+    }
+  </nav>
+</article>

@@ -65,3 +65,24 @@
     padding: 20px 16px 24px;
   }
 }
+
+.main-layout__pie {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 20px;
+  margin-top: auto;
+  padding: 24px 16px 28px;
+  border-top: 1px solid var(--color-beige);
+  font-family: var(--font-ui);
+  font-size: 13px;
+}
+
+.main-layout__pie a {
+  color: var(--color-gris-oscuro);
+}
+
+.main-layout__pie a:hover {
+  color: var(--color-acento-texto);
+  text-decoration: underline;
+}

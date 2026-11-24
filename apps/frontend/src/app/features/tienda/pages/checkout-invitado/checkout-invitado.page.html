@@ -169,6 +169,11 @@
           </dl>
         }
         <div id="stripe-invitado-element"></div>
+        <app-aceptar-terminos
+          [(aceptado)]="aceptoTerminos"
+          verbo="Al pagar acepto los"
+          [conDevoluciones]="true"
+        />
         <div class="dialog-actions">
           <button
             type="button"
@@ -178,7 +183,12 @@
           >
             Editar datos
           </button>
-          <button type="button" class="btn-primary" [disabled]="procesando()" (click)="pagar()">
+          <button
+            type="button"
+            class="btn-primary"
+            [disabled]="procesando() || !aceptoTerminos()"
+            (click)="pagar()"
+          >
             {{ procesando() ? 'Procesando…' : 'Pagar' }}
           </button>
         </div>

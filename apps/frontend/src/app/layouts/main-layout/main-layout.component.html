@@ -32,6 +32,13 @@
 
     <main class="main-layout__content">
       <router-outlet></router-outlet>
+      @if (!mostrarAdminChrome()) {
+        <footer class="main-layout__pie">
+          <a routerLink="/terminos">Términos y condiciones</a>
+          <a routerLink="/privacidad">Aviso de privacidad</a>
+          <a routerLink="/devoluciones">Devoluciones</a>
+        </footer>
+      }
     </main>
   </div>
 </div>

@@ -20,12 +20,20 @@ import { DireccionEntrega, TipoEntrega, TotalesCheckout } from '@domain/pedidos/
 import { token, esOscuro } from '@core/theme/theme.service';
 import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
 import { DialogComponent } from '@shared/ui/dialog/dialog.component';
+import { AceptarTerminosComponent } from '@shared/ui/aceptar-terminos/aceptar-terminos.component';
 
 type Paso = 1 | 2 | 3;
 
 @Component({
   selector: 'app-carrito-checkout',
-  imports: [EmptyStateComponent, ReactiveFormsModule, CurrencyPipe, RouterLink, DialogComponent],
+  imports: [
+    EmptyStateComponent,
+    ReactiveFormsModule,
+    CurrencyPipe,
+    RouterLink,
+    DialogComponent,
+    AceptarTerminosComponent,
+  ],
   templateUrl: './carrito-checkout.page.html',
   styleUrl: './carrito-checkout.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,6 +63,7 @@ export class CarritoCheckoutPage {
   errorPago = signal<string | null>(null);
   procesandoCheckout = signal(false);
   procesandoPago = signal(false);
+  aceptoTerminos = signal(false);
 
   private stripe: Stripe | null = null;
   private elements: StripeElements | null = null;
@@ -266,7 +275,7 @@ export class CarritoCheckoutPage {
 
   async pagar(): Promise<void> {
     const guardada = this.metodoSel() !== 'nueva';
-    if (!this.stripe || (!guardada && !this.elements)) return;
+    if (!this.aceptoTerminos() || !this.stripe || (!guardada && !this.elements)) return;
 
     this.procesandoPago.set(true);
     this.errorPago.set(null);

@@ -17,6 +17,7 @@ import { CarritoService } from '@domain/carrito/carrito.service';
 import { PedidosService } from '@domain/pedidos/pedidos.service';
 import { TipoEntrega, TotalesCheckout } from '@domain/pedidos/pedido.model';
 import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
+import { AceptarTerminosComponent } from '@shared/ui/aceptar-terminos/aceptar-terminos.component';
 
 /**
  * Compra sin cuenta: se pide teléfono (y correo opcional), se crea al cliente "solo teléfono" y se
@@ -24,7 +25,13 @@ import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.componen
  */
 @Component({
   selector: 'app-checkout-invitado',
-  imports: [ReactiveFormsModule, CurrencyPipe, RouterLink, EmptyStateComponent],
+  imports: [
+    ReactiveFormsModule,
+    CurrencyPipe,
+    RouterLink,
+    EmptyStateComponent,
+    AceptarTerminosComponent,
+  ],
   templateUrl: './checkout-invitado.page.html',
   styleUrl: './checkout-invitado.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -43,6 +50,7 @@ export class CheckoutInvitadoPage {
   clientSecret = signal<string | null>(null);
   totales = signal<TotalesCheckout | null>(null);
   procesando = signal(false);
+  aceptoTerminos = signal(false);
   error = signal<string | null>(null);
 
   private stripe: Stripe | null = null;
@@ -154,7 +162,7 @@ export class CheckoutInvitadoPage {
 
   async pagar(): Promise<void> {
     const clientSecret = this.clientSecret();
-    if (!this.stripe || !this.elements || !clientSecret) return;
+    if (!this.aceptoTerminos() || !this.stripe || !this.elements || !clientSecret) return;
 
     this.procesando.set(true);
     this.error.set(null);

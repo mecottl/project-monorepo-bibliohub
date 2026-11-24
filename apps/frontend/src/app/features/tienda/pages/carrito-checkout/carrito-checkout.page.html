@@ -363,6 +363,12 @@
           </label>
         </div>
 
+        <app-aceptar-terminos
+          [(aceptado)]="aceptoTerminos"
+          verbo="Al pagar acepto los"
+          [conDevoluciones]="true"
+        />
+
         @if (errorPago()) {
           <p class="carrito-checkout__error" role="alert">{{ errorPago() }}</p>
         }
@@ -370,7 +376,7 @@
         <button
           type="button"
           class="btn-primary carrito-checkout__proceder"
-          [disabled]="procesandoPago()"
+          [disabled]="procesandoPago() || !aceptoTerminos()"
           (click)="pagar()"
         >
           {{ procesandoPago() ? 'Procesando pago…' : 'Pagar ' + (totales()?.total | currency) }}

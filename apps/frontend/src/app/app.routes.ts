@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { AuthLayoutComponent } from '@layouts/auth-layout/auth-layout.component';
 import { landingGuard } from '@core/auth/landing.guard';
+import { LEGAL_ROUTES } from '@features/legal/legal.routes';
 
 export const routes: Routes = [
   {
@@ -20,6 +21,7 @@ export const routes: Routes = [
         pathMatch: 'full',
         redirectTo: 'inicio',
       },
+      ...LEGAL_ROUTES,
       {
         path: 'dashboard',
         loadChildren: () =>

@@ -4,10 +4,11 @@ import { Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '@core/auth/auth.service';
 import { AYUDA_CONTRASENA, contrasenaSegura } from '@shared/utils/contrasena';
+import { AceptarTerminosComponent } from '@shared/ui/aceptar-terminos/aceptar-terminos.component';
 
 @Component({
   selector: 'app-registro',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, AceptarTerminosComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './registro.page.html',
   styleUrl: '../../../../shared/styles/auth-shared.css',
@@ -18,6 +19,7 @@ export class RegistroPage {
   private auth = inject(AuthService);
   private router = inject(Router);
 
+  aceptoTerminos = signal(false);
   loading = signal(false);
   error = signal<string | null>(null);
 
@@ -28,7 +30,7 @@ export class RegistroPage {
   });
 
   submit(): void {
-    if (this.form.invalid) return;
+    if (this.form.invalid || !this.aceptoTerminos()) return;
     this.loading.set(true);
     this.error.set(null);
 
