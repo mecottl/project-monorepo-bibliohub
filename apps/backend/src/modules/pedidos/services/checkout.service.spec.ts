@@ -42,6 +42,15 @@ describe('CheckoutService (pago)', () => {
     expect(dataSource.query).not.toHaveBeenCalled();
   });
 
+  it('un pago fallido solo se registra: no crea pedido', async () => {
+    const { servicio, dataSource, pedidoRepo } = crear({
+      eventoTipo: 'payment_intent.payment_failed',
+    });
+    await servicio.manejarWebhook(Buffer.from('{}'), 'firma');
+    expect(dataSource.query).not.toHaveBeenCalled();
+    expect(pedidoRepo.update).not.toHaveBeenCalled();
+  });
+
   it('el webhook crea el pedido con la función SQL y marca el pago', async () => {
     const { servicio, dataSource, pedidoRepo } = crear();
     await servicio.manejarWebhook(Buffer.from('{}'), 'firma');

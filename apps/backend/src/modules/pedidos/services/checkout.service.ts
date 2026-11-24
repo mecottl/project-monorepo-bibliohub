@@ -1,5 +1,5 @@
 import { StripeService } from '@infra/stripe/stripe.service';
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { randomBytes } from 'node:crypto';
 import { DataSource, In, Repository } from 'typeorm';
@@ -19,6 +19,8 @@ import { TotalesCheckoutDto } from '../dto/checkout.dto';
 // Cobro (Stripe) y creación del pedido: checkout, webhook y confirmación de pago.
 @Injectable()
 export class CheckoutService {
+  private readonly logger = new Logger(CheckoutService.name);
+
   constructor(
     @InjectRepository(Carrito)
     private readonly carritoRepository: Repository<Carrito>,
@@ -243,6 +245,15 @@ export class CheckoutService {
   async manejarWebhook(rawBody: Buffer, firma: string): Promise<void> {
     const evento = this.stripe.construirEvento(rawBody, firma);
 
+    // El pedido solo se crea al cobrar, así que un pago fallido no deja nada que revertir: se
+    // registra para soporte (el cliente ya vio el error en el checkout y puede reintentar).
+    if (evento.type === 'payment_intent.payment_failed') {
+      const pago = evento.data.object as Stripe.PaymentIntent;
+      this.logger.warn(
+        `Pago fallido ${pago.id} (cliente ${pago.metadata?.clienteId ?? 'n/d'}): ${pago.last_payment_error?.message ?? 'sin detalle'}`,
+      );
+      return;
+    }
     if (evento.type !== 'payment_intent.succeeded') {
       return;
     }

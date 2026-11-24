@@ -75,6 +75,8 @@ Restaurar (con el backend detenido): `dropdb`/`createdb` y `pg_restore --no-owne
 
 Configura el webhook de Stripe apuntando a `https://TU-DOMINIO/api/pedidos/webhook` y copia su secreto a `STRIPE_WEBHOOK_SECRET`. Mientras se use el modo test no se cobra dinero real.
 
+Eventos a suscribir en el webhook: `payment_intent.succeeded` (crea el pedido si el frontend no alcanzó a confirmarlo) y `payment_intent.payment_failed` (solo se registra en el log; el pedido se crea al cobrar, así que no hay nada que revertir). El frontend además confirma por `confirmar-pago`, por lo que el webhook es respaldo.
+
 ## SEO: sitemap, robots.txt y fichas de libros
 
 - El backend sirve `GET /sitemap.xml` (páginas públicas y todos los libros activos) y `GET /robots.txt` **en la raíz**, fuera de `/api`. Sus URLs salen de `FRONTEND_URL`, que en producción debe ser el origen público del sitio (`https://tu-dominio`). El proxy del frontend debe reenviar esas dos rutas al backend (en nginx: `location = /sitemap.xml` y `location = /robots.txt` con `proxy_pass` al backend).
