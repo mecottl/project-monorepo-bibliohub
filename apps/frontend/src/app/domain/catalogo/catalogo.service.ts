@@ -39,6 +39,11 @@ export class CatalogoService {
     return this.http.get<Libro>(`${this.baseUrl}/libros/${id}`);
   }
 
+  /** Libros comprados junto con este (con respaldo por categoría/autor en el servidor). */
+  relacionados(id: string): Observable<Libro[]> {
+    return this.http.get<Libro[]>(`${this.baseUrl}/libros/${id}/relacionados`);
+  }
+
   crearLibro(payload: CreateLibroPayload): Observable<Libro> {
     return this.http.post<Libro>(`${this.baseUrl}/libros`, payload);
   }

@@ -66,8 +66,8 @@
     </div>
     @if (sugeridos().length) {
       <section class="libro-detalle__sugeridos">
-        <h2 class="font-display">También te puede interesar</h2>
-        <app-estante etiqueta="También te puede interesar">
+        <h2 class="font-display">Quienes compraron esto también compraron</h2>
+        <app-estante etiqueta="Quienes compraron esto también compraron">
           @for (sugerido of sugeridos(); track sugerido.id) {
             <app-book-card [libro]="sugerido" />
           }

@@ -12,6 +12,7 @@ import {
   UseInterceptors,
   UploadedFile,
   ParseFilePipe,
+  ParseUUIDPipe,
   MaxFileSizeValidator,
   FileTypeValidator,
 } from '@nestjs/common';
@@ -54,6 +55,12 @@ export class CatalogoController {
   @Get('libros/:id')
   findOne(@Param('id') id: string, @Req() req: Request) {
     return this.librosService.findOne(id, this.baseUrl(req));
+  }
+
+  @Public()
+  @Get('libros/:id/relacionados')
+  relacionados(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    return this.librosService.relacionados(id, this.baseUrl(req));
   }
 
   @Roles('admin')

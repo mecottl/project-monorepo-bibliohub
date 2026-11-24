@@ -195,4 +195,7 @@
       </div>
     }
   }
+  @if (!clientSecret()) {
+    <app-recomendados [libroIds]="idsCarrito()" />
+  }
 </section>

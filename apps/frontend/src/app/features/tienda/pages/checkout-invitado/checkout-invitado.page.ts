@@ -17,6 +17,7 @@ import { CarritoService } from '@domain/carrito/carrito.service';
 import { PedidosService } from '@domain/pedidos/pedidos.service';
 import { TipoEntrega, TotalesCheckout } from '@domain/pedidos/pedido.model';
 import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
+import { RecomendadosComponent } from '../../components/recomendados/recomendados.component';
 import { AceptarTerminosComponent } from '@shared/ui/aceptar-terminos/aceptar-terminos.component';
 
 /**
@@ -31,6 +32,7 @@ import { AceptarTerminosComponent } from '@shared/ui/aceptar-terminos/aceptar-te
     RouterLink,
     EmptyStateComponent,
     AceptarTerminosComponent,
+    RecomendadosComponent,
   ],
   templateUrl: './checkout-invitado.page.html',
   styleUrl: './checkout-invitado.page.css',
@@ -70,6 +72,7 @@ export class CheckoutInvitadoPage {
     referencias: [''],
   });
 
+  idsCarrito = computed(() => this.carrito().items.map((i) => i.libroId));
   puedeContinuar = computed(() => this.carrito().items.length > 0);
 
   cambiarCantidad(libroId: string, cantidad: number): void {

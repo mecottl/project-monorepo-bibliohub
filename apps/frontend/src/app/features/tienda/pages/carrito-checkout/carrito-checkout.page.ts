@@ -13,6 +13,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { loadStripe, Stripe, StripeElements } from '@stripe/stripe-js';
 import { STRIPE_PUBLISHABLE_KEY } from '@core/api.config';
+import { RecomendadosComponent } from '../../components/recomendados/recomendados.component';
 import { CarritoService } from '@domain/carrito/carrito.service';
 import { PedidosService } from '@domain/pedidos/pedidos.service';
 import { CuentaService, TarjetaGuardada } from '@domain/cuenta/cuenta.service';
@@ -33,6 +34,7 @@ type Paso = 1 | 2 | 3;
     RouterLink,
     DialogComponent,
     AceptarTerminosComponent,
+    RecomendadosComponent,
   ],
   templateUrl: './carrito-checkout.page.html',
   styleUrl: './carrito-checkout.page.css',
@@ -122,6 +124,8 @@ export class CarritoCheckoutPage {
       puntosUsados: this.puntosUsados() > 0 ? this.puntosUsados() : undefined,
     };
   }
+
+  idsCarrito = computed(() => this.carrito().items.map((i) => i.libroId));
 
   constructor() {
     this.cuentaService.puntos().subscribe({

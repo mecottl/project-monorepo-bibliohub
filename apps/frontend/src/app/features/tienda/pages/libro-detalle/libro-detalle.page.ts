@@ -95,13 +95,9 @@ export class LibroDetallePage {
   }
 
   private cargarSugeridos(libro: Libro): void {
-    const categoriaId = libro.categoria?.id;
-    if (!categoriaId) {
-      this.sugeridos.set([]);
-      return;
-    }
-    this.catalogoService.buscarLibros({ categoriaId, limit: 5 }).subscribe((res) => {
-      this.sugeridos.set(res.data.filter((l) => l.id !== libro.id).slice(0, 4));
+    this.catalogoService.relacionados(libro.id).subscribe({
+      next: (libros) => this.sugeridos.set(libros.slice(0, 6)),
+      error: () => this.sugeridos.set([]),
     });
   }
 }

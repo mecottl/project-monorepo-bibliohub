@@ -134,6 +134,70 @@ export class LibrosService {
     return this.mapLibro(libro, baseUrl);
   }
 
+  // "Quienes compraron esto también compraron": co-ocurrencia en ventas de tienda y pedidos en
+  // línea (sin cancelados), con respaldo por categoría y autor cuando hay pocos datos.
+  // ponytail: caché en memoria por proceso (10 min); pasar a Redis si hay varias instancias.
+  private readonly cacheRelacionados = new Map<string, { hasta: number; ids: string[] }>();
+
+  async relacionados(id: string, baseUrl: string, limite = 6): Promise<LibroConImagen[]> {
+    const clave = `${id}:${limite}`;
+    let ids = this.cacheRelacionados.get(clave);
+    if (!ids || ids.hasta < Date.now()) {
+      ids = { hasta: Date.now() + 10 * 60_000, ids: await this.idsRelacionados(id, limite) };
+      this.cacheRelacionados.set(clave, ids);
+    }
+    if (!ids.ids.length) return [];
+    const libros = await this.libroRepository
+      .createQueryBuilder('libro')
+      .leftJoinAndSelect('libro.editorial', 'editorial')
+      .leftJoinAndSelect('libro.categoria', 'categoria')
+      .leftJoinAndSelect('libro.libroAutores', 'libroAutores')
+      .leftJoinAndSelect('libroAutores.autor', 'autorRelacion')
+      .where('libro.id IN (:...ids) AND libro.activo = true', { ids: ids.ids })
+      .getMany();
+    // Se conserva el orden de relevancia (el IN no lo garantiza).
+    return ids.ids
+      .map((i) => libros.find((l) => l.id === i))
+      .filter((l): l is Libro => !!l)
+      .map((l) => this.mapLibro(l, baseUrl));
+  }
+
+  private async idsRelacionados(id: string, limite: number): Promise<string[]> {
+    await this.buscarLibroSimple(id);
+    const juntos: { libro_id: string }[] = await this.dataSource.query(
+      `WITH compras AS (
+         SELECT dv.venta_id AS compra, dv.libro_id FROM detalle_venta dv
+           JOIN venta v ON v.id = dv.venta_id AND v.estado = 'completada'
+         UNION ALL
+         SELECT dp.pedido_linea_id, dp.libro_id FROM detalle_pedido_linea dp
+           JOIN pedido_linea p ON p.id = dp.pedido_linea_id AND p.estado <> 'cancelado'
+       )
+       SELECT c.libro_id FROM compras c
+         JOIN compras base ON base.compra = c.compra AND base.libro_id = $1
+         JOIN libro l ON l.id = c.libro_id AND l.activo AND l.stock_actual > 0
+        WHERE c.libro_id <> $1
+        GROUP BY c.libro_id
+        ORDER BY COUNT(DISTINCT c.compra) DESC, c.libro_id
+        LIMIT $2`,
+      [id, limite],
+    );
+    const ids = juntos.map((r) => r.libro_id);
+    if (ids.length >= limite) return ids;
+
+    const similares: { id: string }[] = await this.dataSource.query(
+      `SELECT l.id FROM libro l
+        WHERE l.activo AND l.stock_actual > 0 AND l.id <> $1 AND NOT (l.id = ANY($2::uuid[]))
+          AND (l.categoria_id = (SELECT categoria_id FROM libro WHERE id = $1)
+               OR EXISTS (SELECT 1 FROM libro_autor a JOIN libro_autor b ON b.autor_id = a.autor_id
+                           WHERE a.libro_id = l.id AND b.libro_id = $1))
+        ORDER BY (EXISTS (SELECT 1 FROM libro_autor a JOIN libro_autor b ON b.autor_id = a.autor_id
+                           WHERE a.libro_id = l.id AND b.libro_id = $1)) DESC, l.titulo
+        LIMIT $3`,
+      [id, ids, limite - ids.length],
+    );
+    return [...ids, ...similares.map((r) => r.id)];
+  }
+
   async create(dto: CreateLibroDto, baseUrl: string): Promise<LibroConImagen> {
     return this.dataSource.transaction(async (manager) => {
       const existente = await manager.findOne(Libro, {
