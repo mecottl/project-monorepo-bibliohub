@@ -27,6 +27,13 @@
   </app-data-table>
 
   <ng-template #acciones let-proveedor>
+    <button
+      type="button"
+      class="link-btn"
+      (click)="verPrecios(proveedor); $event.stopPropagation()"
+    >
+      Precios
+    </button>
     <button type="button" class="link-btn link-btn--danger" (click)="pedirEliminar(proveedor)">
       Desactivar
     </button>
@@ -72,6 +79,73 @@
         <button type="submit" class="btn-primary" [disabled]="form.invalid">Guardar</button>
       </div>
     </form>
+  </app-dialog>
+
+  <app-dialog
+    [abierto]="proveedorPrecios() !== null"
+    [titulo]="'Historial de precios · ' + (proveedorPrecios()?.nombre ?? '')"
+    [ancho]="true"
+    (cerrado)="cerrarPrecios()"
+  >
+    @if (errorHistorial()) {
+      <p class="proveedores-listado__error" role="alert">{{ errorHistorial() }}</p>
+    }
+    @if (cargandoHistorial()) {
+      <p>Cargando…</p>
+    } @else if (resumen().length === 0) {
+      <p>Este proveedor aún no tiene pedidos de compra con precios registrados.</p>
+    } @else {
+      <table class="precios">
+        <caption class="sr-only">
+          Precios de compra por libro
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Libro</th>
+            <th scope="col" class="num">Último</th>
+            <th scope="col" class="num">Mínimo</th>
+            <th scope="col" class="num">Máximo</th>
+            <th scope="col" class="num">Compras</th>
+            <th scope="col"><span class="sr-only">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of resumen(); track r.libroId) {
+            <tr>
+              <td>{{ r.titulo }}</td>
+              <td class="num">{{ r.ultimo | currency }}</td>
+              <td class="num">{{ r.minimo | currency }}</td>
+              <td class="num">{{ r.maximo | currency }}</td>
+              <td class="num">{{ r.compras }}</td>
+              <td>
+                <button type="button" class="link-btn" (click)="comparar(r)">Comparar</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      @if (libroComparado(); as libro) {
+        <h3 class="font-display">Otros proveedores · {{ libro.titulo }}</h3>
+        <ul class="precios__comparativa">
+          @for (c of comparativa(); track c.proveedorId) {
+            <li>
+              <span>{{ c.proveedor }}</span>
+              <span>{{ c.precioCosto | currency }} · {{ c.fecha | date: 'dd/MM/yy' }}</span>
+            </li>
+          }
+        </ul>
+        <h3 class="font-display">Historial con este proveedor</h3>
+        <ul class="precios__comparativa">
+          @for (f of historialDeLibro(libro.libroId); track f.pedidoId) {
+            <li>
+              <span>{{ f.fecha | date: 'dd/MM/yy' }} · {{ f.cantidad }} pzas</span>
+              <span>{{ f.precioCosto | currency }}</span>
+            </li>
+          }
+        </ul>
+      }
+    }
   </app-dialog>
 
   <app-confirm-modal

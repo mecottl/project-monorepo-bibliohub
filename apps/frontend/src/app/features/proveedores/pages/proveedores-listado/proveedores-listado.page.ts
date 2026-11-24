@@ -10,6 +10,9 @@ import { SectionTabsComponent, Pestana } from '@shared/ui/section-tabs/section-t
 import { DialogComponent } from '@shared/ui/dialog/dialog.component';
 import { ProveedoresService } from '../../services/proveedores.service';
 import { Proveedor } from '../../models/proveedor.model';
+import { HistorialPrecio } from '../../models/historial-precio.model';
+import { resumirPorLibro, ResumenLibro, ultimoPorProveedor } from '../../utils/precios';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 
 function normalizar(texto: string): string {
   return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -26,6 +29,8 @@ function normalizar(texto: string): string {
     PageHeaderComponent,
     SectionTabsComponent,
     DialogComponent,
+    CurrencyPipe,
+    DatePipe,
   ],
   templateUrl: './proveedores-listado.page.html',
   styleUrl: './proveedores-listado.page.css',
@@ -44,6 +49,50 @@ export class ProveedoresListadoPage {
     if (!termino) return this.proveedores();
     return this.proveedores().filter((p) => normalizar(p.nombre).includes(termino));
   });
+  // --- Historial de precios ---
+  proveedorPrecios = signal<Proveedor | null>(null);
+  historial = signal<HistorialPrecio[]>([]);
+  cargandoHistorial = signal(false);
+  resumen = computed<ResumenLibro[]>(() => resumirPorLibro(this.historial()));
+  libroComparado = signal<ResumenLibro | null>(null);
+  comparativa = signal<HistorialPrecio[]>([]);
+  errorHistorial = signal<string | null>(null);
+
+  verPrecios(proveedor: Proveedor): void {
+    this.proveedorPrecios.set(proveedor);
+    this.historial.set([]);
+    this.libroComparado.set(null);
+    this.errorHistorial.set(null);
+    this.cargandoHistorial.set(true);
+    this.proveedoresService.historialPrecios({ proveedorId: proveedor.id }).subscribe({
+      next: (filas) => {
+        this.historial.set(filas);
+        this.cargandoHistorial.set(false);
+      },
+      error: () => {
+        this.errorHistorial.set('No se pudo cargar el historial.');
+        this.cargandoHistorial.set(false);
+      },
+    });
+  }
+
+  comparar(libro: ResumenLibro): void {
+    this.libroComparado.set(libro);
+    this.comparativa.set([]);
+    this.proveedoresService.historialPrecios({ libroId: libro.libroId }).subscribe({
+      next: (filas) => this.comparativa.set(ultimoPorProveedor(filas)),
+      error: () => this.errorHistorial.set('No se pudo cargar la comparación.'),
+    });
+  }
+
+  historialDeLibro(libroId: string): HistorialPrecio[] {
+    return this.historial().filter((f) => f.libroId === libroId);
+  }
+
+  cerrarPrecios(): void {
+    this.proveedorPrecios.set(null);
+  }
+
   mostrarForm = signal(false);
   editando = signal<Proveedor | null>(null);
   aEliminar = signal<Proveedor | null>(null);

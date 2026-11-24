@@ -7,6 +7,7 @@ import {
   Proveedor,
   UpdateProveedorPayload,
 } from '../models/proveedor.model';
+import { HistorialPrecio } from '../models/historial-precio.model';
 import {
   CreatePedidoCompraPayload,
   ItemRecepcionPayload,
@@ -44,6 +45,19 @@ export class ProveedoresService {
 
   eliminarProveedor(id: string): Observable<{ message: string }> {
     return this.http.delete<{ message: string }>(`${this.baseUrl}/proveedores/${id}`);
+  }
+
+  /** Precios de compra: de un proveedor, o de todos los proveedores para un libro. */
+  historialPrecios(filtro: {
+    proveedorId?: string;
+    libroId?: string;
+  }): Observable<HistorialPrecio[]> {
+    let params = new HttpParams();
+    if (filtro.proveedorId) params = params.set('proveedorId', filtro.proveedorId);
+    if (filtro.libroId) params = params.set('libroId', filtro.libroId);
+    return this.http.get<HistorialPrecio[]>(`${this.baseUrl}/proveedores/historial-precios`, {
+      params,
+    });
   }
 
   listarPedidos(query: QueryPedidosCompra): Observable<PaginatedPedidosCompra> {

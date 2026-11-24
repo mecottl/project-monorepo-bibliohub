@@ -1,4 +1,14 @@
-import { Controller, Get, Post, Patch, Delete, Param, Body, Query } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Param,
+  Body,
+  Query,
+  ParseUUIDPipe,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Roles } from '@common/auth/roles.decorator';
 import { CurrentUser } from '@common/auth/current-user.decorator';
@@ -19,6 +29,16 @@ export class ProveedoresController {
   @Get('proveedores')
   findAllProveedores() {
     return this.proveedoresService.findAllProveedores();
+  }
+
+  // Antes de proveedores/:id para que "historial-precios" no se tome como un id.
+  @Roles('admin')
+  @Get('proveedores/historial-precios')
+  historialPrecios(
+    @Query('proveedorId', new ParseUUIDPipe({ optional: true })) proveedorId?: string,
+    @Query('libroId', new ParseUUIDPipe({ optional: true })) libroId?: string,
+  ) {
+    return this.proveedoresService.historialPrecios(proveedorId, libroId);
   }
 
   @Roles('admin')

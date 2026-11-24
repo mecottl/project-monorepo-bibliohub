@@ -11,7 +11,11 @@ import { UpdateProveedorDto } from '../dto/update-proveedor.dto';
 import { CreatePedidoCompraDto } from '../dto/create-pedido-compra.dto';
 import { RecibirPedidoCompraDto } from '../dto/recibir-pedido-compra.dto';
 import { QueryPedidoCompraDto } from '../dto/query-pedido-compra.dto';
-import { PaginatedPedidosCompra, PedidoCompraSeguro } from '../interfaces/proveedores.interface';
+import {
+  HistorialPrecio,
+  PaginatedPedidosCompra,
+  PedidoCompraSeguro,
+} from '../interfaces/proveedores.interface';
 
 @Injectable()
 export class ProveedoresService {
@@ -28,6 +32,29 @@ export class ProveedoresService {
   ) {}
 
   // --- Proveedores ---
+
+  // Historial de precios de compra (pedidos no cancelados), del más reciente al más antiguo.
+  // Con proveedorId: lo que ese proveedor ha cobrado; con libroId: lo que cobra cada proveedor
+  // por ese libro (para compararlos). Al menos uno de los dos filtros es obligatorio.
+  async historialPrecios(proveedorId?: string, libroId?: string): Promise<HistorialPrecio[]> {
+    if (!proveedorId && !libroId) {
+      throw new BadRequestException('Indica proveedorId o libroId');
+    }
+    const filas: Record<string, string | number>[] = await this.dataSource.query(
+      `SELECT pc.id AS "pedidoId", pc.fecha, pc.estado, pc.proveedor_id AS "proveedorId",
+              p.nombre AS proveedor, d.libro_id AS "libroId", l.titulo,
+              d.precio_costo AS "precioCosto", d.cantidad_solicitada AS cantidad
+         FROM detalle_pedido_compra d
+         JOIN pedido_compra pc ON pc.id = d.pedido_compra_id AND pc.estado <> 'cancelado'
+         JOIN proveedor p ON p.id = pc.proveedor_id
+         JOIN libro l ON l.id = d.libro_id
+        WHERE ($1::uuid IS NULL OR pc.proveedor_id = $1)
+          AND ($2::uuid IS NULL OR d.libro_id = $2)
+        ORDER BY pc.fecha DESC, l.titulo`,
+      [proveedorId ?? null, libroId ?? null],
+    );
+    return filas.map((f) => ({ ...f, precioCosto: Number(f.precioCosto) }) as HistorialPrecio);
+  }
 
   async findAllProveedores(): Promise<Proveedor[]> {
     return this.proveedorRepository.find({

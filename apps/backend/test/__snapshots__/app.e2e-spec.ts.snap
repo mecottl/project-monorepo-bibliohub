@@ -49,6 +49,7 @@ exports[`App (e2e) mapa de rutas, roles y acceso público 1`] = `
   "GET /pedidos/:id roles=cliente",
   "GET /proveedores roles=admin",
   "GET /proveedores/:id roles=admin",
+  "GET /proveedores/historial-precios roles=admin",
   "GET /reportes/historial-ventas roles=admin",
   "GET /reportes/libros-mas-vendidos roles=admin",
   "GET /reportes/rendimiento-empleados roles=admin",

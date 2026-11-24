@@ -9,3 +9,35 @@
   font-size: 14px;
   margin: 0;
 }
+
+.precios {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.precios th,
+.precios td {
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--color-beige);
+  text-align: left;
+}
+
+.precios .num {
+  text-align: right;
+}
+
+.precios__comparativa {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.precios__comparativa li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--color-beige);
+  font-size: 14px;
+}
