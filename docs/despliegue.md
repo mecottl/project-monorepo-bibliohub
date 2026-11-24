@@ -12,17 +12,17 @@ NODE_ENV=production node apps/backend/dist/main   # con las variables de abajo
 
 Variables (ver `apps/backend/.env.example`):
 
-| Variable | Notas |
-| --- | --- |
-| `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD`, `DB_NAME` | Base de datos. |
-| `JWT_SECRET` | Mínimo 32 caracteres (`openssl rand -hex 32`). En producción el backend no arranca si es más corto. |
-| `PORT` | Por defecto 3000 (en desarrollo, 2077). |
-| `CORS_ORIGINS` | Orígenes del frontend, separados por coma. |
-| `TRUST_PROXY=true` | Si va detrás de un proxy/balanceador (para el límite por IP). |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Modo test mientras no se cobre dinero real. |
-| `STRIPE_TERMINAL_READER_ID` | Lector de la terminal de tarjeta del POS (`tmr_…`). En modo test, un lector simulado: `stripe.terminal.readers.create({ registration_code: 'simulated-wpe', location })`. Con un lector real, regístralo en el dashboard de Stripe. |
-| `EMAIL_DRIVER` (+ `SMTP_*`, `EMAIL_FROM`, `FRONTEND_URL`) | `console` imprime los correos en el log; `smtp` los envía. |
-| `LOG_FORMAT=json` | Logs JSON (en producción ya lo son). |
+| Variable                                                      | Notas                                                                                                                                                                                                                               |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD`, `DB_NAME` | Base de datos.                                                                                                                                                                                                                      |
+| `JWT_SECRET`                                                  | Mínimo 32 caracteres (`openssl rand -hex 32`). En producción el backend no arranca si es más corto.                                                                                                                                 |
+| `PORT`                                                        | Por defecto 3000 (en desarrollo, 2077).                                                                                                                                                                                             |
+| `CORS_ORIGINS`                                                | Orígenes del frontend, separados por coma.                                                                                                                                                                                          |
+| `TRUST_PROXY=true`                                            | Si va detrás de un proxy/balanceador (para el límite por IP).                                                                                                                                                                       |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`                  | Modo test mientras no se cobre dinero real.                                                                                                                                                                                         |
+| `STRIPE_TERMINAL_READER_ID`                                   | Lector de la terminal de tarjeta del POS (`tmr_…`). En modo test, un lector simulado: `stripe.terminal.readers.create({ registration_code: 'simulated-wpe', location })`. Con un lector real, regístralo en el dashboard de Stripe. |
+| `EMAIL_DRIVER` (+ `SMTP_*`, `EMAIL_FROM`, `FRONTEND_URL`)     | `console` imprime los correos en el log; `smtp` los envía.                                                                                                                                                                          |
+| `LOG_FORMAT=json`                                             | Logs JSON (en producción ya lo son).                                                                                                                                                                                                |
 
 ## Base de datos
 
@@ -74,3 +74,10 @@ Restaurar (con el backend detenido): `dropdb`/`createdb` y `pg_restore --no-owne
 ## Stripe en producción
 
 Configura el webhook de Stripe apuntando a `https://TU-DOMINIO/api/pedidos/webhook` y copia su secreto a `STRIPE_WEBHOOK_SECRET`. Mientras se use el modo test no se cobra dinero real.
+
+## SEO: sitemap, robots.txt y fichas de libros
+
+- El backend sirve `GET /sitemap.xml` (páginas públicas y todos los libros activos) y `GET /robots.txt` **en la raíz**, fuera de `/api`. Sus URLs salen de `FRONTEND_URL`, que en producción debe ser el origen público del sitio (`https://tu-dominio`). El proxy del frontend debe reenviar esas dos rutas al backend (en nginx: `location = /sitemap.xml` y `location = /robots.txt` con `proxy_pass` al backend).
+- Cada ficha de libro (`/libro/:id`) pone en el navegador su título, descripción, Open Graph, URL canónica y datos estructurados `Book` con la oferta. Eso lo leen los buscadores que ejecutan JavaScript (Google, Bing).
+- **Prerender/SSR (evaluado, no incluido):** las vistas previas de WhatsApp, Facebook o X no ejecutan JavaScript, así que no verían esas etiquetas. Si importan, la opción de menor costo es prerender solo de `/libro/:id` o un endpoint que sirva el HTML con las etiquetas a esos rastreadores; el SSR completo de Angular cambiaría el despliegue.
+- Tras publicar, envía `https://tu-dominio/sitemap.xml` en Google Search Console.

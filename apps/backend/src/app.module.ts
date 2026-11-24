@@ -26,6 +26,7 @@ import { CuentaModule } from '@modules/cuenta/cuenta.module';
 import { HealthModule } from '@modules/health/health.module';
 import { TelemetriaModule } from '@modules/telemetria/telemetria.module';
 import { ListaDeseosModule } from '@modules/lista-deseos/lista-deseos.module';
+import { SeoModule } from '@modules/seo/seo.module';
 
 @Module({
   imports: [
@@ -53,6 +54,7 @@ import { ListaDeseosModule } from '@modules/lista-deseos/lista-deseos.module';
     CarritoModule,
     PedidosModule,
     ListaDeseosModule,
+    SeoModule,
     CuentaModule,
     BitacoraModule,
     HealthModule,

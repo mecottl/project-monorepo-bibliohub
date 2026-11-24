@@ -71,7 +71,8 @@ async function bootstrap() {
   // el pipeline de guards de Nest (Express los sirve antes de llegar ahí).
   app.useStaticAssets(join(process.cwd(), 'uploads'), { prefix: '/uploads' });
 
-  app.setGlobalPrefix('api');
+  // sitemap.xml y robots.txt van en la raíz: los buscadores los piden ahí.
+  app.setGlobalPrefix('api', { exclude: ['sitemap.xml', 'robots.txt'] });
 
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Librería')

@@ -19,7 +19,7 @@ describe('App (e2e)', () => {
     app.useGlobalPipes(
       new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
     );
-    app.setGlobalPrefix('api');
+    app.setGlobalPrefix('api', { exclude: ['sitemap.xml', 'robots.txt'] });
     await app.init();
   });
 
@@ -74,6 +74,16 @@ describe('App (e2e)', () => {
       .get(`/api/catalogo/libros/${libro.id}`)
       .expect(200);
     expect(ficha.body).not.toHaveProperty('precioCosto');
+  });
+
+  it('sirve sitemap.xml y robots.txt en la raíz, sin sesión', async () => {
+    const sitemap = await request(app.getHttpServer()).get('/sitemap.xml').expect(200);
+    expect(sitemap.headers['content-type']).toContain('application/xml');
+    expect(sitemap.text).toContain('<urlset');
+    expect(sitemap.text).toContain('/libro/');
+    const robots = await request(app.getHttpServer()).get('/robots.txt').expect(200);
+    expect(robots.headers['content-type']).toContain('text/plain');
+    expect(robots.text).toContain('Sitemap:');
   });
 
   it.each([

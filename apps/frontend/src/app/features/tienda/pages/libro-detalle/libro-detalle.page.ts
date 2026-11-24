@@ -1,6 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CurrencyPipe } from '@angular/common';
+import { SeoService } from '@core/seo/seo.service';
 import { CatalogoService } from '@domain/catalogo/catalogo.service';
 import { BookCardComponent } from '../../components/book-card/book-card.component';
 import { StatusBadgeComponent } from '@shared/ui/status-badge/status-badge.component';
@@ -28,6 +36,7 @@ export class LibroDetallePage {
   private readonly router = inject(Router);
   private readonly catalogoService = inject(CatalogoService);
   private readonly carritoService = inject(CarritoService);
+  private readonly seo = inject(SeoService);
   readonly deseos = inject(ListaDeseosService);
 
   libro = signal<Libro | null>(null);
@@ -46,6 +55,7 @@ export class LibroDetallePage {
   disponible = computed(() => (this.libro()?.stockActual ?? 0) > 0);
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.seo.restablecer());
     this.route.paramMap.subscribe((params) => {
       const id = params.get('id');
       if (id) this.cargar(id);
@@ -72,12 +82,14 @@ export class LibroDetallePage {
     this.catalogoService.obtenerLibro(id).subscribe({
       next: (libro) => {
         this.libro.set(libro);
+        this.seo.libro(libro);
         this.cargando.set(false);
         this.cargarSugeridos(libro);
       },
       error: () => {
         this.cargando.set(false);
         this.noEncontrado.set(true);
+        this.seo.restablecer();
       },
     });
   }
