@@ -128,14 +128,14 @@ export const CONTENIDO_LEGAL: Record<Documento, ContenidoLegal> = {
       {
         titulo: '3. Finalidades adicionales',
         parrafos: [
-          'Enviarte avisos sobre el estado de tus pedidos y comunicaciones de la tienda. Puedes oponerte a estas finalidades en cualquier momento escribiéndonos; no afecta tus compras.',
+          'No usamos tus datos para publicidad ni para enviarte promociones. El estado de tus pedidos lo consultas en Mi cuenta.',
         ],
       },
       {
         titulo: '4. Con quién compartimos tus datos',
         lista: [
           'Stripe, para procesar los pagos con tarjeta.',
-          'Servicios de correo electrónico, para enviarte avisos.',
+          'Servicios de correo electrónico, solo para avisos de seguridad de tu cuenta (recuperar tu contraseña o cuenta bloqueada) si registraste un correo.',
           'Paqueterías, cuando eliges envío a domicilio (nombre, teléfono y dirección).',
           'Autoridades, cuando la ley lo exija.',
         ],
