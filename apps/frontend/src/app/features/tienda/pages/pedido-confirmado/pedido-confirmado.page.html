@@ -5,6 +5,9 @@
     <p>Crea tu cuenta con el mismo teléfono para ver tu pedido y los puntos que acumulaste.</p>
   }
   <div class="pedido-confirmado__acciones">
+    @if (comprobante()) {
+      <button type="button" class="btn-outline" (click)="imprimir()">Imprimir comprobante</button>
+    }
     @if (auth.isCliente()) {
       <a routerLink="/cuenta/compras" class="btn-primary">Ver mis compras</a>
     } @else {

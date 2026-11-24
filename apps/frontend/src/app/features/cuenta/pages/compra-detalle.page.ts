@@ -6,6 +6,8 @@ import { PedidosService } from '@domain/pedidos/pedidos.service';
 import { PedidoLinea } from '@domain/pedidos/pedido.model';
 import { PedidoTrackerComponent } from '../components/pedido-tracker/pedido-tracker.component';
 import { claseEstado, etiquetaEstado, numeroOrden } from '@domain/pedidos/pedido-estado';
+import { ToastService } from '@core/toast/toast.service';
+import { comprobanteDePedido, imprimirComprobante } from '@shared/utils/comprobante';
 import { ListaSkeletonComponent } from '@shared/ui/skeleton/lista-skeleton.component';
 
 @Component({
@@ -27,6 +29,9 @@ import { ListaSkeletonComponent } from '@shared/ui/skeleton/lista-skeleton.compo
               <h1 class="font-display">Orden N. {{ orden(pedido) }}</h1>
             </div>
             <p class="cuenta-hint">Realizado el {{ pedido.fecha | date: 'dd/MM/yyyy HH:mm' }}</p>
+            <button type="button" class="btn-outline" (click)="imprimir(pedido)">
+              Imprimir comprobante
+            </button>
 
             @if (pedido.origen !== 'tienda') {
               <app-pedido-tracker
@@ -132,6 +137,13 @@ import { ListaSkeletonComponent } from '@shared/ui/skeleton/lista-skeleton.compo
 export class CompraDetallePage {
   private readonly pedidosService = inject(PedidosService);
   private readonly cuenta = inject(CuentaService);
+  private readonly toast = inject(ToastService);
+
+  imprimir(pedido: PedidoLinea): void {
+    if (!imprimirComprobante(comprobanteDePedido(pedido))) {
+      this.toast.error('El navegador bloqueó la ventana. Permite las ventanas emergentes.');
+    }
+  }
 
   pedido = signal<PedidoLinea | null>(null);
   cargando = signal(true);

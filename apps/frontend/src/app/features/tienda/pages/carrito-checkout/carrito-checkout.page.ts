@@ -21,6 +21,7 @@ import { DireccionEntrega, TipoEntrega, TotalesCheckout } from '@domain/pedidos/
 import { token, esOscuro } from '@core/theme/theme.service';
 import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
 import { DialogComponent } from '@shared/ui/dialog/dialog.component';
+import { comprobanteDeCheckout } from '@shared/utils/comprobante';
 import { AceptarTerminosComponent } from '@shared/ui/aceptar-terminos/aceptar-terminos.component';
 
 type Paso = 1 | 2 | 3;
@@ -322,13 +323,19 @@ export class CarritoCheckoutPage {
           }
           if (paymentIntent?.status === 'succeeded') {
             // Sin depender del webhook: el backend verifica el pago con Stripe y crea el pedido.
-            const irAConfirmacion = () => {
+            const irAConfirmacion = (pedidoId: string | null) => {
+              const comprobante = comprobanteDeCheckout(
+                pedidoId,
+                this.carrito().items,
+                resultado.totales,
+                this.tipoEntrega(),
+              );
               this.carritoService.limpiarLocal();
-              this.router.navigate(['/carrito/confirmacion']);
+              this.router.navigate(['/carrito/confirmacion'], { state: { comprobante } });
             };
             this.pedidosService.confirmarPago(paymentIntent.id).subscribe({
-              next: irAConfirmacion,
-              error: irAConfirmacion,
+              next: (r) => irAConfirmacion(r.pedidoId),
+              error: () => irAConfirmacion(null),
             });
             return;
           }

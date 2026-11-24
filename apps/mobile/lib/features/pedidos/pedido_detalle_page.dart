@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../core/format/fecha.dart';
 import '../../core/format/moneda.dart';
 import '../../core/http/api_exception.dart';
 import '../../core/theme/app_colors.dart';
+import '../../domain/pedidos/comprobante.dart';
 import '../../domain/pedidos/pedido.dart';
 import '../../domain/pedidos/pedidos_service.dart';
 import '../../widgets/chip_estado.dart';
@@ -26,6 +28,20 @@ class PedidoDetallePage extends ConsumerWidget {
     final pedido = ref.watch(pedidoProvider((origen, id)));
     return Scaffold(
       appBar: AppBar(
+        actions: [
+          if (pedido.hasValue)
+            IconButton(
+              icon: const Icon(Icons.ios_share),
+              tooltip: 'Compartir comprobante',
+              onPressed: () => SharePlus.instance.share(
+                ShareParams(
+                  text: comprobanteTexto(pedido.requireValue),
+                  subject:
+                      'Comprobante BiblioHub #${pedido.requireValue.numeroOrden}',
+                ),
+              ),
+            ),
+        ],
         title: Text(
           pedido.hasValue
               ? (pedido.requireValue.esTienda

@@ -18,6 +18,7 @@ import { PedidosService } from '@domain/pedidos/pedidos.service';
 import { TipoEntrega, TotalesCheckout } from '@domain/pedidos/pedido.model';
 import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
 import { RecomendadosComponent } from '../../components/recomendados/recomendados.component';
+import { comprobanteDeCheckout } from '@shared/utils/comprobante';
 import { AceptarTerminosComponent } from '@shared/ui/aceptar-terminos/aceptar-terminos.component';
 
 /**
@@ -187,13 +188,18 @@ export class CheckoutInvitadoPage {
     }
 
     // Sin depender del webhook: el backend verifica el pago con Stripe y crea el pedido.
-    const terminar = () => {
+    const items = this.carrito().items;
+    const totales = this.totales();
+    const terminar = (pedidoId: string | null) => {
+      const comprobante = totales
+        ? comprobanteDeCheckout(pedidoId, items, totales, this.tipoEntrega())
+        : undefined;
       this.carritoService.vaciarInvitado();
-      this.router.navigate(['/carrito/confirmacion']);
+      this.router.navigate(['/carrito/confirmacion'], { state: { comprobante } });
     };
     this.pedidosService.confirmarPagoInvitado(paymentIntent.id).subscribe({
-      next: terminar,
-      error: terminar,
+      next: (r) => terminar(r.pedidoId),
+      error: () => terminar(null),
     });
   }
 }
