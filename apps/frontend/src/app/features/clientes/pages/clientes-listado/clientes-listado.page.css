@@ -4,64 +4,6 @@
   gap: 20px;
 }
 
-.clientes-listado__avatar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 4px;
-}
-
-.clientes-listado__avatar div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.clientes-listado__avatar-meta {
-  font-family: var(--font-ui);
-  font-size: 12px;
-  color: var(--color-gris-oscuro);
-}
-
-.clientes-listado__error {
-  color: var(--color-error-texto);
-  font-size: 14px;
-  margin: 0 0 4px;
-}
-
-.field--checkbox label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 400;
-  cursor: pointer;
-}
-
-.field--checkbox input {
-  width: auto;
-}
-
-.ajuste-puntos__tipos {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.clientes-listado__hist-fila {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--color-beige);
-  font-family: var(--font-ui);
-  font-size: 14px;
-}
-
-.clientes-listado__hist-fila:last-child {
-  border-bottom: none;
-}
-
-.clientes-listado__hist-meta {
-  display: block;
-  color: var(--color-gris-claro);
-  font-size: 12px;
+a.link-btn {
+  text-decoration: none;
 }

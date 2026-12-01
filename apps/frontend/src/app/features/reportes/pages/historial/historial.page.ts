@@ -2,7 +2,7 @@ import { SkeletonComponent } from '@shared/ui/skeleton/skeleton.component';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CambioOrden, DataTableComponent } from '@shared/ui/data-table/data-table.component';
 import { DataTableColumn } from '@shared/ui/data-table/data-table.model';
 import { StatCardComponent } from '@shared/ui/stat-card/stat-card.component';
@@ -63,11 +63,16 @@ export class HistorialVentasPage {
   private readonly ventas = inject(VentasService);
   private readonly pedidos = inject(PedidosService);
 
-  desde = signal(iso(new Date(Date.now() - 29 * 86_400_000)));
-  hasta = signal(iso(new Date()));
+  // Enlaces desde otras pantallas (p. ej. la ficha de un cliente): ?busqueda=<folio o teléfono>
+  // abre el historial ya filtrado y sin límite de fechas.
+  private readonly busquedaInicial =
+    inject(ActivatedRoute).snapshot.queryParamMap.get('busqueda') ?? '';
+
+  desde = signal(this.busquedaInicial ? '' : iso(new Date(Date.now() - 29 * 86_400_000)));
+  hasta = signal(this.busquedaInicial ? '' : iso(new Date()));
   canal = signal('');
   estado = signal('');
-  busqueda = signal('');
+  busqueda = signal(this.busquedaInicial);
   orden = signal<CambioOrden<VentaHistorial>>({ key: 'fecha', direccion: 'desc' });
   page = signal(1);
 

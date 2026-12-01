@@ -1,0 +1,243 @@
+<section class="cliente">
+  <a class="cliente__volver" routerLink="/clientes">← Clientes</a>
+
+  @if (cargando()) {
+    <p role="status">Cargando cliente…</p>
+  } @else if (noEncontrado() || !cliente()) {
+    <app-empty-state icono="usuarios" title="No se encontró el cliente" />
+  } @else {
+    @let c = cliente()!;
+
+    <div class="cliente__layout">
+      <aside class="cliente__ficha cliente__tarjeta" aria-label="Ficha del cliente">
+        <app-kodama-avatar [semilla]="c.id" [size]="88" />
+        <h1 class="font-display">{{ c.nombre ?? 'Solo teléfono' }}</h1>
+        <dl class="cliente__datos">
+          <div>
+            <dt>Teléfono</dt>
+            <dd>{{ c.telefono }}</dd>
+          </div>
+          <div>
+            <dt>Correo</dt>
+            <dd>{{ c.email ?? '—' }}</dd>
+          </div>
+          <div>
+            <dt>Cliente desde</dt>
+            <dd>{{ c.fechaRegistro | date: 'dd/MM/yyyy' }}</dd>
+          </div>
+          <div>
+            <dt>Cuenta en línea</dt>
+            <dd [class.cell-danger]="!c.cuentaActiva">
+              {{ c.cuentaActiva ? 'Activa' : 'Inactiva' }}
+            </dd>
+          </div>
+        </dl>
+        <div class="cliente__saldo" role="status">
+          <span>Saldo de puntos</span>
+          <strong class="font-display">{{ c.puntosSaldo }}</strong>
+        </div>
+      </aside>
+
+      <div class="cliente__principal">
+        @if (!auth.isCajero()) {
+          <form
+            class="cliente__tarjeta"
+            [formGroup]="editarForm"
+            (ngSubmit)="guardarEdicion()"
+            aria-labelledby="titulo-datos"
+          >
+            <h2 id="titulo-datos" class="font-display">Datos del cliente</h2>
+
+            @if (errorEdicion()) {
+              <p class="cliente__error" role="alert">{{ errorEdicion() }}</p>
+            }
+
+            <div class="cliente__campos">
+              <div class="field">
+                <label for="nombre">Nombre</label>
+                <input
+                  id="nombre"
+                  type="text"
+                  formControlName="nombre"
+                  placeholder="Aún sin nombre (cliente solo teléfono)"
+                />
+              </div>
+              <div class="field">
+                <label for="telefono">Teléfono</label>
+                <input id="telefono" type="tel" formControlName="telefono" maxlength="10" />
+                @if (editarForm.controls.telefono.touched && editarForm.controls.telefono.invalid) {
+                  <span class="cliente__ayuda">Debe tener 10 dígitos.</span>
+                }
+              </div>
+              <div class="field">
+                <label for="email">Correo</label>
+                <input id="email" type="email" formControlName="email" />
+              </div>
+              <div class="field field--checkbox">
+                <label for="cuentaActiva">
+                  <input id="cuentaActiva" type="checkbox" formControlName="cuentaActiva" />
+                  Cuenta activa
+                </label>
+              </div>
+            </div>
+
+            <div class="cliente__acciones">
+              <button
+                type="submit"
+                class="btn-primary"
+                [disabled]="editarForm.invalid || editarForm.pristine || guardandoEdicion()"
+              >
+                {{ guardandoEdicion() ? 'Guardando…' : 'Guardar cambios' }}
+              </button>
+            </div>
+          </form>
+
+          <form
+            class="cliente__tarjeta mov__form"
+            [formGroup]="ajusteForm"
+            (ngSubmit)="ajustarPuntos()"
+            aria-labelledby="titulo-ajuste"
+          >
+            <h2 id="titulo-ajuste" class="font-display">Ajustar puntos</h2>
+
+            <fieldset class="mov__tipos cliente__tipos">
+              <legend>Tipo de ajuste</legend>
+              <button
+                type="button"
+                class="mov__tipo mov__tipo--entrada"
+                [class.is-activo]="tipoAjuste() === 'ganado'"
+                [attr.aria-pressed]="tipoAjuste() === 'ganado'"
+                (click)="elegirTipoAjuste('ganado')"
+              >
+                <span class="mov__tipo-simbolo" aria-hidden="true">+</span>
+                <span class="mov__tipo-titulo">Sumar</span>
+                <span class="mov__tipo-detalle">Puntos ganados</span>
+              </button>
+              <button
+                type="button"
+                class="mov__tipo mov__tipo--salida"
+                [class.is-activo]="tipoAjuste() === 'canjeado'"
+                [attr.aria-pressed]="tipoAjuste() === 'canjeado'"
+                (click)="elegirTipoAjuste('canjeado')"
+              >
+                <span class="mov__tipo-simbolo" aria-hidden="true">−</span>
+                <span class="mov__tipo-titulo">Restar</span>
+                <span class="mov__tipo-detalle">Puntos canjeados</span>
+              </button>
+            </fieldset>
+
+            <div class="mov__cantidad">
+              <label for="ajustePuntos">Cantidad</label>
+              <div class="mov__stepper">
+                <button type="button" aria-label="Disminuir cantidad" (click)="cambiarCantidad(-1)">
+                  −
+                </button>
+                <input id="ajustePuntos" type="number" min="1" formControlName="puntos" />
+                <button type="button" aria-label="Aumentar cantidad" (click)="cambiarCantidad(1)">
+                  +
+                </button>
+              </div>
+            </div>
+
+            <div class="mov__resultado" [class.is-negativo]="saldoNegativo()" role="status">
+              <span>Saldo resultante</span>
+              <span class="mov__flujo">
+                {{ c.puntosSaldo }}
+                <span aria-hidden="true">→</span>
+                <strong class="font-display">{{ saldoResultante() }}</strong>
+                <span
+                  class="mov__delta"
+                  [class.mov__delta--pos]="deltaAjuste() > 0"
+                  [class.mov__delta--neg]="deltaAjuste() < 0"
+                >
+                  ({{ deltaAjuste() > 0 ? '+' : '' }}{{ deltaAjuste() }})
+                </span>
+              </span>
+              @if (saldoNegativo()) {
+                <span class="mov__alerta">El saldo no puede quedar en negativo.</span>
+              }
+            </div>
+
+            <div class="mov__motivo">
+              <label for="ajusteConcepto">Concepto (opcional)</label>
+              <input id="ajusteConcepto" type="text" formControlName="concepto" maxlength="200" />
+              <div class="chips">
+                @for (m of motivosSugeridos(); track m) {
+                  <button type="button" class="chip" (click)="usarMotivo(m)">{{ m }}</button>
+                }
+              </div>
+            </div>
+
+            @if (errorAjuste()) {
+              <p class="cliente__error" role="alert">{{ errorAjuste() }}</p>
+            }
+
+            <div class="cliente__acciones">
+              <button
+                type="submit"
+                class="btn-primary"
+                [disabled]="ajusteForm.invalid || guardandoAjuste() || saldoNegativo()"
+              >
+                {{ guardandoAjuste() ? 'Aplicando…' : 'Aplicar ajuste' }}
+              </button>
+            </div>
+          </form>
+        }
+      </div>
+    </div>
+
+    <section class="cliente__tarjeta" aria-labelledby="titulo-historial">
+      <div class="cliente__historial-cabecera">
+        <h2 id="titulo-historial" class="font-display">Historial</h2>
+        @if (!auth.isCajero()) {
+          <a
+            class="cliente__enlace"
+            routerLink="/reportes/historial"
+            [queryParams]="{ busqueda: c.telefono }"
+            >Ver ventas y pedidos en el historial →</a
+          >
+        }
+      </div>
+
+      <app-section-tabs
+        etiqueta="Secciones de historial"
+        [pestanas]="pestanas"
+        [activa]="pestana()"
+        (cambio)="cambiarPestana($event)"
+      />
+
+      @switch (pestana()) {
+        @case ('puntos') {
+          <app-data-table
+            [columns]="columnasPuntos"
+            [data]="movimientos() ?? []"
+            [loading]="cargandoHist()"
+            trackByKey="id"
+          >
+            <app-empty-state emptyState icono="deseos" title="Aún no tiene movimientos de puntos" />
+          </app-data-table>
+        }
+        @case ('compras') {
+          <app-data-table
+            [columns]="columnasCompras"
+            [data]="compras() ?? []"
+            [loading]="cargandoHist()"
+            trackByKey="id"
+          >
+            <app-empty-state emptyState icono="registros" title="Aún no tiene compras en tienda" />
+          </app-data-table>
+        }
+        @case ('pedidos') {
+          <app-data-table
+            [columns]="columnasPedidos"
+            [data]="pedidosLinea() ?? []"
+            [loading]="cargandoHist()"
+            trackByKey="id"
+          >
+            <app-empty-state emptyState icono="pedidos" title="Aún no tiene pedidos en línea" />
+          </app-data-table>
+        }
+      }
+    </section>
+  }
+</section>
