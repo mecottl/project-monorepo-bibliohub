@@ -33,13 +33,13 @@ cobro real en Stripe en modo test y su reembolso. El último resultado queda en
 
 ## 3. Casos de aceptación con interfaz (para ejecutar con un usuario)
 
-Se ejecutan con el sistema en marcha, anotando el resultado y guardando una captura. La columna
-«Desarrollo» indica lo que ya se comprobó durante el desarrollo; la aceptación solo se da con la
-firma del usuario.
+Se ejecutan con el sistema en marcha, anotando el resultado y guardando una captura como evidencia
+(anexo del reporte final). La columna «Desarrollo» indica lo que ya se comprobó mientras se construía;
+«Ejecución» se llena al recorrer el caso con un usuario.
 
 ### Web
 
-| ID | Caso | Pasos | Resultado esperado | Desarrollo | Aceptación |
+| ID | Caso | Pasos | Resultado esperado | Desarrollo | Ejecución |
 |---|---|---|---|---|---|
 | WEB-01 | Registro con aceptación de términos | Abrir «Crear cuenta», llenar teléfono y contraseña | «Crear cuenta» sigue deshabilitado hasta marcar la casilla de términos | ✔ | ☐ |
 | WEB-02 | Búsqueda en la tienda | Buscar por título, autor y género; abrir una ficha | Resultados correctos; la ficha muestra «Quienes compraron esto también compraron» | ✔ | ☐ |
@@ -54,7 +54,7 @@ firma del usuario.
 
 ### Móvil (Android)
 
-| ID | Caso | Pasos | Resultado esperado | Desarrollo | Aceptación |
+| ID | Caso | Pasos | Resultado esperado | Desarrollo | Ejecución |
 |---|---|---|---|---|---|
 | MOV-01 | Registro e inicio de sesión | Crear cuenta y volver a entrar | Sesión persistente | ✔ | ☐ |
 | MOV-02 | Catálogo | Buscar por título y filtrar por género | Resultados paginados y portadas | ✔ | ☐ |
@@ -63,13 +63,3 @@ firma del usuario.
 | MOV-05 | Mis pedidos | Abrir un pedido en línea y una compra en tienda | Línea de tiempo y totales; botón de compartir comprobante | ✔ (compartir: pendiente) | ☐ |
 | MOV-06 | Cuenta | Revisar puntos, direcciones y contraseña | Datos coherentes con la web | ✔ | ☐ |
 | MOV-07 | Lista de deseos | Marcar con corazón y mover al carrito | Se refleja en la lista | ✔ | ☐ |
-
-## 4. Formato de aceptación
-
-| Campo | Valor |
-|---|---|
-| Sistema / versión | BiblioHub, rama `develop` |
-| Casos ejecutados | _/_ |
-| Observaciones | |
-| Nombre y firma de quien acepta | |
-| Fecha | |
