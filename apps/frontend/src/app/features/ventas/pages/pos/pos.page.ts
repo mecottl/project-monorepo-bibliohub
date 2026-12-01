@@ -8,6 +8,7 @@ import { ClientesService } from '@domain/clientes/clientes.service';
 import { ConsultaTelefono } from '@domain/clientes/cliente.model';
 import { VentasService } from '@domain/ventas/ventas.service';
 import { CreateVentaPayload, Venta } from '@domain/ventas/venta.model';
+import { calcularCambio } from '@shared/utils/cambio';
 
 interface ItemCarrito {
   libro: Libro;
@@ -87,7 +88,19 @@ export class PosPage {
     this.carrito().reduce((acc, item) => acc + Number(item.libro.precioVenta) * item.cantidad, 0),
   );
 
-  puedeCobrar = computed(() => this.carrito().length > 0 && !this.cobrando());
+  // Efectivo: lo que entrega el cliente y el cambio a devolver (null mientras no cubra el total).
+  efectivoRecibido = signal('');
+  cambio = computed(() => calcularCambio(this.efectivoRecibido(), this.totalAPagar()));
+  // Snapshot para el comprobante: se limpia el formulario al confirmar la venta.
+  ultimoRecibido = signal<number | null>(null);
+  ultimoCambio = signal<number | null>(null);
+
+  puedeCobrar = computed(
+    () =>
+      this.carrito().length > 0 &&
+      !this.cobrando() &&
+      (this.medioPago() === 'tarjeta' || this.cambio() !== null),
+  );
 
   buscar(termino: string): void {
     this.buscoAlgunaVez.set(true);
@@ -243,6 +256,12 @@ export class PosPage {
       next: (venta) => {
         this.cobrando.set(false);
         this.ventaConfirmada.set(venta);
+        const esEfectivo = payload.medioPago === 'efectivo';
+        this.ultimoRecibido.set(
+          esEfectivo ? Number(this.efectivoRecibido().replace(',', '.')) : null,
+        );
+        this.ultimoCambio.set(esEfectivo ? this.cambio() : null);
+        this.efectivoRecibido.set('');
         this.ultimosItems.set(this.carrito());
         this.clienteTelefonoVenta.set(this.clienteTelefono() || null);
         this.carrito.set([]);

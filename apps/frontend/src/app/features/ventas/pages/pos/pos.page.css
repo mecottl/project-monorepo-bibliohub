@@ -197,6 +197,25 @@
   margin: 4px 0;
 }
 
+.pos__efectivo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pos__efectivo label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pos__cambio {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-cafe-oscuro);
+}
+
 .pos__medio-pago {
   display: flex;
   gap: 24px;

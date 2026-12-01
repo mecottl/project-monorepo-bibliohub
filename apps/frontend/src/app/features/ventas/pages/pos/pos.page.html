@@ -52,6 +52,12 @@
         }
         <dt class="ticket__total-label">Total</dt>
         <dd class="ticket__total-valor">${{ venta.total }}</dd>
+        @if (ultimoRecibido() !== null) {
+          <dt>Efectivo recibido</dt>
+          <dd>${{ ultimoRecibido()!.toFixed(2) }}</dd>
+          <dt>Cambio</dt>
+          <dd>${{ (ultimoCambio() ?? 0).toFixed(2) }}</dd>
+        }
       </dl>
 
       @if (venta.puntosGanados > 0 && clienteTelefonoVenta()) {
@@ -255,6 +261,31 @@
             Tarjeta
           </label>
         </div>
+
+        @if (medioPago() === 'efectivo' && carrito().length > 0) {
+          <div class="pos__efectivo">
+            <label for="pos-efectivo-recibido">Efectivo recibido</label>
+            <input
+              id="pos-efectivo-recibido"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              placeholder="0.00"
+              [value]="efectivoRecibido()"
+              [disabled]="cobrando()"
+              (input)="efectivoRecibido.set($any($event.target).value)"
+            />
+            @if (efectivoRecibido()) {
+              <p class="pos__cambio" role="status">
+                @if (cambio() !== null) {
+                  Cambio: ${{ cambio()!.toFixed(2) }}
+                } @else {
+                  El efectivo no cubre el total.
+                }
+              </p>
+            }
+          </div>
+        }
 
         @if (errorMensaje()) {
           <p class="pos__error" role="alert">{{ errorMensaje() }}</p>
