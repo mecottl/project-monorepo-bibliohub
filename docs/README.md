@@ -14,6 +14,3 @@ residencia (anexos, reportes, plantillas) no están aquí: viven en la carpeta d
 
 El esquema de la base de datos está en `db/bibliohub_estructura.sql`; es más confiable que cualquier
 descripción aparte.
-
-`informe/` guarda el borrador de trabajo del reporte final de residencia mientras se redacta; la
-versión que se entrega es la de Drive.
