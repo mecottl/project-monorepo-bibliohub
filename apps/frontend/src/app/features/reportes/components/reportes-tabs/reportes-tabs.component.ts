@@ -14,6 +14,8 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
         >Resumen</a
       >
       <a routerLink="/reportes/historial" routerLinkActive="is-active">Historial de ventas</a>
+      <a routerLink="/reportes/rotacion" routerLinkActive="is-active">Rotación de inventario</a>
+      <a routerLink="/reportes/lealtad" routerLinkActive="is-active">Lealtad</a>
     </nav>
   `,
   styles: `

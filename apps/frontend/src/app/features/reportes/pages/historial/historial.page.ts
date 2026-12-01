@@ -10,6 +10,7 @@ import { ConfirmModalComponent } from '@shared/ui/confirm-modal/confirm-modal.co
 import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
 import { DrawerComponent } from '@shared/ui/drawer/drawer.component';
 import { exportarExcel } from '@shared/utils/excel/excel-export';
+import { imprimirReporte, seccion } from '@shared/utils/reporte-pdf';
 import { ReportesTabsComponent } from '../../components/reportes-tabs/reportes-tabs.component';
 import { ReportesService } from '@domain/reportes/reportes.service';
 import { VentasService } from '@domain/ventas/ventas.service';
@@ -207,6 +208,24 @@ export class HistorialVentasPage {
   exportar(): void {
     this.reportes.historialVentas(this.parametros(1000, 1)).subscribe((r) => {
       exportarExcel(`historial-ventas_${this.desde()}_${this.hasta()}`, this.columnas, r.data);
+    });
+  }
+
+  exportarPdf(): void {
+    this.reportes.historialVentas(this.parametros(1000, 1)).subscribe((r) => {
+      const ok = imprimirReporte({
+        titulo: 'Historial de ventas',
+        subtitulo: `Del ${this.desde()} al ${this.hasta()}`,
+        resumen: [
+          ['Ventas', String(r.resumen.ventas)],
+          ['Monto vendido', `$${r.resumen.monto.toFixed(2)}`],
+          ['Ticket promedio', `$${r.resumen.ticketPromedio.toFixed(2)}`],
+          ['Canceladas', String(r.resumen.canceladas)],
+        ],
+        secciones: [seccion('Ventas', this.columnas, r.data)],
+      });
+      if (!ok)
+        this.error.set('El navegador bloqueó la ventana del PDF; permite las ventanas emergentes.');
     });
   }
 

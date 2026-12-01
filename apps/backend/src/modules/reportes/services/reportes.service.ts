@@ -6,9 +6,13 @@ import {
   LibroMasVendido,
   VentasPorDia,
   HistorialVentas,
+  ResumenVentasPeriodo,
+  LibroRotacion,
+  ClienteActivo,
 } from '../interfaces/reportes.interface';
 
 const DIAS_DEFAULT = 30;
+const DIAS_ROTACION = 90;
 
 @Injectable()
 export class ReportesService {
@@ -156,6 +160,113 @@ export class ReportesService {
         ticketPromedio: ventas ? monto / ventas : 0,
       },
     };
+  }
+
+  // Resumen del período con los mismos datos que `ventasPorPeriodo` (ventas de tienda completadas).
+  async resumenVentas(fechaDesde?: string, fechaHasta?: string): Promise<ResumenVentasPeriodo> {
+    const desde = fechaDesde ?? this.haceDias(DIAS_DEFAULT);
+    const hasta = fechaHasta ?? this.hoy();
+    const rango = `v.estado = 'completada' AND v.fecha >= $1::date AND v.fecha < ($2::date + interval '1 day')`;
+
+    const [r] = await this.dataSource.query(
+      `SELECT COUNT(*)::int AS ventas, COALESCE(SUM(v.total), 0) AS monto FROM venta v WHERE ${rango}`,
+      [desde, hasta],
+    );
+    const top = await this.dataSource.query(
+      `SELECT l.titulo, SUM(d.cantidad)::int AS unidades, SUM(d.subtotal_linea) AS ingresos
+         FROM detalle_venta d
+         JOIN venta v ON v.id = d.venta_id
+         JOIN libro l ON l.id = d.libro_id
+        WHERE ${rango}
+        GROUP BY l.id, l.titulo
+        ORDER BY unidades DESC, ingresos DESC
+        LIMIT 5`,
+      [desde, hasta],
+    );
+    const monto = Number(r.monto);
+    return {
+      ventas: r.ventas,
+      monto,
+      promedio: r.ventas ? monto / r.ventas : 0,
+      masVendidos: top.map((t: Record<string, unknown>) => ({
+        titulo: t['titulo'] as string,
+        unidades: t['unidades'] as number,
+        ingresos: Number(t['ingresos']),
+      })),
+    };
+  }
+
+  // Rotación: unidades vendidas en el período (tienda completadas + pedidos en línea pagados no
+  // cancelados), de menor a mayor. Existencia baja = stock_actual <= stock_minimo.
+  async rotacionInventario(
+    fechaDesde?: string,
+    fechaHasta?: string,
+    categoriaId?: string,
+  ): Promise<LibroRotacion[]> {
+    const desde = fechaDesde ?? this.haceDias(DIAS_ROTACION);
+    const hasta = fechaHasta ?? this.hoy();
+    const params: unknown[] = [desde, hasta];
+    let filtroCategoria = '';
+    if (categoriaId) {
+      params.push(categoriaId);
+      filtroCategoria = `AND l.categoria_id = $3`;
+    }
+    const filas = await this.dataSource.query(
+      `WITH vendidas AS (
+         SELECT d.libro_id, SUM(d.cantidad) AS unidades
+           FROM detalle_venta d JOIN venta v ON v.id = d.venta_id
+          WHERE v.estado = 'completada' AND v.fecha >= $1::date AND v.fecha < ($2::date + interval '1 day')
+          GROUP BY d.libro_id
+         UNION ALL
+         SELECT d.libro_id, SUM(d.cantidad)
+           FROM detalle_pedido_linea d JOIN pedido_linea p ON p.id = d.pedido_linea_id
+          WHERE p.estado <> 'cancelado' AND p.estado_pago = 'pagado'
+            AND p.fecha >= $1::date AND p.fecha < ($2::date + interval '1 day')
+          GROUP BY d.libro_id
+       )
+       SELECT l.id, l.isbn, l.titulo, c.nombre AS categoria,
+              l.stock_actual AS existencia, l.stock_minimo AS "stockMinimo",
+              (l.stock_actual <= l.stock_minimo) AS "existenciaBaja",
+              COALESCE(SUM(v.unidades), 0)::int AS "unidadesVendidas",
+              (l.stock_actual * l.precio_costo) AS "valorInventario"
+         FROM libro l
+         LEFT JOIN categoria c ON c.id = l.categoria_id
+         LEFT JOIN vendidas v ON v.libro_id = l.id
+        WHERE l.activo = true ${filtroCategoria}
+        GROUP BY l.id, c.nombre
+        ORDER BY "unidadesVendidas" ASC, l.stock_actual DESC, l.titulo`,
+      params,
+    );
+    return filas.map((f: Record<string, unknown>) => ({
+      ...f,
+      valorInventario: Number(f['valorInventario']),
+    }));
+  }
+
+  // Programa de lealtad: saldo recalculado desde transaccion_puntos (fuente de verdad), no del caché.
+  async clientesActivos(limite = 10): Promise<ClienteActivo[]> {
+    const filas = await this.dataSource.query(
+      `WITH saldo AS (
+         SELECT cliente_id,
+                SUM(CASE tipo WHEN 'ganado' THEN puntos ELSE -puntos END)::int AS puntos
+           FROM transaccion_puntos GROUP BY cliente_id
+       ),
+       compras AS (
+         SELECT cliente_id, id, fecha FROM venta WHERE estado = 'completada' AND cliente_id IS NOT NULL
+         UNION ALL
+         SELECT cliente_id, id, fecha FROM pedido_linea WHERE estado <> 'cancelado' AND estado_pago = 'pagado'
+       )
+       SELECT c.id, c.nombre, c.telefono, s.puntos,
+              COUNT(k.id)::int AS compras, MAX(k.fecha) AS "ultimaCompra"
+         FROM cliente c
+         JOIN saldo s ON s.cliente_id = c.id
+         LEFT JOIN compras k ON k.cliente_id = c.id
+        GROUP BY c.id, s.puntos
+        ORDER BY s.puntos DESC, compras DESC
+        LIMIT $1`,
+      [limite],
+    );
+    return filas;
   }
 
   private hoy(): string {

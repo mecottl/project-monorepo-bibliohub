@@ -19,14 +19,42 @@
       label="Monto total en el período"
       [value]="'$' + montoTotalPeriodo().toFixed(2)"
     />
+    <app-stat-card
+      label="Promedio por venta"
+      [value]="'$' + (resumen()?.promedio ?? 0).toFixed(2)"
+    />
   </div>
+
+  @if (avisoPdf()) {
+    <p class="reportes__aviso" role="alert">{{ avisoPdf() }}</p>
+  }
+
+  <section class="reportes__seccion">
+    <div class="reportes__seccion-header">
+      <h2 class="font-display">Cinco libros más vendidos del período</h2>
+      <button type="button" class="btn-outline" (click)="pdfVentasPeriodo()">
+        Descargar PDF del período
+      </button>
+    </div>
+    <app-data-table
+      [columns]="columnasTopPeriodo"
+      [data]="resumen()?.masVendidos ?? []"
+      [loading]="loading()"
+      trackByKey="titulo"
+    />
+  </section>
 
   <section class="reportes__seccion">
     <div class="reportes__seccion-header">
       <h2 class="font-display">Ventas por día</h2>
-      <button type="button" class="btn-outline" (click)="exportarVentasPorDia()">
-        Descargar Excel
-      </button>
+      <div class="reportes__descargas">
+        <button type="button" class="btn-outline" (click)="pdfVentasPeriodo()">
+          Descargar PDF
+        </button>
+        <button type="button" class="btn-outline" (click)="exportarVentasPorDia()">
+          Descargar Excel
+        </button>
+      </div>
     </div>
     <app-data-table
       [columns]="columnasVentasPorDia"
@@ -39,9 +67,12 @@
   <section class="reportes__seccion">
     <div class="reportes__seccion-header">
       <h2 class="font-display">Rendimiento por empleado</h2>
-      <button type="button" class="btn-outline" (click)="exportarRendimiento()">
-        Descargar Excel
-      </button>
+      <div class="reportes__descargas">
+        <button type="button" class="btn-outline" (click)="pdfRendimiento()">Descargar PDF</button>
+        <button type="button" class="btn-outline" (click)="exportarRendimiento()">
+          Descargar Excel
+        </button>
+      </div>
     </div>
     <app-data-table
       [columns]="columnasRendimiento"
@@ -54,9 +85,12 @@
   <section class="reportes__seccion">
     <div class="reportes__seccion-header">
       <h2 class="font-display">Libros más vendidos</h2>
-      <button type="button" class="btn-outline" (click)="exportarMasVendidos()">
-        Descargar Excel
-      </button>
+      <div class="reportes__descargas">
+        <button type="button" class="btn-outline" (click)="pdfMasVendidos()">Descargar PDF</button>
+        <button type="button" class="btn-outline" (click)="exportarMasVendidos()">
+          Descargar Excel
+        </button>
+      </div>
     </div>
     <app-data-table
       [columns]="columnasMasVendidos"

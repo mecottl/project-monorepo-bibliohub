@@ -25,3 +25,13 @@
 .reportes__seccion-header .btn-outline {
   width: auto;
 }
+
+.reportes__descargas {
+  display: flex;
+  gap: 8px;
+}
+
+.reportes__aviso {
+  margin: 0;
+  color: var(--color-error, #b3261e);
+}

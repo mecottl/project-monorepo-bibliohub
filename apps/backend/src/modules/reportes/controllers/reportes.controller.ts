@@ -3,6 +3,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { Roles } from '@common/auth/roles.decorator';
 import { ReportesService } from '../services/reportes.service';
 import { QueryHistorialVentasDto } from '../dto/query-historial-ventas.dto';
+import { QueryRotacionDto } from '../dto/query-rotacion.dto';
 import { QueryReporteVentasDto } from '../dto/query-reporte-ventas.dto';
 
 @ApiTags('reportes')
@@ -32,5 +33,27 @@ export class ReportesController {
   @Get('ventas')
   ventasPorPeriodo(@Query() query: QueryReporteVentasDto) {
     return this.reportesService.ventasPorPeriodo(query.fechaDesde, query.fechaHasta);
+  }
+
+  @Roles('admin')
+  @Get('ventas/resumen')
+  resumenVentas(@Query() query: QueryReporteVentasDto) {
+    return this.reportesService.resumenVentas(query.fechaDesde, query.fechaHasta);
+  }
+
+  @Roles('admin')
+  @Get('rotacion-inventario')
+  rotacionInventario(@Query() query: QueryRotacionDto) {
+    return this.reportesService.rotacionInventario(
+      query.fechaDesde,
+      query.fechaHasta,
+      query.categoriaId,
+    );
+  }
+
+  @Roles('admin')
+  @Get('clientes-activos')
+  clientesActivos() {
+    return this.reportesService.clientesActivos();
   }
 }

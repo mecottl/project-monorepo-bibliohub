@@ -3,7 +3,14 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '@core/api.config';
 import { HistorialQuery, HistorialVentas } from '@domain/reportes/historial.model';
-import { LibroMasVendido, RendimientoEmpleado, VentasPorDia } from '@domain/reportes/reporte.model';
+import {
+  ClienteActivo,
+  LibroMasVendido,
+  LibroRotacion,
+  RendimientoEmpleado,
+  ResumenVentasPeriodo,
+  VentasPorDia,
+} from '@domain/reportes/reporte.model';
 
 @Injectable({ providedIn: 'root' })
 export class ReportesService {
@@ -32,5 +39,24 @@ export class ReportesService {
     if (fechaDesde) params = params.set('fechaDesde', fechaDesde);
     if (fechaHasta) params = params.set('fechaHasta', fechaHasta);
     return this.http.get<VentasPorDia[]>(`${this.baseUrl}/ventas`, { params });
+  }
+
+  resumenVentas(fechaDesde: string, fechaHasta: string): Observable<ResumenVentasPeriodo> {
+    const params = new HttpParams().set('fechaDesde', fechaDesde).set('fechaHasta', fechaHasta);
+    return this.http.get<ResumenVentasPeriodo>(`${this.baseUrl}/ventas/resumen`, { params });
+  }
+
+  rotacionInventario(
+    fechaDesde: string,
+    fechaHasta: string,
+    categoriaId?: string,
+  ): Observable<LibroRotacion[]> {
+    let params = new HttpParams().set('fechaDesde', fechaDesde).set('fechaHasta', fechaHasta);
+    if (categoriaId) params = params.set('categoriaId', categoriaId);
+    return this.http.get<LibroRotacion[]>(`${this.baseUrl}/rotacion-inventario`, { params });
+  }
+
+  clientesActivos(): Observable<ClienteActivo[]> {
+    return this.http.get<ClienteActivo[]>(`${this.baseUrl}/clientes-activos`);
   }
 }

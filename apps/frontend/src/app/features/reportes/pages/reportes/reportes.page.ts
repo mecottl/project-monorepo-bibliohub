@@ -5,9 +5,15 @@ import { DataTableComponent } from '@shared/ui/data-table/data-table.component';
 import { StatCardComponent } from '@shared/ui/stat-card/stat-card.component';
 import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
 import { exportarExcel } from '@shared/utils/excel/excel-export';
+import { imprimirReporte, seccion } from '@shared/utils/reporte-pdf';
 import { ReportesTabsComponent } from '../../components/reportes-tabs/reportes-tabs.component';
 import { ReportesService } from '@domain/reportes/reportes.service';
-import { LibroMasVendido, RendimientoEmpleado, VentasPorDia } from '@domain/reportes/reporte.model';
+import {
+  LibroMasVendido,
+  RendimientoEmpleado,
+  ResumenVentasPeriodo,
+  VentasPorDia,
+} from '@domain/reportes/reporte.model';
 
 function hoyISO(): string {
   return new Date().toISOString().slice(0, 10);
@@ -38,7 +44,9 @@ export class ReportesPage {
   rendimiento = signal<RendimientoEmpleado[]>([]);
   masVendidos = signal<LibroMasVendido[]>([]);
   ventasPorDia = signal<VentasPorDia[]>([]);
+  resumen = signal<ResumenVentasPeriodo | null>(null);
   loading = signal(true);
+  avisoPdf = signal('');
 
   fechaDesde = signal(haceDiasISO(30));
   fechaHasta = signal(hoyISO());
@@ -84,6 +92,17 @@ export class ReportesPage {
     },
   ];
 
+  columnasTopPeriodo: DataTableColumn<ResumenVentasPeriodo['masVendidos'][number]>[] = [
+    { key: 'titulo', label: 'Libro' },
+    { key: 'unidades', label: 'Unidades', align: 'right' },
+    {
+      key: 'ingresos',
+      label: 'Ingresos',
+      align: 'right',
+      formatter: (value) => `$${Number(value).toFixed(2)}`,
+    },
+  ];
+
   constructor() {
     this.cargar();
   }
@@ -96,6 +115,9 @@ export class ReportesPage {
   }
 
   cargarVentasPorPeriodo(): void {
+    this.reportesService
+      .resumenVentas(this.fechaDesde(), this.fechaHasta())
+      .subscribe((data) => this.resumen.set(data));
     this.reportesService.ventasPorPeriodo(this.fechaDesde(), this.fechaHasta()).subscribe({
       next: (data) => {
         this.ventasPorDia.set(data);
@@ -129,5 +151,48 @@ export class ReportesPage {
 
   exportarMasVendidos(): void {
     exportarExcel('libros-mas-vendidos', this.columnasMasVendidos, this.masVendidos());
+  }
+
+  private abrirPdf(ok: boolean): void {
+    this.avisoPdf.set(
+      ok ? '' : 'El navegador bloqueó la ventana del PDF; permite las ventanas emergentes.',
+    );
+  }
+
+  pdfVentasPeriodo(): void {
+    const r = this.resumen();
+    this.abrirPdf(
+      imprimirReporte({
+        titulo: 'Reporte de ventas por período',
+        subtitulo: `Del ${this.fechaDesde()} al ${this.fechaHasta()} · ventas en tienda completadas`,
+        resumen: [
+          ['Ventas', String(r?.ventas ?? 0)],
+          ['Monto total', `$${(r?.monto ?? 0).toFixed(2)}`],
+          ['Promedio por venta', `$${(r?.promedio ?? 0).toFixed(2)}`],
+        ],
+        secciones: [
+          seccion('Ventas por día', this.columnasVentasPorDia, this.ventasPorDia()),
+          seccion('Cinco libros más vendidos', this.columnasTopPeriodo, r?.masVendidos ?? []),
+        ],
+      }),
+    );
+  }
+
+  pdfRendimiento(): void {
+    this.abrirPdf(
+      imprimirReporte({
+        titulo: 'Rendimiento por empleado',
+        secciones: [seccion('Empleados', this.columnasRendimiento, this.rendimiento())],
+      }),
+    );
+  }
+
+  pdfMasVendidos(): void {
+    this.abrirPdf(
+      imprimirReporte({
+        titulo: 'Libros más vendidos',
+        secciones: [seccion('Libros', this.columnasMasVendidos, this.masVendidos())],
+      }),
+    );
   }
 }
