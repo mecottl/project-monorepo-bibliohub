@@ -7,7 +7,7 @@ a través de pruebas unitarias, de integración y de aceptación con usuarios.*
 
 | Capa | Herramienta | Resultado | Qué cubre |
 |---|---|---|---|
-| Backend, unitarias | Jest | 18 suites, **89 pruebas** | Servicios de pagos y checkout (webhook, pago fallido, idempotencia), cuenta y tarjetas, SEO, recomendaciones, historial de precios, reportes, consulta de ISBN, importación de libros, corte de caja y seguridad de sesión |
+| Backend, unitarias | Jest | 20 suites, **101 pruebas** | Servicios de pagos y checkout (webhook, pago fallido, idempotencia), cuenta y tarjetas, SEO, recomendaciones, historial de precios, reportes, consulta de ISBN, importación de libros, corte de caja, devoluciones parciales y seguridad de sesión |
 | Backend, integración (e2e) | Jest + PostgreSQL | 2 suites, **22 pruebas** | Mapa de rutas con sus roles (acceso público, admin, cajero, cliente) y paridad con las funciones SQL (`confirmar_venta_pos`, `confirmar_pedido_linea`, `cancelar_venta`) |
 | Web | Vitest (Angular) | 13 archivos, **52 pruebas** | Aceptación de términos, páginas legales, etiquetas con código de barras, comprobantes, reportes en PDF, cambio en caja, ISBN, precios de proveedores, carrito y SEO |
 | Móvil | `flutter test` | **134 pruebas** | Modelos, autenticación, catálogo, carrito, checkout, pedidos, cuenta y lista de deseos |
@@ -17,7 +17,7 @@ unitarias, carga del esquema en un PostgreSQL y pruebas e2e.
 
 ## 2. Casos de aceptación automatizados (punta a punta por API)
 
-`node apps/backend/scripts/aceptacion.mjs` ejecuta 20 casos contra el backend en marcha, incluido un
+`node apps/backend/scripts/aceptacion.mjs` ejecuta 21 casos contra el backend en marcha, incluido un
 cobro real en Stripe en modo test y su reembolso. El último resultado queda en
 [`aceptacion-resultados.md`](aceptacion-resultados.md).
 
@@ -25,6 +25,7 @@ cobro real en Stripe en modo test y su reembolso. El último resultado queda en
 |---|---|
 | Inventario de libros | CA-INV-01 a 04: alta de libro, búsqueda por título, autor y género, entradas y salidas de stock, alerta de stock bajo |
 | Ventas en tienda física | CA-VEN-01 a 04: venta en efectivo con puntos, rechazo por stock insuficiente, canje de puntos, cancelación con reposición de stock y reverso de puntos |
+| Devoluciones | CA-DEV-01: devolución parcial con reposición de stock y reembolso proporcional en efectivo; no se puede devolver de más ni cancelar la venta completa después |
 | Caja | CA-CAJ-01 y 02: el POS exige turno abierto, apertura con fondo, corte con efectivo esperado, contado y diferencia, historial de cortes |
 | Clientes y programa de lealtad | CA-CLI-01 y 02: un cliente «solo teléfono» conserva sus puntos al registrarse en línea y ve su historial |
 | Compras en línea | CA-ONL-01 a 03: compra con tarjeta, seguimiento hasta la entrega, cancelación con reembolso en Stripe |

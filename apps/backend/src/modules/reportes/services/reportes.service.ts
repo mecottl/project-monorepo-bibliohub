@@ -9,6 +9,8 @@ import {
   ResumenVentasPeriodo,
   LibroRotacion,
   ClienteActivo,
+  ReporteDevoluciones,
+  FilaDevolucion,
 } from '../interfaces/reportes.interface';
 
 const DIAS_DEFAULT = 30;
@@ -241,6 +243,34 @@ export class ReportesService {
       ...f,
       valorInventario: Number(f['valorInventario']),
     }));
+  }
+
+  // Devoluciones parciales del período (ventas en tienda y pedidos en línea).
+  async devoluciones(fechaDesde?: string, fechaHasta?: string): Promise<ReporteDevoluciones> {
+    const desde = fechaDesde ?? this.haceDias(DIAS_DEFAULT);
+    const hasta = fechaHasta ?? this.hoy();
+    const filas = await this.dataSource.query(
+      `SELECT d.id, d.fecha, d.monto, d.medio_reembolso AS "medioReembolso",
+              d.puntos_revertidos AS "puntosRevertidos", d.motivo, e.nombre AS empleado,
+              CASE WHEN d.venta_id IS NOT NULL THEN 'tienda' ELSE 'en_linea' END AS canal,
+              upper(left(COALESCE(d.venta_id, d.pedido_linea_id)::text, 8)) AS folio,
+              (SELECT COALESCE(SUM(cantidad), 0) FROM detalle_devolucion WHERE devolucion_id = d.id)::int AS unidades
+         FROM devolucion d JOIN empleado e ON e.id = d.empleado_id
+        WHERE d.fecha >= $1::date AND d.fecha < ($2::date + interval '1 day')
+        ORDER BY d.fecha DESC`,
+      [desde, hasta],
+    );
+    const data: FilaDevolucion[] = filas.map((f: Record<string, unknown>) => ({
+      ...(f as unknown as FilaDevolucion),
+      fecha: (f['fecha'] as Date).toISOString(),
+      monto: Number(f['monto']),
+    }));
+    return {
+      cantidad: data.length,
+      unidades: data.reduce((s, f) => s + f.unidades, 0),
+      monto: data.reduce((s, f) => s + f.monto, 0),
+      filas: data,
+    };
   }
 
   // Programa de lealtad: saldo recalculado desde transaccion_puntos (fuente de verdad), no del caché.

@@ -772,6 +772,21 @@ COMMENT ON COLUMN public.configuracion.tipo_dato IS 'Tipo esperado del valor: in
 
 
 --
+-- Name: detalle_devolucion; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.detalle_devolucion (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    devolucion_id uuid NOT NULL,
+    libro_id uuid NOT NULL,
+    cantidad integer NOT NULL,
+    monto numeric(10,2) NOT NULL,
+    CONSTRAINT detalle_devolucion_cantidad_check CHECK ((cantidad > 0)),
+    CONSTRAINT detalle_devolucion_monto_check CHECK ((monto >= (0)::numeric))
+);
+
+
+--
 -- Name: detalle_pedido_compra; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -857,6 +872,36 @@ COMMENT ON TABLE public.detalle_venta IS 'Líneas de cada venta. Inmutable por a
 --
 
 COMMENT ON COLUMN public.detalle_venta.precio_unitario IS 'Snapshot del precio al momento de la venta. No cambia si el libro se actualiza después';
+
+
+--
+-- Name: devolucion; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.devolucion (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    venta_id uuid,
+    pedido_linea_id uuid,
+    empleado_id uuid NOT NULL,
+    fecha timestamp without time zone DEFAULT now() NOT NULL,
+    monto numeric(10,2) NOT NULL,
+    medio_reembolso character varying(20) NOT NULL,
+    referencia_reembolso character varying(100),
+    puntos_revertidos integer DEFAULT 0 NOT NULL,
+    motivo text,
+    turno_id uuid,
+    CONSTRAINT devolucion_medio_reembolso_check CHECK (((medio_reembolso)::text = ANY ((ARRAY['efectivo'::character varying, 'tarjeta'::character varying])::text[]))),
+    CONSTRAINT devolucion_monto_check CHECK ((monto > (0)::numeric)),
+    CONSTRAINT devolucion_puntos_revertidos_check CHECK ((puntos_revertidos >= 0)),
+    CONSTRAINT devolucion_un_origen CHECK (((venta_id IS NOT NULL) <> (pedido_linea_id IS NOT NULL)))
+);
+
+
+--
+-- Name: TABLE devolucion; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.devolucion IS 'Devoluciones parciales: inmutables; el monto reembolsado y los puntos revertidos quedan registrados';
 
 
 --
@@ -1467,6 +1512,14 @@ ALTER TABLE ONLY public.configuracion
 
 
 --
+-- Name: detalle_devolucion detalle_devolucion_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.detalle_devolucion
+    ADD CONSTRAINT detalle_devolucion_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: detalle_pedido_compra detalle_pedido_compra_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1488,6 +1541,14 @@ ALTER TABLE ONLY public.detalle_pedido_linea
 
 ALTER TABLE ONLY public.detalle_venta
     ADD CONSTRAINT detalle_venta_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: devolucion devolucion_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.devolucion
+    ADD CONSTRAINT devolucion_pkey PRIMARY KEY (id);
 
 
 --
@@ -1696,6 +1757,41 @@ ALTER TABLE ONLY public.turno_caja
 
 ALTER TABLE ONLY public.venta
     ADD CONSTRAINT venta_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: detalle_devolucion_devolucion_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX detalle_devolucion_devolucion_id_idx ON public.detalle_devolucion USING btree (devolucion_id);
+
+
+--
+-- Name: devolucion_fecha_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX devolucion_fecha_idx ON public.devolucion USING btree (fecha DESC);
+
+
+--
+-- Name: devolucion_pedido_linea_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX devolucion_pedido_linea_id_idx ON public.devolucion USING btree (pedido_linea_id);
+
+
+--
+-- Name: devolucion_turno_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX devolucion_turno_id_idx ON public.devolucion USING btree (turno_id);
+
+
+--
+-- Name: devolucion_venta_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX devolucion_venta_id_idx ON public.devolucion USING btree (venta_id);
 
 
 --
@@ -2121,6 +2217,22 @@ ALTER TABLE ONLY public.carrito
 
 
 --
+-- Name: detalle_devolucion detalle_devolucion_devolucion_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.detalle_devolucion
+    ADD CONSTRAINT detalle_devolucion_devolucion_id_fkey FOREIGN KEY (devolucion_id) REFERENCES public.devolucion(id);
+
+
+--
+-- Name: detalle_devolucion detalle_devolucion_libro_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.detalle_devolucion
+    ADD CONSTRAINT detalle_devolucion_libro_id_fkey FOREIGN KEY (libro_id) REFERENCES public.libro(id);
+
+
+--
 -- Name: detalle_pedido_compra detalle_pedido_compra_libro_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2166,6 +2278,38 @@ ALTER TABLE ONLY public.detalle_venta
 
 ALTER TABLE ONLY public.detalle_venta
     ADD CONSTRAINT detalle_venta_venta_id_fkey FOREIGN KEY (venta_id) REFERENCES public.venta(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: devolucion devolucion_empleado_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.devolucion
+    ADD CONSTRAINT devolucion_empleado_id_fkey FOREIGN KEY (empleado_id) REFERENCES public.empleado(id);
+
+
+--
+-- Name: devolucion devolucion_pedido_linea_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.devolucion
+    ADD CONSTRAINT devolucion_pedido_linea_id_fkey FOREIGN KEY (pedido_linea_id) REFERENCES public.pedido_linea(id);
+
+
+--
+-- Name: devolucion devolucion_turno_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.devolucion
+    ADD CONSTRAINT devolucion_turno_id_fkey FOREIGN KEY (turno_id) REFERENCES public.turno_caja(id);
+
+
+--
+-- Name: devolucion devolucion_venta_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.devolucion
+    ADD CONSTRAINT devolucion_venta_id_fkey FOREIGN KEY (venta_id) REFERENCES public.venta(id);
 
 
 --

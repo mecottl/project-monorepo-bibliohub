@@ -86,6 +86,26 @@ import { ListaSkeletonComponent } from '@shared/ui/skeleton/lista-skeleton.compo
               </div>
             </div>
 
+            @if (pedido.devoluciones?.length) {
+              <div class="detalle__panel">
+                <h3>Devoluciones</h3>
+                @for (dev of pedido.devoluciones; track dev.id) {
+                  <div class="detalle__linea">
+                    <span>
+                      {{ dev.fecha | date: 'dd/MM/yyyy' }} ·
+                      @for (i of dev.items; track i.libroId) {
+                        {{ i.cantidad }} × {{ i.titulo }}{{ $last ? '' : ', ' }}
+                      }
+                    </span>
+                    <span>−{{ dev.monto | currency }}</span>
+                  </div>
+                  @if (dev.puntosRevertidos > 0) {
+                    <p class="cuenta-hint">Se revirtieron {{ dev.puntosRevertidos }} puntos.</p>
+                  }
+                }
+              </div>
+            }
+
             <div class="detalle__panel">
               <h3>
                 {{ pedido.origen === 'tienda' ? 'Detalles de la compra' : 'Detalles de envío' }}

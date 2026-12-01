@@ -5,6 +5,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { Cliente } from '@modules/clientes/entities/cliente.entity';
 import { ClientesModule } from '@modules/clientes/clientes.module';
 import { VentasModule } from '@modules/ventas/ventas.module';
+import { DevolucionesModule } from '@modules/devoluciones/devoluciones.module';
 import { Sesion } from '@modules/auth/entities/sesion.entity';
 import { CuentaController } from './controllers/cuenta.controller';
 import { CuentaService } from './services/cuenta.service';
@@ -15,6 +16,7 @@ import { CuentaService } from './services/cuenta.service';
     StripeModule,
     ClientesModule,
     VentasModule,
+    DevolucionesModule,
     TypeOrmModule.forFeature([Cliente, Sesion]),
   ],
   controllers: [CuentaController],

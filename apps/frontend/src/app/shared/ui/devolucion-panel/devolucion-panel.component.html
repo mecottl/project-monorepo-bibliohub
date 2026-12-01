@@ -1,0 +1,172 @@
+<section class="dev" aria-labelledby="dev-titulo">
+  <div class="dev__cabecera">
+    <h3 id="dev-titulo" class="font-display">Devoluciones</h3>
+    @if (datos()?.puedeDevolver && !abierto()) {
+      <button type="button" class="btn-outline dev__boton" (click)="abrir()">
+        Registrar devolución
+      </button>
+    }
+  </div>
+
+  @if (cargando()) {
+    <p class="dev__nota" role="status">Cargando…</p>
+  } @else if (datos(); as d) {
+    @if (!d.puedeDevolver && d.razon && !abierto()) {
+      <p class="dev__nota">{{ d.razon }}</p>
+    }
+
+    @if (abierto()) {
+      <div class="dev__form">
+        <p class="dev__nota">
+          Plazo de devolución: {{ d.ventanaDias }} días. El reembolso es proporcional a lo pagado;
+          el envío y los puntos canjeados no se reembolsan.
+        </p>
+        <table class="dev__tabla">
+          <caption class="sr-only">
+            Libros a devolver
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Libro</th>
+              <th scope="col" class="num">Disponibles</th>
+              <th scope="col" class="num">Devolver</th>
+              <th scope="col" class="num">Reembolso</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of d.lineas; track l.libroId) {
+              <tr>
+                <td>{{ l.titulo }}</td>
+                <td class="num">{{ l.disponible }} de {{ l.cantidad }}</td>
+                <td class="num">
+                  @if (l.disponible > 0) {
+                    <span class="dev__stepper">
+                      <button
+                        type="button"
+                        [attr.aria-label]="'Quitar una unidad de ' + l.titulo"
+                        [disabled]="!cantidades()[l.libroId]"
+                        (click)="cambiar(l.libroId, -1, l.disponible)"
+                      >
+                        −
+                      </button>
+                      <span aria-live="polite">{{ cantidades()[l.libroId] ?? 0 }}</span>
+                      <button
+                        type="button"
+                        [attr.aria-label]="'Agregar una unidad de ' + l.titulo"
+                        [disabled]="(cantidades()[l.libroId] ?? 0) >= l.disponible"
+                        (click)="cambiar(l.libroId, 1, l.disponible)"
+                      >
+                        +
+                      </button>
+                    </span>
+                  } @else {
+                    <span class="dev__nota">Ya devuelto</span>
+                  }
+                </td>
+                <td class="num">
+                  {{ (cantidades()[l.libroId] ?? 0) * l.reembolsoUnitario | currency }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+
+        <div class="field">
+          <label for="dev-motivo">Motivo (opcional)</label>
+          <input
+            id="dev-motivo"
+            type="text"
+            maxlength="500"
+            [value]="motivo()"
+            (input)="motivo.set($any($event.target).value)"
+          />
+        </div>
+
+        <p class="dev__resumen" role="status">
+          @if (unidades() === 0) {
+            Elige cuántas unidades se devuelven.
+          } @else {
+            Se reembolsarán <strong>{{ reembolso() | currency }}</strong>
+            {{
+              d.medioReembolso === 'efectivo'
+                ? 'en efectivo (sale de la caja de tu turno abierto)'
+                : 'a la tarjeta del cliente'
+            }}
+            y se repondrá(n) {{ textoUnidades() }} al inventario.
+          }
+        </p>
+
+        @if (error()) {
+          <p class="dev__error" role="alert">{{ error() }}</p>
+        }
+
+        @if (!confirmando()) {
+          <div class="dev__acciones">
+            <button type="button" class="btn-outline" (click)="cancelar()">Cancelar</button>
+            <button
+              type="button"
+              class="btn-primary"
+              [disabled]="unidades() === 0"
+              (click)="confirmando.set(true)"
+            >
+              Registrar devolución
+            </button>
+          </div>
+        } @else {
+          <div class="dev__confirmar" role="alertdialog" aria-label="Confirmar devolución">
+            <span>
+              ¿Confirmas devolver {{ textoUnidades() }} y reembolsar {{ reembolso() | currency }}?
+              Esta acción no se puede deshacer.
+            </span>
+            <div class="dev__acciones">
+              <button type="button" class="btn-outline" (click)="confirmando.set(false)">
+                Volver
+              </button>
+              <button
+                type="button"
+                class="btn-primary"
+                [disabled]="enviando()"
+                (click)="registrar()"
+              >
+                {{ enviando() ? 'Registrando…' : 'Sí, devolver' }}
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    } @else if (error()) {
+      <p class="dev__error" role="alert">{{ error() }}</p>
+    }
+
+    @if (d.devoluciones.length) {
+      <ul class="dev__lista">
+        @for (v of d.devoluciones; track v.id) {
+          <li>
+            <div class="dev__fila">
+              <strong>{{ v.monto | currency }}</strong>
+              <span class="dev__nota">
+                {{ v.fecha | date: 'dd/MM/yyyy HH:mm' }} · {{ v.empleadoNombre }} ·
+                {{ v.medioReembolso === 'efectivo' ? 'efectivo' : 'tarjeta' }}
+                @if (v.puntosRevertidos > 0) {
+                  · −{{ v.puntosRevertidos }} puntos
+                }
+              </span>
+            </div>
+            <div class="dev__items">
+              @for (i of v.items; track i.libroId) {
+                <span>{{ i.cantidad }} × {{ i.titulo }}</span>
+              }
+              @if (v.motivo) {
+                <em>«{{ v.motivo }}»</em>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    } @else if (!abierto() && d.puedeDevolver) {
+      <p class="dev__nota">Sin devoluciones registradas.</p>
+    }
+  } @else if (error()) {
+    <p class="dev__error" role="alert">{{ error() }}</p>
+  }
+</section>

@@ -42,6 +42,12 @@ export class ReportesController {
   }
 
   @Roles('admin')
+  @Get('devoluciones')
+  devoluciones(@Query() query: QueryReporteVentasDto) {
+    return this.reportesService.devoluciones(query.fechaDesde, query.fechaHasta);
+  }
+
+  @Roles('admin')
   @Get('rotacion-inventario')
   rotacionInventario(@Query() query: QueryRotacionDto) {
     return this.reportesService.rotacionInventario(

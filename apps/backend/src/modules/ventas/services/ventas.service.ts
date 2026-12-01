@@ -268,6 +268,15 @@ export class VentasService {
   // motivo que crear(): reutilizar la función SQL en vez de reimplementarla.
   async cancelar(id: string, empleadoId: string): Promise<{ message: string }> {
     const venta = await this.findOne(id);
+    const [{ n }] = await this.dataSource.query<{ n: number }[]>(
+      'SELECT COUNT(*)::int AS n FROM devolucion WHERE venta_id = $1',
+      [id],
+    );
+    if (n > 0) {
+      throw new BadRequestException(
+        'La venta ya tiene devoluciones registradas y no se puede cancelar completa.',
+      );
+    }
 
     try {
       await this.dataSource.query('SELECT cancelar_venta($1)', [id]);

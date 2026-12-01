@@ -1,3 +1,4 @@
+import type { DevolucionRegistrada } from '@domain/devoluciones/devoluciones.service';
 export interface ItemCarrito {
   id: string;
   libroId: string;
@@ -111,4 +112,6 @@ export interface PedidoLinea {
   estadoPago: 'pendiente' | 'pagado' | 'fallido' | 'reembolsado';
   direccion?: DireccionEntrega | null;
   detalles?: DetallePedidoLinea[];
+  // Devoluciones parciales ya reembolsadas (detalle de compra del cliente).
+  devoluciones?: DevolucionRegistrada[];
 }

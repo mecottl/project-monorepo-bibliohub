@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '@core/api.config';
 import { HistorialQuery, HistorialVentas } from '@domain/reportes/historial.model';
+import { ReporteDevoluciones } from '@domain/devoluciones/devoluciones.service';
 import {
   ClienteActivo,
   LibroMasVendido,
@@ -54,6 +55,11 @@ export class ReportesService {
     let params = new HttpParams().set('fechaDesde', fechaDesde).set('fechaHasta', fechaHasta);
     if (categoriaId) params = params.set('categoriaId', categoriaId);
     return this.http.get<LibroRotacion[]>(`${this.baseUrl}/rotacion-inventario`, { params });
+  }
+
+  devoluciones(fechaDesde: string, fechaHasta: string): Observable<ReporteDevoluciones> {
+    const params = new HttpParams().set('fechaDesde', fechaDesde).set('fechaHasta', fechaHasta);
+    return this.http.get<ReporteDevoluciones>(`${this.baseUrl}/devoluciones`, { params });
   }
 
   clientesActivos(): Observable<ClienteActivo[]> {

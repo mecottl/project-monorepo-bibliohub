@@ -13,6 +13,7 @@ import * as bcrypt from 'bcrypt';
 import { Cliente } from '@modules/clientes/entities/cliente.entity';
 import { ClientesService } from '@modules/clientes/services/clientes.service';
 import { VentasService } from '@modules/ventas/services/ventas.service';
+import { DevolucionesService } from '@modules/devoluciones/services/devoluciones.service';
 import { Sesion } from '@modules/auth/entities/sesion.entity';
 import { cerrarOtrasSesiones } from '@common/sesiones';
 import { Venta } from '@modules/ventas/entities/venta.entity';
@@ -55,6 +56,7 @@ export class CuentaService {
     private readonly stripe: StripeService,
     private readonly clientes: ClientesService,
     private readonly ventas: VentasService,
+    private readonly devoluciones: DevolucionesService,
     @InjectRepository(Sesion) private readonly sesionRepo: Repository<Sesion>,
   ) {}
 
@@ -67,7 +69,10 @@ export class CuentaService {
 
   async obtenerCompraTienda(clienteId: string, id: string, baseUrl: string) {
     const venta = await this.ventas.obtenerDeCliente(clienteId, id);
-    return this.mapVenta(venta, baseUrl);
+    return {
+      ...this.mapVenta(venta, baseUrl),
+      devoluciones: await this.devoluciones.deOrigen('venta', id),
+    };
   }
 
   // Misma forma que un pedido en línea para que el frontend liste ambos juntos.

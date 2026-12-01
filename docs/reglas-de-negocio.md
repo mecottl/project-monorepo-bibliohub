@@ -49,6 +49,16 @@ HTTP.
 - **Cancelar una venta** (`POST /ventas/:id/cancelar`, solo admin) repone el stock y revierte los
   puntos.
 
+### Devoluciones parciales
+
+- `POST /devoluciones` devuelve N unidades de uno o más libros de una **venta en tienda** (admin y cajero) o de un **pedido en línea entregado y pagado** (solo admin). Se registra en `devolucion` y `detalle_devolucion` (inmutables).
+- **Reembolso proporcional a lo pagado:** precio × (1 − descuento por puntos / subtotal). El envío y los puntos canjeados como descuento no se reembolsan en una devolución parcial; la suma de devoluciones nunca excede lo pagado por la mercancía.
+- **Stock:** se repone con un movimiento de inventario `entrada` (motivo «Devolución»).
+- **Puntos:** se revierten los puntos ganados en la misma proporción (insertando un movimiento `canjeado` en `transaccion_puntos`), sin pasar de los que faltan por revertir ni del saldo actual del cliente.
+- **Dinero:** ventas con tarjeta y pedidos en línea se reembolsan por Stripe (`refunds` con el monto parcial; idempotente); en efectivo, la devolución se descuenta del efectivo esperado del turno abierto de quien la registra (si no tiene turno abierto, se rechaza).
+- **Reglas:** solo lo comprado y no devuelto, dentro del plazo `dias_devolucion` (configuración, 15 por defecto) contado desde la compra. Una venta o pedido con devoluciones ya no se puede cancelar completo.
+- Las devoluciones aparecen en el historial de ventas (detalle), en el detalle de compra del cliente y en el reporte «Devoluciones del período».
+
 ### Caja y turnos (corte de caja)
 
 - Para cobrar en el POS hay que tener un **turno abierto** (`POST /caja/turnos` con el fondo inicial); sin turno, `POST /ventas` responde 400. Cada empleado tiene como máximo un turno abierto (índice único parcial en `turno_caja`).

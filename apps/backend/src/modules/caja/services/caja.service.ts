@@ -171,7 +171,8 @@ export class CajaService {
       `SELECT
          COALESCE((SELECT SUM(total) FROM venta WHERE turno_id = $1 AND estado = 'completada' AND medio_pago = 'efectivo'), 0) AS efectivo,
          COALESCE((SELECT SUM(total) FROM venta WHERE turno_id = $1 AND estado = 'completada' AND medio_pago = 'tarjeta'), 0) AS tarjeta,
-         COALESCE((SELECT SUM(total) FROM venta WHERE turno_cancelacion_id = $1 AND turno_id IS DISTINCT FROM $1 AND estado = 'cancelada' AND medio_pago = 'efectivo'), 0) AS devoluciones,
+         COALESCE((SELECT SUM(total) FROM venta WHERE turno_cancelacion_id = $1 AND turno_id IS DISTINCT FROM $1 AND estado = 'cancelada' AND medio_pago = 'efectivo'), 0)
+           + COALESCE((SELECT SUM(monto) FROM devolucion WHERE turno_id = $1 AND medio_reembolso = 'efectivo'), 0) AS devoluciones,
          (SELECT COUNT(*)::int FROM venta WHERE turno_id = $1 AND estado = 'completada') AS num,
          (SELECT fondo_inicial FROM turno_caja WHERE id = $1) AS fondo`,
       [turnoId],

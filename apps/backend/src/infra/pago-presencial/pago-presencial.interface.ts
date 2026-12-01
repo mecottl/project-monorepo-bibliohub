@@ -15,7 +15,8 @@ export interface PagoPresencial {
   estado(referencia: string): Promise<ResultadoCobro>;
   /** Cancela un cobro que todavía no se aprueba. */
   cancelar(referencia: string): Promise<void>;
-  reembolsar(referencia: string): Promise<void>;
+  /** Reembolsa el cobro completo, o solo `montoCentavos` en una devolución parcial. */
+  reembolsar(referencia: string, montoCentavos?: number): Promise<void>;
 }
 
 export const PAGO_PRESENCIAL = Symbol('PAGO_PRESENCIAL');

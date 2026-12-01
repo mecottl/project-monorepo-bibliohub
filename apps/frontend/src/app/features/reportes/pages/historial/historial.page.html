@@ -168,6 +168,14 @@
       <p class="hist__mensaje" role="status">{{ mensajeDetalle() }}</p>
     }
 
+    @if (venta.estadoGrupo === 'completada') {
+      <app-devolucion-panel
+        [origen]="venta.canal === 'tienda' ? 'venta' : 'pedido'"
+        [origenId]="venta.id"
+        (registrada)="cargar()"
+      />
+    }
+
     <footer class="hist__detalle-pie">
       @if (venta.canal === 'en_linea') {
         <a routerLink="/pedidos-en-linea" class="btn-outline">Gestionar pedido</a>

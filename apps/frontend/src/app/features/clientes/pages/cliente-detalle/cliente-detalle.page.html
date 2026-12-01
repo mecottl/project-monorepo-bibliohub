@@ -218,21 +218,27 @@
           </app-data-table>
         }
         @case ('compras') {
+          <p class="cliente__nota">Haz clic en una compra para ver o registrar devoluciones.</p>
           <app-data-table
             [columns]="columnasCompras"
             [data]="compras() ?? []"
             [loading]="cargandoHist()"
             trackByKey="id"
+            (rowClick)="devolverVenta($event)"
           >
             <app-empty-state emptyState icono="registros" title="Aún no tiene compras en tienda" />
           </app-data-table>
         }
         @case ('pedidos') {
+          @if (!auth.isCajero()) {
+            <p class="cliente__nota">Haz clic en un pedido para ver o registrar devoluciones.</p>
+          }
           <app-data-table
             [columns]="columnasPedidos"
             [data]="pedidosLinea() ?? []"
             [loading]="cargandoHist()"
             trackByKey="id"
+            (rowClick)="devolverPedido($event)"
           >
             <app-empty-state emptyState icono="pedidos" title="Aún no tiene pedidos en línea" />
           </app-data-table>
@@ -240,4 +246,19 @@
       }
     </section>
   }
+
+  <app-dialog
+    [abierto]="devolucionDe() !== null"
+    titulo="Devolución"
+    [ancho]="true"
+    (cerrado)="devolucionDe.set(null)"
+  >
+    @if (devolucionDe(); as dev) {
+      <app-devolucion-panel
+        [origen]="dev.origen"
+        [origenId]="dev.id"
+        (registrada)="alRegistrarDevolucion()"
+      />
+    }
+  </app-dialog>
 </section>

@@ -1,6 +1,7 @@
 import { BitacoraModule } from '@modules/bitacora/bitacora.module';
 import { StripeModule } from '@infra/stripe/stripe.module';
 import { CuentaModule } from '@modules/cuenta/cuenta.module';
+import { DevolucionesModule } from '@modules/devoluciones/devoluciones.module';
 import { ConfiguracionModule } from '@modules/configuracion/configuracion.module';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -20,6 +21,7 @@ import { CheckoutService } from './services/checkout.service';
     ConfiguracionModule,
     StripeModule,
     CuentaModule,
+    DevolucionesModule,
     TypeOrmModule.forFeature([DireccionEntrega, Carrito, ItemCarrito, Cliente, PedidoLinea]),
   ],
   controllers: [PedidosController],

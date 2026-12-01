@@ -55,7 +55,10 @@ export class StripeTerminalService implements PagoPresencial {
     await api.paymentIntents.cancel(referencia);
   }
 
-  async reembolsar(referencia: string): Promise<void> {
-    await this.stripe.api.refunds.create({ payment_intent: referencia });
+  async reembolsar(referencia: string, montoCentavos?: number): Promise<void> {
+    await this.stripe.api.refunds.create({
+      payment_intent: referencia,
+      ...(montoCentavos ? { amount: montoCentavos } : {}),
+    });
   }
 }

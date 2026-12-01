@@ -77,3 +77,23 @@ export interface ClienteActivo {
   puntos: number;
   ultimaCompra: string | null;
 }
+
+export interface FilaDevolucion {
+  id: string;
+  fecha: string;
+  canal: 'tienda' | 'en_linea';
+  folio: string;
+  unidades: number;
+  monto: number;
+  medioReembolso: 'efectivo' | 'tarjeta';
+  puntosRevertidos: number;
+  motivo: string | null;
+  empleado: string;
+}
+
+export interface ReporteDevoluciones {
+  cantidad: number;
+  unidades: number;
+  monto: number;
+  filas: FilaDevolucion[];
+}

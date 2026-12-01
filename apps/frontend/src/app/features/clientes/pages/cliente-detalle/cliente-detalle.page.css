@@ -171,3 +171,10 @@
 .cliente__enlace:hover {
   text-decoration: underline;
 }
+
+.cliente__nota {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--color-gris-oscuro);
+}

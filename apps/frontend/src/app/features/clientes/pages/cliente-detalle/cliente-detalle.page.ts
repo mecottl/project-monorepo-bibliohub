@@ -9,6 +9,8 @@ import { AuthService } from '@core/auth/auth.service';
 import { ToastService } from '@core/toast/toast.service';
 import { DataTableComponent } from '@shared/ui/data-table/data-table.component';
 import { DataTableColumn } from '@shared/ui/data-table/data-table.model';
+import { DialogComponent } from '@shared/ui/dialog/dialog.component';
+import { DevolucionPanelComponent } from '@shared/ui/devolucion-panel/devolucion-panel.component';
 import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
 import { KodamaAvatarComponent } from '@shared/ui/kodama-avatar/kodama-avatar.component';
 import { Pestana, SectionTabsComponent } from '@shared/ui/section-tabs/section-tabs.component';
@@ -41,6 +43,8 @@ const fecha = (v: unknown) => new Date(v as string).toLocaleDateString('es-MX');
     EmptyStateComponent,
     KodamaAvatarComponent,
     SectionTabsComponent,
+    DialogComponent,
+    DevolucionPanelComponent,
   ],
   templateUrl: './cliente-detalle.page.html',
   styleUrl: './cliente-detalle.page.css',
@@ -148,6 +152,26 @@ export class ClienteDetallePage {
     },
     { key: 'total', label: 'Total', align: 'right', formatter: moneda },
   ];
+
+  // Devolución de una compra: el cajero solo las de tienda; el admin también las de pedidos en línea.
+  devolucionDe = signal<{ origen: 'venta' | 'pedido'; id: string } | null>(null);
+
+  devolverVenta(v: Venta): void {
+    this.devolucionDe.set({ origen: 'venta', id: v.id });
+  }
+
+  devolverPedido(p: PedidoLinea): void {
+    if (!this.auth.isCajero()) this.devolucionDe.set({ origen: 'pedido', id: p.id });
+  }
+
+  alRegistrarDevolucion(): void {
+    // Los totales y el saldo de puntos cambian: se vuelve a leer al cliente y su historial.
+    this.compras.set(null);
+    this.pedidosLinea.set(null);
+    this.movimientos.set(null);
+    this.clientes.obtenerCliente(this.id).subscribe((c) => this.cliente.set(c));
+    this.cargarPestana(this.pestana());
+  }
 
   constructor() {
     this.clientes.obtenerCliente(this.id).subscribe({

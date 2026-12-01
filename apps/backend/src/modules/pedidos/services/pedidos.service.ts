@@ -1,5 +1,6 @@
 import { BitacoraService } from '@modules/bitacora/services/bitacora.service';
 import { StripeService } from '@infra/stripe/stripe.service';
+import { DevolucionesService } from '@modules/devoluciones/services/devoluciones.service';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
@@ -15,6 +16,7 @@ export class PedidosService {
     private readonly stripe: StripeService,
     private readonly dataSource: DataSource,
     private readonly bitacora: BitacoraService,
+    private readonly devoluciones: DevolucionesService,
   ) {}
 
   // --- Historial ---
@@ -36,7 +38,10 @@ export class PedidosService {
     if (!pedido) {
       throw new NotFoundException('Pedido no encontrado');
     }
-    return this.mapPedido(pedido, baseUrl);
+    return {
+      ...this.mapPedido(pedido, baseUrl),
+      devoluciones: await this.devoluciones.deOrigen('pedido', id),
+    };
   }
 
   // --- Gestión de pedidos en línea (admin / cajero) ---
@@ -65,6 +70,7 @@ export class PedidosService {
     return {
       ...this.mapPedido(resto as PedidoLinea, baseUrl),
       cliente: { id: cliente.id, nombre: cliente.nombre, telefono: cliente.telefono },
+      devoluciones: await this.devoluciones.deOrigen('pedido', id),
     };
   }
 
@@ -109,6 +115,11 @@ export class PedidosService {
   // Cancelar devuelve el stock, revierte los puntos (el trigger resincroniza el
   // saldo) y reembolsa en Stripe si el pedido ya estaba pagado.
   private async cancelarPedido(pedido: PedidoLinea): Promise<void> {
+    if ((await this.devoluciones.cuantas('pedido', pedido.id)) > 0) {
+      throw new BadRequestException(
+        'El pedido ya tiene devoluciones registradas y no se puede cancelar completo.',
+      );
+    }
     let estadoPago = pedido.estadoPago;
     if (pedido.stripePaymentIntentId && pedido.estadoPago === 'pagado') {
       await this.stripe.api.refunds.create(

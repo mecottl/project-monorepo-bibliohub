@@ -10,6 +10,10 @@ import { StatCardComponent } from '@shared/ui/stat-card/stat-card.component';
 import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
 import { exportarExcel } from '@shared/utils/excel/excel-export';
 import { imprimirReporte, seccion } from '@shared/utils/reporte-pdf';
+import {
+  FilaReporteDevolucion,
+  ReporteDevoluciones,
+} from '@domain/devoluciones/devoluciones.service';
 import { ReportesTabsComponent } from '../../components/reportes-tabs/reportes-tabs.component';
 import { ReportesService } from '@domain/reportes/reportes.service';
 import {
@@ -51,6 +55,7 @@ export class ReportesPage {
   masVendidos = signal<LibroMasVendido[]>([]);
   ventasPorDia = signal<VentasPorDia[]>([]);
   resumen = signal<ResumenVentasPeriodo | null>(null);
+  devoluciones = signal<ReporteDevoluciones | null>(null);
   loading = signal(true);
   avisoPdf = signal('');
 
@@ -165,6 +170,53 @@ export class ReportesPage {
     },
   ];
 
+  columnasDevoluciones: DataTableColumn<FilaReporteDevolucion>[] = [
+    {
+      key: 'fecha',
+      label: 'Fecha',
+      formatter: (v) => new Date(v as string).toLocaleDateString('es-MX'),
+    },
+    { key: 'canal', label: 'Canal', formatter: (v) => (v === 'tienda' ? 'Tienda' : 'En línea') },
+    { key: 'folio', label: 'Folio' },
+    { key: 'unidades', label: 'Unidades', align: 'right' },
+    {
+      key: 'monto',
+      label: 'Reembolsado',
+      align: 'right',
+      formatter: (v) => `$${Number(v).toFixed(2)}`,
+    },
+    {
+      key: 'medioReembolso',
+      label: 'Medio',
+      formatter: (v) => (v === 'efectivo' ? 'Efectivo' : 'Tarjeta'),
+    },
+    { key: 'motivo', label: 'Motivo', formatter: (v) => (v as string | null) ?? '—' },
+  ];
+
+  exportarDevoluciones(): void {
+    exportarExcel(
+      `devoluciones_${this.fechaDesde()}_${this.fechaHasta()}`,
+      this.columnasDevoluciones,
+      this.devoluciones()?.filas ?? [],
+    );
+  }
+
+  pdfDevoluciones(): void {
+    const d = this.devoluciones();
+    this.abrirPdf(
+      imprimirReporte({
+        titulo: 'Devoluciones del período',
+        subtitulo: `Del ${this.fechaDesde()} al ${this.fechaHasta()}`,
+        resumen: [
+          ['Devoluciones', String(d?.cantidad ?? 0)],
+          ['Unidades', String(d?.unidades ?? 0)],
+          ['Reembolsado', `$${(d?.monto ?? 0).toFixed(2)}`],
+        ],
+        secciones: [seccion('Detalle', this.columnasDevoluciones, d?.filas ?? [])],
+      }),
+    );
+  }
+
   columnasTopPeriodo: DataTableColumn<ResumenVentasPeriodo['masVendidos'][number]>[] = [
     { key: 'titulo', label: 'Libro' },
     { key: 'unidades', label: 'Unidades', align: 'right' },
@@ -191,6 +243,9 @@ export class ReportesPage {
     this.reportesService
       .resumenVentas(this.fechaDesde(), this.fechaHasta())
       .subscribe((data) => this.resumen.set(data));
+    this.reportesService
+      .devoluciones(this.fechaDesde(), this.fechaHasta())
+      .subscribe((data) => this.devoluciones.set(data));
     this.reportesService.ventasPorPeriodo(this.fechaDesde(), this.fechaHasta()).subscribe({
       next: (data) => {
         this.ventasPorDia.set(data);

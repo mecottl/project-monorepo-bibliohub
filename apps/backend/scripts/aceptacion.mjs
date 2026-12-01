@@ -197,6 +197,27 @@ await caso('CA-VEN-03', 'Canje de puntos como descuento en una venta', async () 
   return 'Canjeó ' + puntos + ' puntos: descuento $' + r.data.descuentoPuntos;
 });
 
+// --- Devoluciones ---
+let devolucionMonto = 0;
+await caso('CA-DEV-01', 'Devolución parcial: repone stock, reembolsa lo pagado en efectivo y bloquea repetir o cancelar', async () => {
+  const antes = Number((await llamar('GET', '/catalogo/libros/' + libroId)).data.stockActual);
+  const r = await A('POST', '/devoluciones', { ventaId: ventaCanje.id, items: [{ libroId, cantidad: 1 }], motivo: 'Aceptación' });
+  exigir(r.status === 201, 'POST devoluciones ' + r.status + ' ' + JSON.stringify(r.data).slice(0, 120));
+  devolucionMonto = Number(r.data.monto);
+  const factor = (Number(ventaCanje.subtotal) - Number(ventaCanje.descuentoPuntos)) / Number(ventaCanje.subtotal);
+  const esperadoMonto = Math.round(precioLibro * factor * 100) / 100;
+  exigir(Math.abs(devolucionMonto - esperadoMonto) < 0.005, 'monto ' + devolucionMonto + ' ≠ ' + esperadoMonto);
+  const despues = Number((await llamar('GET', '/catalogo/libros/' + libroId)).data.stockActual);
+  exigir(despues === antes + 1, 'stock ' + antes + ' → ' + despues);
+  const otra = await A('POST', '/devoluciones', { ventaId: ventaCanje.id, items: [{ libroId, cantidad: 1 }] });
+  exigir(otra.status === 400, 'devolver de más → ' + otra.status);
+  const cancelar = await A('POST', '/ventas/' + ventaCanje.id + '/cancelar');
+  exigir(cancelar.status === 400, 'cancelar una venta con devoluciones → ' + cancelar.status);
+  const det = await A('GET', '/devoluciones/venta/' + ventaCanje.id);
+  exigir(det.data.devoluciones.length === 1 && det.data.lineas[0].disponible === 0, 'detalle de devoluciones');
+  return 'Reembolso $' + devolucionMonto + ' (proporcional a lo pagado), stock ' + antes + ' → ' + despues + '; devolver de más y cancelar: 400';
+});
+
 // --- Clientes y compra en línea ---
 await caso('CA-CLI-01', 'Registro en línea con un teléfono ya conocido conserva sus puntos', async () => {
   const r = await llamar('POST', '/auth/registro-cliente', { telefono, password: PASS_CLIENTE, nombre: 'ZZ Aceptación' });
@@ -299,7 +320,7 @@ await caso('CA-VEN-04', 'Cancelar una venta en tienda repone stock y revierte pu
 await caso('CA-CAJ-02', 'Corte de caja: esperado = fondo + efectivo − devoluciones, con diferencia', async () => {
   const actual = (await A('GET', '/caja/turno-actual')).data.turno;
   exigir(actual, 'no hay turno abierto');
-  const esperado = 500 + Number(ventaCanje.total);
+  const esperado = 500 + Number(ventaCanje.total) - devolucionMonto;
   exigir(Math.abs(actual.resumen.efectivoEsperado - esperado) < 0.005, 'esperado ' + actual.resumen.efectivoEsperado + ' ≠ ' + esperado);
   const cierre = await A('POST', '/caja/turnos/' + actual.id + '/cerrar', { efectivoContado: esperado + 1, notas: 'Aceptación' });
   exigir(cierre.status === 201 && cierre.data.cerradoEn, 'cerrar ' + cierre.status);
