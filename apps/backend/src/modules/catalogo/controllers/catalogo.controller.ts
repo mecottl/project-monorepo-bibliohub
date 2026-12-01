@@ -28,6 +28,8 @@ import { Roles } from '@common/auth/roles.decorator';
 import { CreateLibroDto } from '../dto/create-libro.dto';
 import { UpdateLibroDto } from '../dto/update-libro.dto';
 import { PortadaUrlDto } from '../dto/portada-url.dto';
+import { ImportarLibrosDto } from '../dto/importar-libros.dto';
+import { ImportacionLibrosService } from '../services/importacion-libros.service';
 import { CreateAutorDto } from '../dto/create-autor.dto';
 import { UpdateAutorDto } from '../dto/update-autor.dto';
 import { CreateEditorialDto } from '../dto/create-editorial.dto';
@@ -44,6 +46,7 @@ export class CatalogoController {
     private readonly librosService: LibrosService,
     private readonly autoresEditorialesService: AutoresEditorialesService,
     private readonly categoriasService: CategoriasService,
+    private readonly importacionLibros: ImportacionLibrosService,
   ) {}
 
   @Public()
@@ -68,6 +71,18 @@ export class CatalogoController {
   @Post('libros')
   create(@Body() dto: CreateLibroDto, @Req() req: Request) {
     return this.librosService.create(dto, this.baseUrl(req));
+  }
+
+  @Roles('admin')
+  @Post('libros/importar/validar')
+  validarImportacion(@Body() dto: ImportarLibrosDto) {
+    return this.importacionLibros.validar(dto.filas);
+  }
+
+  @Roles('admin')
+  @Post('libros/importar')
+  importarLibros(@Body() dto: ImportarLibrosDto) {
+    return this.importacionLibros.importar(dto.filas);
   }
 
   @Roles('admin')

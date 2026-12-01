@@ -1,6 +1,9 @@
 <section class="libros-listado">
   <app-page-header titulo="Inventario">
     @if (!auth.isCajero()) {
+      <a class="btn-outline libros-listado__importar" routerLink="/inventario/importar"
+        >Importar CSV</a
+      >
       <button type="button" class="btn-primary" (click)="abrirCrearLibro()">+ Nuevo libro</button>
     }
   </app-page-header>

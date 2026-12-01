@@ -1,0 +1,151 @@
+<section class="importar">
+  <app-page-header
+    titulo="Importar libros"
+    subtitulo="Sube un CSV o Excel con tu catálogo; revisa la vista previa antes de importar."
+  >
+    <a class="btn-outline importar__volver" routerLink="/inventario">← Inventario</a>
+  </app-page-header>
+
+  @if (!reporte()) {
+    <div class="importar__tarjeta">
+      <ol class="importar__pasos">
+        <li>
+          <strong>Descarga la plantilla</strong> y llénala con una fila por libro. Los autores se
+          separan con punto y coma; la editorial y los autores nuevos se crean solos, la categoría
+          debe existir.
+          <button type="button" class="btn-outline" (click)="descargarPlantilla()">
+            Descargar plantilla
+          </button>
+        </li>
+        <li>
+          <strong>Sube el archivo</strong> (CSV, .xlsx o .xls; hasta 500 filas y 2 MB).
+          <label class="importar__archivo">
+            <span class="btn-primary">Elegir archivo</span>
+            <input
+              type="file"
+              accept=".csv,.xlsx,.xls,text/csv"
+              (change)="alElegirArchivo($event)"
+              [disabled]="validando() || importando()"
+            />
+            <span class="importar__nombre">{{
+              archivoNombre() ?? 'Ningún archivo seleccionado'
+            }}</span>
+          </label>
+        </li>
+      </ol>
+    </div>
+  }
+
+  @if (error()) {
+    <p class="importar__error" role="alert">{{ error() }}</p>
+  }
+
+  @if (validando()) {
+    <p role="status">Validando el archivo…</p>
+  }
+
+  @if (reporte(); as r) {
+    <div class="importar__resultado" role="status">
+      <h2 class="font-display">Importación terminada</h2>
+      <p>
+        Se importaron <strong>{{ r.importados }}</strong> libros
+        @if (r.omitidos) {
+          y se omitieron <strong>{{ r.omitidos }}</strong> con problemas (abajo el detalle).
+        }
+      </p>
+      <div class="importar__acciones">
+        <a class="btn-primary" routerLink="/inventario">Ver inventario</a>
+        <button type="button" class="btn-outline" (click)="nuevaImportacion()">
+          Importar otro archivo
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (filas().length) {
+    @if (!reporte()) {
+      <div class="importar__stats">
+        <app-stat-card label="Listas para importar" [value]="listas()" />
+        <app-stat-card label="Con errores" [value]="conErrores()" />
+        <app-stat-card label="Duplicadas" [value]="duplicadas()" />
+      </div>
+
+      <div class="importar__barra">
+        <div class="importar__filtros" role="group" aria-label="Filtrar filas">
+          <button
+            type="button"
+            [class.is-activa]="filtro() === 'todas'"
+            [attr.aria-pressed]="filtro() === 'todas'"
+            (click)="filtro.set('todas')"
+          >
+            Todas ({{ filas().length }})
+          </button>
+          <button
+            type="button"
+            [class.is-activa]="filtro() === 'problemas'"
+            [attr.aria-pressed]="filtro() === 'problemas'"
+            (click)="filtro.set('problemas')"
+          >
+            Solo problemas ({{ conErrores() + duplicadas() }})
+          </button>
+        </div>
+        <div class="importar__acciones">
+          <button type="button" class="btn-outline" (click)="nuevaImportacion()">Cancelar</button>
+          <button
+            type="button"
+            class="btn-primary"
+            [disabled]="!listas() || importando()"
+            (click)="importar()"
+          >
+            {{ importando() ? 'Importando…' : 'Importar ' + listas() + ' libros' }}
+          </button>
+        </div>
+      </div>
+      @if (conErrores() + duplicadas() > 0 && listas() > 0) {
+        <p class="importar__nota">
+          Las filas con errores o duplicadas se omiten; las listas se importan todas juntas o
+          ninguna.
+        </p>
+      }
+    }
+
+    <div class="importar__tabla-contenedor">
+      <table class="importar__tabla">
+        <caption class="sr-only">
+          Vista previa de la importación
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Fila</th>
+            <th scope="col">Estado</th>
+            <th scope="col">ISBN</th>
+            <th scope="col">Título</th>
+            <th scope="col">Detalle</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (f of visibles(); track f.fila) {
+            <tr [class]="'importar__fila--' + f.estado">
+              <td>{{ f.fila }}</td>
+              <td>
+                <span class="importar__estado importar__estado--{{ f.estado }}">{{
+                  textoEstado[f.estado]
+                }}</span>
+              </td>
+              <td>{{ f.isbn || '—' }}</td>
+              <td>{{ f.titulo || '—' }}</td>
+              <td>
+                @for (e of f.errores; track e) {
+                  <div class="importar__motivo">{{ e }}</div>
+                }
+                @for (a of f.advertencias; track a) {
+                  <div class="importar__aviso">{{ a }}</div>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

@@ -14,6 +14,13 @@ export const INVENTARIO_ROUTES: Routes = [
           import('./pages/libros-listado/libros-listado.page').then((m) => m.LibrosListadoPage),
       },
       {
+        path: 'importar',
+        canActivate: [roleGuard],
+        data: { roles: ['admin'] },
+        loadComponent: () =>
+          import('./pages/importar-libros/importar-libros.page').then((m) => m.ImportarLibrosPage),
+      },
+      {
         path: 'catalogo',
         canActivate: [roleGuard],
         data: { roles: ['admin'] },

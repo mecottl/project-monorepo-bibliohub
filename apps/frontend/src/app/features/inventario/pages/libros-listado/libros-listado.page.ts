@@ -6,7 +6,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -60,6 +60,7 @@ function cantidadNoCero(control: { value: number | null }): Record<string, boole
 @Component({
   selector: 'app-libros-listado',
   imports: [
+    RouterLink,
     DataTableComponent,
     SearchInputComponent,
     PaginationComponent,

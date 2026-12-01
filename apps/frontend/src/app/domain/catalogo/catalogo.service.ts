@@ -9,6 +9,8 @@ import {
   CreateCategoriaPayload,
   CreateEditorialPayload,
   ConsultaIsbn,
+  FilaImportacion,
+  ReporteImportacion,
   CreateLibroPayload,
   Editorial,
   Libro,
@@ -113,6 +115,14 @@ export class CatalogoService {
     const formData = new FormData();
     formData.append('archivo', archivo);
     return this.http.post<Libro>(`${this.baseUrl}/libros/${id}/portada`, formData);
+  }
+
+  validarImportacion(filas: Record<string, unknown>[]): Observable<FilaImportacion[]> {
+    return this.http.post<FilaImportacion[]>(`${this.baseUrl}/libros/importar/validar`, { filas });
+  }
+
+  importarLibros(filas: Record<string, unknown>[]): Observable<ReporteImportacion> {
+    return this.http.post<ReporteImportacion>(`${this.baseUrl}/libros/importar`, { filas });
   }
 
   consultarIsbn(isbn: string): Observable<ConsultaIsbn> {

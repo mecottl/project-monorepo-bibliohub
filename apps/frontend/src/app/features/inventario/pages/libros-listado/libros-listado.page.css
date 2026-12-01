@@ -307,3 +307,8 @@
   display: flex;
   gap: 12px;
 }
+
+a.libros-listado__importar {
+  width: auto;
+  text-decoration: none;
+}

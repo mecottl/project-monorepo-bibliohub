@@ -116,3 +116,30 @@ export interface ConsultaIsbn {
 }
 
 export type UpdateLibroPayload = Partial<Omit<CreateLibroPayload, 'isbn'>>;
+
+export type EstadoFilaImportacion = 'valida' | 'error' | 'duplicada';
+
+export interface FilaImportacion {
+  fila: number;
+  isbn: string;
+  titulo: string;
+  estado: EstadoFilaImportacion;
+  errores: string[];
+  advertencias: string[];
+  datos: {
+    isbn: string;
+    titulo: string;
+    autores: string[];
+    editorial: string;
+    categoria: string;
+    precioVenta: number;
+    precioCosto: number;
+    stockActual: number;
+  } | null;
+}
+
+export interface ReporteImportacion {
+  importados: number;
+  omitidos: number;
+  filas: FilaImportacion[];
+}
