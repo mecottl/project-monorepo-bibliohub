@@ -16,7 +16,7 @@ desincroniza del código. Antes de asumir una regla de negocio, revisa las funci
 triggers ahí (especialmente `confirmar_venta_pos`, `cancelar_venta`,
 `confirmar_pedido_linea`, `trg_fn_recepcion_compra`).
 
-## Reglas de negocio críticas (resumen — la versión completa vive en Drive, fuera de este repo)
+## Reglas de negocio críticas (resumen — la versión completa está en `docs/reglas-de-negocio.md`)
 
 - **Cliente "solo teléfono":** un cliente puede existir y acumular puntos dando solo su
   teléfono, sin nombre (`cliente.nombre` es nullable). El nombre solo es obligatorio cuando

@@ -1,0 +1,90 @@
+# Reglas de negocio
+
+Resumen de cómo funciona el sistema, extraído del código y del esquema. Si este documento contradice
+a `db/bibliohub_estructura.sql` (funciones, triggers, constraints), manda el SQL y hay que corregir
+este archivo. Los valores configurables viven en la tabla `configuracion` (valores por defecto en
+`apps/backend/seed/configuracion.sql`).
+
+## 1. Clientes
+
+El teléfono (10 dígitos) es el identificador único de un cliente en tienda física y en línea; nunca se
+duplica. Un cliente puede estar en tres estados:
+
+1. **Solo teléfono:** lo crea el mostrador (venta del POS) o un admin. No tiene nombre, contraseña ni
+   cuenta activa, y ya acumula puntos.
+2. **Cuenta activada:** el mismo teléfono se registra en línea (`POST /auth/registro-cliente`). Se
+   activa sin perder sus puntos.
+3. **Registro directo:** si el teléfono no existía, el registro exige nombre. Es el único caso en que
+   el nombre es obligatorio.
+
+**Compra como invitado.** No exige sesión ni teléfono. Con un teléfono libre (o de un cliente «solo
+teléfono») la compra se liga a ese cliente y acumula puntos. Sin teléfono, o con el de una cuenta
+registrada, se usa un cliente técnico propio de la compra, para no tocar el carrito, las direcciones
+ni los puntos de esa cuenta. Un invitado no canjea puntos ni guarda tarjetas.
+
+## 2. Puntos de lealtad
+
+- `cliente.puntos_saldo` es un caché; la fuente de verdad es `transaccion_puntos` (`ganado` o
+  `canjeado`), de la que el saldo siempre se puede recalcular.
+- **Acumulación:** `tasa_puntos_acumulacion` (hoy 10): 1 punto por cada 10 MXN del total pagado.
+- **Canje:** `tasa_puntos_canje` (hoy 1): 1 punto descuenta 1 MXN. El canje es opcional, no puede
+  superar el saldo ni el subtotal, y no hay mínimo.
+- Los puntos no caducan (la expiración y los niveles son el issue #57).
+- **Únicas vías válidas para modificar el saldo,** todas transaccionales: `confirmar_venta_pos()`,
+  `confirmar_pedido_linea()` y `POST /clientes/:id/ajuste-puntos` (solo admin, con concepto
+  obligatorio). Escribir `puntos_saldo` por otra vía rompe la integridad.
+- Cancelar una venta o un pedido revierte los puntos ganados y devuelve los canjeados; el saldo se
+  recalcula desde el historial.
+
+## 3. Venta en tienda (POS)
+
+`POST /ventas` llama a la función SQL `confirmar_venta_pos()`, que en una transacción valida el stock
+(`FOR UPDATE`), calcula subtotal, descuento y total, descuenta existencias, inserta venta y detalle y
+registra los puntos. El precio de cada línea sale siempre de `libro.precio_venta`, nunca del cliente
+HTTP.
+
+- **Medios de pago:** efectivo, o tarjeta mediante terminal Stripe (simulada en modo de prueba, detrás
+  de la interfaz `PagoPresencial`). La venta solo se confirma si el cobro se aprueba.
+- Un canje inválido llega como error de negocio (400 «puntos insuficientes»), no como 500.
+- **Cancelar una venta** (`POST /ventas/:id/cancelar`, solo admin) repone el stock y revierte los
+  puntos.
+
+## 4. Pedido en línea
+
+1. El cliente arma su carrito (para invitados vive en el navegador).
+2. `POST /pedidos/checkout` calcula los totales en el servidor y crea un PaymentIntent de Stripe (modo
+   de prueba, por lo que los pagos son simulados). El pedido **no existe todavía**.
+3. Al cobrarse, el pedido se crea con `confirmar_pedido_linea()`, ya sea por `confirmar-pago` (lo
+   llama el frontend) o por el webhook de Stripe. Ambas rutas son idempotentes.
+4. Un pago fallido no crea nada: no hay pedido, stock ni puntos que revertir.
+
+**Envío:** costo `costo_envio_default` (hoy 80 MXN), gratis desde `envio_gratis_desde` (hoy 500).
+Recoger en tienda no lleva costo.
+
+**Estados:** `recibido → en_preparacion → listo → (enviado, solo envío a domicilio) → entregado`.
+No se puede retroceder. Solo un admin cambia el estado y puede cancelar.
+
+**Cancelar** un pedido no entregado repone el stock, revierte los puntos y, si ya estaba pagado,
+reembolsa en Stripe (idempotente). Un pedido entregado o ya cancelado no se cancela de nuevo.
+
+## 5. Proveedores y compras
+
+- Un pedido de compra pasa por `pendiente`, `enviado`, `recibido_parcial`, `recibido` y `cancelado`.
+- Cada línea guarda el precio de costo pactado; de ahí sale el historial de precios por proveedor y
+  libro (`GET /proveedores/historial-precios`, sin pedidos cancelados).
+- La recepción informa la cantidad **total acumulada** recibida por línea, no un incremento. El
+  trigger `trg_fn_recepcion_compra` suma la diferencia al `stock_actual`, así que soporta entregas
+  parciales sin lógica extra en la aplicación.
+
+## 6. Roles y datos visibles
+
+- `empleado.rol` es `admin` o `cajero`; un cliente siempre tiene rol `cliente`.
+- El cajero opera el POS y consulta inventario y clientes en solo lectura; no ajusta stock, no
+  cancela ventas ni edita clientes.
+- **Asimetría a recordar:** en el backend, un endpoint sin `@Roles(...)` deja pasar a cualquier
+  usuario autenticado; en el frontend, una ruta sin `data.roles` no deja pasar a nadie. Hay que
+  declarar los roles explícitamente en ambos lados.
+- Un interceptor global quita `precioCosto` y `stockMinimo` de las respuestas a quien no sea admin o
+  cajero.
+- El stock mínimo de cada libro dispara la alerta de «stock bajo» (stock actual menor o igual al
+  mínimo).

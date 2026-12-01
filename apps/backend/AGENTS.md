@@ -78,11 +78,9 @@ negocio en dos lugares.
 
 ## Antes de dar por buena una regla de negocio
 
-Revisa `db/bibliohub_estructura.sql` (funciones, triggers, constraints) y el resumen de
-reglas de negocio en el `AGENTS.md` raíz. Si necesitas el detalle completo de una regla que
-solo está resumida ahí, pregúntalo explícitamente — la versión extendida vive en un
-documento fuera de este repo (Google Drive del proyecto), a la que Claude Code no tiene
-acceso directo.
+Revisa `db/bibliohub_estructura.sql` (funciones, triggers, constraints) y `docs/reglas-de-negocio.md`,
+que describe el comportamiento completo y se mantiene junto al código.
+
 ## Límites entre módulos
 
 Convención (ya no hay linter que la imponga; se revisa en el PR): no importar `controllers/`, `dto/` o `interfaces/` de otro módulo, no salir de la carpeta del módulo con `../../` y que `common/`/`infra/` no dependan de servicios ni controllers. Entre módulos solo se usan `entities/`, `services/` y el `*.module` por alias `@modules/...` (no se usan barrels `index.ts`: con entidades que se referencian entre sí provocan ciclos de carga).
