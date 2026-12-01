@@ -91,7 +91,11 @@
       <p class="proveedores-listado__error" role="alert">{{ errorHistorial() }}</p>
     }
     @if (cargandoHistorial()) {
-      <p>Cargando…</p>
+      <div role="status" aria-label="Cargando historial de precios" class="precios__cargando">
+        <app-skeleton alto="18px" />
+        <app-skeleton alto="18px" ancho="80%" />
+        <app-skeleton alto="18px" ancho="60%" />
+      </div>
     } @else if (resumen().length === 0) {
       <p>Este proveedor aún no tiene pedidos de compra con precios registrados.</p>
     } @else {

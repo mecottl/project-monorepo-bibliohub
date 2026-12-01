@@ -1,4 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import type { ChartConfiguration } from 'chart.js';
+import { ChartComponent } from '@shared/ui/chart/chart.component';
+import { COLOR_PRIMARIO, gradienteArea, moneda, monedaCorta } from '@shared/ui/chart/tremor-theme';
 import { FormsModule } from '@angular/forms';
 import { DataTableColumn } from '@shared/ui/data-table/data-table.model';
 import { DataTableComponent } from '@shared/ui/data-table/data-table.component';
@@ -29,6 +32,7 @@ function haceDiasISO(dias: number): string {
   selector: 'app-reportes',
   imports: [
     FormsModule,
+    ChartComponent,
     DataTableComponent,
     StatCardComponent,
     PageHeaderComponent,
@@ -57,6 +61,72 @@ export class ReportesPage {
   montoTotalPeriodo = computed(() =>
     this.ventasPorDia().reduce((acc, v) => acc + Number(v.montoTotal), 0),
   );
+
+  chartVentasDia = computed<ChartConfiguration>(() => ({
+    type: 'line',
+    data: {
+      labels: this.ventasPorDia().map((d) =>
+        new Date(`${d.fecha}T00:00:00`).toLocaleDateString('es-MX', {
+          day: 'numeric',
+          month: 'short',
+        }),
+      ),
+      datasets: [
+        {
+          label: 'Ventas',
+          data: this.ventasPorDia().map((d) => Number(d.montoTotal)),
+          borderColor: COLOR_PRIMARIO,
+          backgroundColor: gradienteArea(COLOR_PRIMARIO),
+          fill: true,
+          cubicInterpolationMode: 'monotone',
+          pointBackgroundColor: '#ffffff',
+          pointBorderColor: COLOR_PRIMARIO,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: { grid: { display: false }, border: { display: false }, ticks: { maxTicksLimit: 8 } },
+        y: {
+          beginAtZero: true,
+          border: { display: false },
+          ticks: { maxTicksLimit: 5, callback: (valor) => monedaCorta(Number(valor)) },
+        },
+      },
+      plugins: {
+        tooltip: { callbacks: { label: (item) => ` ${moneda.format(Number(item.parsed.y))}` } },
+      },
+    },
+  }));
+
+  chartTopPeriodo = computed<ChartConfiguration>(() => {
+    const top = this.resumen()?.masVendidos ?? [];
+    return {
+      type: 'bar',
+      data: {
+        labels: top.map((l) => (l.titulo.length > 26 ? `${l.titulo.slice(0, 25)}…` : l.titulo)),
+        datasets: [
+          {
+            label: 'Unidades',
+            data: top.map((l) => l.unidades),
+            backgroundColor: COLOR_PRIMARIO,
+            barThickness: 16,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        indexAxis: 'y',
+        scales: {
+          x: { beginAtZero: true, border: { display: false }, ticks: { precision: 0 } },
+          y: { grid: { display: false }, border: { display: false } },
+        },
+      },
+    };
+  });
 
   columnasRendimiento: DataTableColumn<RendimientoEmpleado>[] = [
     { key: 'nombre', label: 'Empleado' },

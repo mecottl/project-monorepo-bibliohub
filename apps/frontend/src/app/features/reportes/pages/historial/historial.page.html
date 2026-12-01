@@ -113,7 +113,11 @@
     </dl>
 
     @if (cargandoDetalle()) {
-      <p class="hist__vacio">Cargando…</p>
+      <div role="status" aria-label="Cargando detalle" class="hist__cargando">
+        <app-skeleton alto="18px" />
+        <app-skeleton alto="18px" ancho="80%" />
+        <app-skeleton alto="18px" ancho="60%" />
+      </div>
     } @else if (detalle(); as d) {
       <table class="hist__items">
         <thead>

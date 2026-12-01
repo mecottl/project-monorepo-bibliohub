@@ -1,3 +1,4 @@
+import { SkeletonComponent } from '@shared/ui/skeleton/skeleton.component';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DataTableColumn } from '@shared/ui/data-table/data-table.model';
@@ -29,6 +30,7 @@ function normalizar(texto: string): string {
     PageHeaderComponent,
     SectionTabsComponent,
     DialogComponent,
+    SkeletonComponent,
     CurrencyPipe,
     DatePipe,
   ],

@@ -10,6 +10,37 @@
   flex-wrap: wrap;
 }
 
+.reportes__graficas {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+@media (max-width: 1000px) {
+  .reportes__graficas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.reportes__tarjeta {
+  min-width: 0;
+  padding: 22px;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-beige);
+  border-radius: var(--border-radius-lg);
+  box-shadow: 0 1px 2px rgba(60, 40, 20, 0.04);
+}
+
+.reportes__tarjeta h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+
+.reportes__chart {
+  position: relative;
+  height: 260px;
+}
+
 .reportes__seccion {
   display: flex;
   flex-direction: column;

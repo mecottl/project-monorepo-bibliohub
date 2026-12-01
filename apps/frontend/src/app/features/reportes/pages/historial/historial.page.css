@@ -133,3 +133,9 @@
   color: var(--color-error-texto);
   border-color: var(--color-error);
 }
+
+.hist__cargando {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}

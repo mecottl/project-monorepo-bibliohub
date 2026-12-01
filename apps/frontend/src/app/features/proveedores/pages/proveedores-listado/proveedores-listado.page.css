@@ -41,3 +41,9 @@
   border-bottom: 1px solid var(--color-beige);
   font-size: 14px;
 }
+
+.precios__cargando {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}

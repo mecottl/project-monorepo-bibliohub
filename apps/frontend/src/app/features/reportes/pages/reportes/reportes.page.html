@@ -29,6 +29,21 @@
     <p class="reportes__aviso" role="alert">{{ avisoPdf() }}</p>
   }
 
+  <div class="reportes__graficas">
+    <section class="reportes__tarjeta">
+      <h2 class="font-display">Ventas por día</h2>
+      <div class="reportes__chart">
+        <app-chart [config]="chartVentasDia()" />
+      </div>
+    </section>
+    <section class="reportes__tarjeta">
+      <h2 class="font-display">Más vendidos del período</h2>
+      <div class="reportes__chart">
+        <app-chart [config]="chartTopPeriodo()" />
+      </div>
+    </section>
+  </div>
+
   <section class="reportes__seccion">
     <div class="reportes__seccion-header">
       <h2 class="font-display">Cinco libros más vendidos del período</h2>

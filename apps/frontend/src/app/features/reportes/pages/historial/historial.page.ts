@@ -1,3 +1,4 @@
+import { SkeletonComponent } from '@shared/ui/skeleton/skeleton.component';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -50,6 +51,7 @@ const ETIQUETA_ESTADO: Record<string, string> = {
     ConfirmModalComponent,
     PageHeaderComponent,
     DrawerComponent,
+    SkeletonComponent,
     ReportesTabsComponent,
   ],
   templateUrl: './historial.page.html',
