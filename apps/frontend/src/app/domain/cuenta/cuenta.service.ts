@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '@core/api.config';
 import { PedidoLinea } from '@domain/pedidos/pedido.model';
+import { InfoPuntos } from '@domain/puntos/puntos.service';
 
 export interface Perfil {
   id: string;
@@ -22,7 +23,7 @@ export interface MovimientoPuntos {
   fecha: string;
 }
 
-export interface PuntosCuenta {
+export interface PuntosCuenta extends InfoPuntos {
   saldo: number;
   pesosPorPunto: number;
   pesosPorPuntoCanjeado: number;

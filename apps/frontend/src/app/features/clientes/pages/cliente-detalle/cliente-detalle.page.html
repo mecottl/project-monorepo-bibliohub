@@ -36,6 +36,9 @@
           <span>Saldo de puntos</span>
           <strong class="font-display">{{ c.puntosSaldo }}</strong>
         </div>
+        @if (nivel(); as n) {
+          <app-nivel-cliente [info]="n" />
+        }
       </aside>
 
       <div class="cliente__principal">

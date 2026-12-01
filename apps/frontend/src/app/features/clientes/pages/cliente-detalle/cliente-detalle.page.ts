@@ -9,6 +9,8 @@ import { AuthService } from '@core/auth/auth.service';
 import { ToastService } from '@core/toast/toast.service';
 import { DataTableComponent } from '@shared/ui/data-table/data-table.component';
 import { DataTableColumn } from '@shared/ui/data-table/data-table.model';
+import { NivelClienteComponent } from '@shared/ui/nivel-cliente/nivel-cliente.component';
+import { InfoPuntos, PuntosService } from '@domain/puntos/puntos.service';
 import { DialogComponent } from '@shared/ui/dialog/dialog.component';
 import { DevolucionPanelComponent } from '@shared/ui/devolucion-panel/devolucion-panel.component';
 import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
@@ -45,6 +47,7 @@ const fecha = (v: unknown) => new Date(v as string).toLocaleDateString('es-MX');
     SectionTabsComponent,
     DialogComponent,
     DevolucionPanelComponent,
+    NivelClienteComponent,
   ],
   templateUrl: './cliente-detalle.page.html',
   styleUrl: './cliente-detalle.page.css',
@@ -57,6 +60,8 @@ export class ClienteDetallePage {
   private readonly ventas = inject(VentasService);
   private readonly pedidos = inject(PedidosService);
   private readonly toast = inject(ToastService);
+  private readonly puntos = inject(PuntosService);
+  nivel = signal<InfoPuntos | null>(null);
   private readonly fb = inject(FormBuilder);
 
   private readonly id = this.route.snapshot.paramMap.get('id') ?? '';
@@ -179,6 +184,7 @@ export class ClienteDetallePage {
         this.aplicarCliente(c);
         this.cargando.set(false);
         this.cargarPestana('puntos');
+        this.puntos.deCliente(this.id).subscribe((i) => this.nivel.set(i));
       },
       error: () => {
         this.noEncontrado.set(true);

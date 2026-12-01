@@ -29,7 +29,20 @@ ni los puntos de esa cuenta. Un invitado no canjea puntos ni guarda tarjetas.
 - **Acumulación:** `tasa_puntos_acumulacion` (hoy 10): 1 punto por cada 10 MXN del total pagado.
 - **Canje:** `tasa_puntos_canje` (hoy 1): 1 punto descuenta 1 MXN. El canje es opcional, no puede
   superar el saldo ni el subtotal, y no hay mínimo.
-- Los puntos no caducan (la expiración y los niveles son el issue #57).
+- **Niveles:** Bronce, Plata y Oro según las compras de los últimos 12 meses (ventas en tienda y pedidos
+  en línea pagados, sin cancelados y sin lo devuelto; función SQL `nivel_cliente`). Umbrales y
+  multiplicadores en configuración (`nivel_plata_desde` 3000 y ×1.25, `nivel_oro_desde` 8000 y ×1.5; Bronce
+  ×1). El multiplicador se aplica a los puntos que se ganan en compras nuevas
+  (`confirmar_venta_pos` y `calcular_totales_pedido`); el nivel se muestra en Mis puntos, Mi perfil y la
+  ficha del cliente.
+- **Caducidad:** `dias_expiracion_puntos` (0 = los puntos no caducan, que es el valor por defecto). Con un
+  valor mayor, lo ganado que no se usó vence esos días después; los canjes gastan primero lo más antiguo
+  (FIFO). El vencimiento se registra como un movimiento `canjeado` con concepto «Puntos vencidos» (así el
+  saldo sigue siendo recalculable desde `transaccion_puntos`) y corre al arrancar el sistema, cada 6 horas y
+  con el botón de Configuración (`POST /puntos/vencer`). Al activarla, los puntos ya más antiguos que el
+  plazo vencen en la siguiente corrida. `dias_aviso_expiracion` (30) define el aviso previo: el cliente ve
+  cuántos puntos vencen y cuándo en Mis puntos.
+- Los parámetros del programa se editan en Configuración → Programa de puntos (solo admin).
 - **Únicas vías válidas para modificar el saldo,** todas transaccionales: `confirmar_venta_pos()`,
   `confirmar_pedido_linea()` y `POST /clientes/:id/ajuste-puntos` (solo admin, con concepto
   obligatorio). Escribir `puntos_saldo` por otra vía rompe la integridad.

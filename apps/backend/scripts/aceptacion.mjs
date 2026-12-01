@@ -219,6 +219,16 @@ await caso('CA-DEV-01', 'Devolución parcial: repone stock, reembolsa lo pagado 
 });
 
 // --- Clientes y compra en línea ---
+await caso('CA-PUN-01', 'Nivel del cliente y puntos por vencer', async () => {
+  const r = await A('GET', '/puntos/cliente/' + clienteId);
+  exigir(r.status === 200, 'GET puntos/cliente ' + r.status);
+  const { nivel, expiracion } = r.data;
+  exigir(nivel.nivel === 'Bronce' && nivel.multiplicador === 1, 'un cliente sin historial debe ser Bronce ×1, es ' + nivel.nivel);
+  exigir(nivel.siguiente?.nombre === 'Plata', 'el siguiente nivel debe ser Plata');
+  exigir(expiracion.dias >= 0 && expiracion.porVencer >= 0, 'datos de expiración');
+  return 'Nivel ' + nivel.nivel + ' (×' + nivel.multiplicador + '), compras del año $' + nivel.comprasAnio + ', caducidad ' + (expiracion.dias ? expiracion.dias + ' días' : 'desactivada');
+});
+
 await caso('CA-CLI-01', 'Registro en línea con un teléfono ya conocido conserva sus puntos', async () => {
   const r = await llamar('POST', '/auth/registro-cliente', { telefono, password: PASS_CLIENTE, nombre: 'ZZ Aceptación' });
   exigir(r.status === 201 && r.data.accessToken, 'registro ' + r.status);

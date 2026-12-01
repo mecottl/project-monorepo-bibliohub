@@ -5,11 +5,19 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from '@core/auth/auth.service';
 import { CuentaService, Perfil } from '@domain/cuenta/cuenta.service';
 import { ToastService } from '@core/toast/toast.service';
+import { NivelClienteComponent } from '@shared/ui/nivel-cliente/nivel-cliente.component';
+import { InfoPuntos } from '@domain/puntos/puntos.service';
 import { KodamaAvatarComponent } from '@shared/ui/kodama-avatar/kodama-avatar.component';
 
 @Component({
   selector: 'app-cuenta-perfil',
-  imports: [ReactiveFormsModule, RouterLink, DatePipe, KodamaAvatarComponent],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    DatePipe,
+    KodamaAvatarComponent,
+    NivelClienteComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../../../shared/styles/cuenta-shared.css'],
   styles: `
@@ -78,6 +86,10 @@ import { KodamaAvatarComponent } from '@shared/ui/kodama-avatar/kodama-avatar.co
         </div>
       }
 
+      @if (nivel(); as n) {
+        <app-nivel-cliente [info]="n" />
+      }
+
       <form class="cuenta-card cuenta-form" [formGroup]="form" (ngSubmit)="guardar()">
         <div class="field">
           <label for="nombre">Nombre</label>
@@ -113,6 +125,7 @@ export class PerfilPage {
   private readonly fb = inject(FormBuilder);
 
   perfil = signal<Perfil | null>(null);
+  nivel = signal<InfoPuntos | null>(null);
   telefono = signal('');
   guardando = signal(false);
   error = signal<string | null>(null);
@@ -122,6 +135,7 @@ export class PerfilPage {
   });
 
   constructor() {
+    this.cuenta.puntos().subscribe((p) => this.nivel.set(p));
     this.cuenta.perfil().subscribe((perfil) => {
       this.perfil.set(perfil);
       this.telefono.set(perfil.telefono);

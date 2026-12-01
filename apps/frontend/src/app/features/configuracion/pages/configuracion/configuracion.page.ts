@@ -4,11 +4,12 @@ import { AuthService } from '@core/auth/auth.service';
 import { EmpleadosService } from '@domain/empleados/empleados.service';
 import { AYUDA_CONTRASENA, contrasenaSegura } from '@shared/utils/contrasena';
 import { ToastService } from '@core/toast/toast.service';
+import { ParametrosPuntosComponent } from '../../components/parametros-puntos/parametros-puntos.component';
 import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
 
 @Component({
   selector: 'app-configuracion',
-  imports: [ReactiveFormsModule, PageHeaderComponent],
+  imports: [ReactiveFormsModule, PageHeaderComponent, ParametrosPuntosComponent],
   templateUrl: './configuracion.page.html',
   styleUrl: '../../../../shared/styles/ajustes-panel.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

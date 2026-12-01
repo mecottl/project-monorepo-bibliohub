@@ -3,11 +3,18 @@ import { DatePipe } from '@angular/common';
 import { CuentaService, PuntosCuenta } from '@domain/cuenta/cuenta.service';
 import { ListaSkeletonComponent } from '@shared/ui/skeleton/lista-skeleton.component';
 import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
+import { NivelClienteComponent } from '@shared/ui/nivel-cliente/nivel-cliente.component';
 import { PuntosCardComponent } from '@shared/ui/puntos-card/puntos-card.component';
 
 @Component({
   selector: 'app-cuenta-puntos',
-  imports: [PuntosCardComponent, EmptyStateComponent, ListaSkeletonComponent, DatePipe],
+  imports: [
+    PuntosCardComponent,
+    NivelClienteComponent,
+    EmptyStateComponent,
+    ListaSkeletonComponent,
+    DatePipe,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../../../shared/styles/cuenta-shared.css',
   template: `
@@ -25,6 +32,8 @@ import { PuntosCardComponent } from '@shared/ui/puntos-card/puntos-card.componen
             ' de descuento.'
           "
         />
+
+        <app-nivel-cliente [info]="datos" />
 
         <div class="cuenta-card">
           <h2 class="font-display">Movimientos</h2>

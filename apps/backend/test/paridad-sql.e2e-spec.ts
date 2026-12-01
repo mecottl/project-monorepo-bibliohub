@@ -288,4 +288,59 @@ describe('Reglas de dinero y puntos (SQL)', () => {
       expect(Number(venta.total)).toBe(100);
     });
   });
+  describe('niveles de cliente (#57)', () => {
+    const compra = (total: number, estado = 'completada') =>
+      q(
+        `INSERT INTO venta (cliente_id, empleado_id, subtotal, descuento_puntos, total, medio_pago, puntos_usados, puntos_ganados, estado)
+         VALUES ($1, $2, $3, 0, $3, 'efectivo', 0, 0, $4)`,
+        [clienteId, empleadoId, total, estado],
+      );
+    const nivel = async () => {
+      const [n] = await q('SELECT * FROM nivel_cliente($1)', [clienteId]);
+      return { nivel: n.nivel, mult: Number(n.multiplicador), compras: Number(n.compras_anio) };
+    };
+
+    it('sin compras es Bronce con multiplicador 1', async () => {
+      expect(await nivel()).toEqual({ nivel: 'Bronce', mult: 1, compras: 0 });
+    });
+
+    it('sube a Plata y Oro según las compras del año y no cuenta las canceladas', async () => {
+      await compra(3500);
+      await compra(9000, 'cancelada');
+      expect(await nivel()).toEqual({ nivel: 'Plata', mult: 1.25, compras: 3500 });
+      await compra(5000);
+      expect((await nivel()).nivel).toBe('Oro');
+    });
+
+    it('lo devuelto resta de las compras del nivel', async () => {
+      await compra(3100);
+      const [{ id }] = await q(
+        `SELECT id FROM venta WHERE cliente_id = $1 ORDER BY fecha DESC LIMIT 1`,
+        [clienteId],
+      );
+      await q(
+        `INSERT INTO devolucion (venta_id, empleado_id, monto, medio_reembolso)
+         VALUES ($1, $2, 200, 'efectivo')`,
+        [id, empleadoId],
+      );
+      expect(await nivel()).toEqual({ nivel: 'Bronce', mult: 1, compras: 2900 });
+    });
+
+    it('el multiplicador del nivel se aplica a los puntos ganados en pedidos y en el POS', async () => {
+      await agregar(libroA, 3); // 300
+      expect((await totales('recoger_en_tienda', 0)).ganados).toBe(30); // Bronce
+      await compra(3500); // Plata ×1.25
+      expect((await totales('recoger_en_tienda', 0)).ganados).toBe(37); // floor(300 × 1.25 / 10)
+      const [{ id }] = await q('SELECT confirmar_venta_pos($1, $2, $3, 0, $4::jsonb) AS id', [
+        clienteId,
+        empleadoId,
+        'efectivo',
+        JSON.stringify([{ libro_id: libroA, cantidad: 1, precio_unitario: 100 }]),
+      ]);
+      const [venta] = await q('SELECT puntos_ganados FROM venta WHERE id = $1', [id]);
+      expect(venta.puntos_ganados).toBe(12); // floor(100 × 1.25 / 10)
+      await compra(5000); // Oro ×1.5
+      expect((await totales('recoger_en_tienda', 0)).ganados).toBe(45);
+    });
+  });
 });

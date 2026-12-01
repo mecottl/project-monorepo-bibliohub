@@ -63,6 +63,10 @@
     </form>
   </div>
 
+  @if (auth.isAdmin()) {
+    <app-parametros-puntos />
+  }
+
   <div class="configuracion__panel">
     <h2 class="font-display">Sesiones</h2>
     <button

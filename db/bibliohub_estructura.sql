@@ -93,7 +93,7 @@ BEGIN
     v_neto := GREATEST(v_subtotal - v_descuento, 0);
 
     RETURN QUERY SELECT v_subtotal, v_descuento, v_costo_envio,
-                        v_neto + v_costo_envio, FLOOR(v_neto / v_tasa_acum)::INT;
+                        v_neto + v_costo_envio, FLOOR(v_neto * (SELECT n.multiplicador FROM nivel_cliente(p_cliente_id) n) / v_tasa_acum)::INT;
 END;
 $$;
 
@@ -253,6 +253,7 @@ DECLARE
     v_puntos_ganados  INT := 0;
 
     v_tasa_acum       INT;
+    v_mult            NUMERIC := 1;
 
     v_item            JSONB;
 
@@ -339,7 +340,11 @@ BEGIN
 
     v_total          := GREATEST(v_subtotal - v_descuento, 0);
 
-    v_puntos_ganados := FLOOR(v_total / v_tasa_acum);
+    -- Multiplicador de acumulación según el nivel del cliente (#57).
+    IF p_cliente_id IS NOT NULL THEN
+        SELECT n.multiplicador INTO v_mult FROM nivel_cliente(p_cliente_id) n;
+    END IF;
+    v_puntos_ganados := FLOOR(v_total * COALESCE(v_mult, 1) / v_tasa_acum);
 
 
 
@@ -435,6 +440,48 @@ BEGIN
 
 END;
 
+$$;
+
+
+--
+-- Name: nivel_cliente(uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.nivel_cliente(p_cliente_id uuid) RETURNS TABLE(nivel text, multiplicador numeric, compras_anio numeric)
+    LANGUAGE plpgsql STABLE
+    AS $$
+DECLARE
+    v_compras NUMERIC;
+    v_plata   NUMERIC := COALESCE((SELECT valor::NUMERIC FROM configuracion WHERE clave = 'nivel_plata_desde'), 3000);
+    v_oro     NUMERIC := COALESCE((SELECT valor::NUMERIC FROM configuracion WHERE clave = 'nivel_oro_desde'), 8000);
+BEGIN
+    SELECT COALESCE((SELECT SUM(v.total) FROM venta v
+                      WHERE v.cliente_id = p_cliente_id AND v.estado = 'completada'
+                        AND v.fecha >= now() - interval '365 days'), 0)
+         + COALESCE((SELECT SUM(p.total) FROM pedido_linea p
+                      WHERE p.cliente_id = p_cliente_id AND p.estado <> 'cancelado' AND p.estado_pago = 'pagado'
+                        AND p.fecha >= now() - interval '365 days'), 0)
+         - COALESCE((SELECT SUM(d.monto) FROM devolucion d
+                      LEFT JOIN venta v ON v.id = d.venta_id
+                      LEFT JOIN pedido_linea p ON p.id = d.pedido_linea_id
+                      WHERE COALESCE(v.cliente_id, p.cliente_id) = p_cliente_id
+                        AND d.fecha >= now() - interval '365 days'), 0)
+      INTO v_compras;
+    v_compras := GREATEST(v_compras, 0);
+
+    compras_anio := v_compras;
+    IF v_compras >= v_oro THEN
+        nivel := 'Oro';
+        multiplicador := COALESCE((SELECT valor::NUMERIC FROM configuracion WHERE clave = 'multiplicador_oro'), 1.5);
+    ELSIF v_compras >= v_plata THEN
+        nivel := 'Plata';
+        multiplicador := COALESCE((SELECT valor::NUMERIC FROM configuracion WHERE clave = 'multiplicador_plata'), 1.25);
+    ELSE
+        nivel := 'Bronce';
+        multiplicador := 1;
+    END IF;
+    RETURN NEXT;
+END;
 $$;
 
 
