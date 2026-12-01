@@ -966,6 +966,8 @@ CREATE TABLE public.venta (
     puntos_ganados integer DEFAULT 0 NOT NULL,
     estado character varying(20) DEFAULT 'completada'::character varying NOT NULL,
     referencia_pago character varying(100),
+    turno_id uuid,
+    turno_cancelacion_id uuid,
     CONSTRAINT venta_descuento_puntos_check CHECK ((descuento_puntos >= (0)::numeric)),
     CONSTRAINT venta_estado_check CHECK (((estado)::text = ANY ((ARRAY['completada'::character varying, 'cancelada'::character varying])::text[]))),
     CONSTRAINT venta_medio_pago_check CHECK (((medio_pago)::text = ANY ((ARRAY['efectivo'::character varying, 'tarjeta'::character varying])::text[]))),
@@ -1316,6 +1318,37 @@ COMMENT ON COLUMN public.transaccion_puntos.canal IS 'pos = venta en tienda fís
 
 
 --
+-- Name: turno_caja; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.turno_caja (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    empleado_id uuid NOT NULL,
+    abierto_en timestamp without time zone DEFAULT now() NOT NULL,
+    fondo_inicial numeric(10,2) NOT NULL,
+    cerrado_en timestamp without time zone,
+    efectivo_contado numeric(10,2),
+    efectivo_esperado numeric(10,2),
+    diferencia numeric(10,2),
+    ventas_efectivo numeric(10,2),
+    ventas_tarjeta numeric(10,2),
+    devoluciones_efectivo numeric(10,2),
+    num_ventas integer,
+    notas text,
+    CONSTRAINT turno_caja_cierre_completo CHECK ((((cerrado_en IS NULL) AND (efectivo_contado IS NULL)) OR ((cerrado_en IS NOT NULL) AND (efectivo_contado IS NOT NULL) AND (efectivo_esperado IS NOT NULL)))),
+    CONSTRAINT turno_caja_efectivo_contado_check CHECK ((efectivo_contado >= (0)::numeric)),
+    CONSTRAINT turno_caja_fondo_inicial_check CHECK ((fondo_inicial >= (0)::numeric))
+);
+
+
+--
+-- Name: TABLE turno_caja; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.turno_caja IS 'Turnos de caja: fondo inicial al abrir; al cerrar guarda el corte (esperado, contado y diferencia)';
+
+
+--
 -- Name: ventas_por_dia; Type: VIEW; Schema: public; Owner: -
 --
 
@@ -1650,6 +1683,14 @@ ALTER TABLE ONLY public.transaccion_puntos
 
 
 --
+-- Name: turno_caja turno_caja_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.turno_caja
+    ADD CONSTRAINT turno_caja_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: venta venta_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1966,10 +2007,38 @@ CREATE INDEX idx_venta_fecha ON public.venta USING btree (fecha);
 
 
 --
+-- Name: turno_caja_abierto_en_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX turno_caja_abierto_en_idx ON public.turno_caja USING btree (abierto_en DESC);
+
+
+--
+-- Name: turno_caja_un_abierto_por_empleado; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX turno_caja_un_abierto_por_empleado ON public.turno_caja USING btree (empleado_id) WHERE (cerrado_en IS NULL);
+
+
+--
 -- Name: venta_referencia_pago_key; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE UNIQUE INDEX venta_referencia_pago_key ON public.venta USING btree (referencia_pago) WHERE (referencia_pago IS NOT NULL);
+
+
+--
+-- Name: venta_turno_cancelacion_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX venta_turno_cancelacion_id_idx ON public.venta USING btree (turno_cancelacion_id);
+
+
+--
+-- Name: venta_turno_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX venta_turno_id_idx ON public.venta USING btree (turno_id);
 
 
 --
@@ -2284,6 +2353,14 @@ ALTER TABLE ONLY public.transaccion_puntos
 
 
 --
+-- Name: turno_caja turno_caja_empleado_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.turno_caja
+    ADD CONSTRAINT turno_caja_empleado_id_fkey FOREIGN KEY (empleado_id) REFERENCES public.empleado(id);
+
+
+--
 -- Name: venta venta_cliente_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2297,6 +2374,22 @@ ALTER TABLE ONLY public.venta
 
 ALTER TABLE ONLY public.venta
     ADD CONSTRAINT venta_empleado_id_fkey FOREIGN KEY (empleado_id) REFERENCES public.empleado(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: venta venta_turno_cancelacion_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.venta
+    ADD CONSTRAINT venta_turno_cancelacion_id_fkey FOREIGN KEY (turno_cancelacion_id) REFERENCES public.turno_caja(id);
+
+
+--
+-- Name: venta venta_turno_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.venta
+    ADD CONSTRAINT venta_turno_id_fkey FOREIGN KEY (turno_id) REFERENCES public.turno_caja(id);
 
 
 --

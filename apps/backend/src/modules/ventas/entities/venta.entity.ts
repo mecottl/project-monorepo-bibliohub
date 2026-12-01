@@ -60,6 +60,13 @@ export class Venta {
   @Column({ type: 'varchar', length: 100, name: 'referencia_pago', nullable: true })
   referenciaPago!: string | null;
 
+  // Turno de caja en el que se cobró y turno en el que se devolvió el dinero al cancelar (#43).
+  @Column({ type: 'uuid', name: 'turno_id', nullable: true })
+  turnoId!: string | null;
+
+  @Column({ type: 'uuid', name: 'turno_cancelacion_id', nullable: true })
+  turnoCancelacionId!: string | null;
+
   @Column({ type: 'varchar', length: 20, default: 'completada' })
   estado!: EstadoVenta;
 

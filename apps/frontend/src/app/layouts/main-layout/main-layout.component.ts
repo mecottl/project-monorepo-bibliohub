@@ -14,6 +14,7 @@ const RUTAS_ADMIN = [
   '/dashboard',
   '/inventario',
   '/ventas',
+  '/caja',
   '/pedidos-en-linea',
   '/clientes',
   '/proveedores',

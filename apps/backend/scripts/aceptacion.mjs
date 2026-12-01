@@ -93,6 +93,7 @@ let puntosGanadosPOS = 0;
 let tokenCliente = null;
 let proveedorId = null;
 const limpieza = [];
+let ventaCanje = null;
 
 // --- Inventario ---
 await caso('CA-INV-01', 'Crear libro con stock inicial', async () => {
@@ -142,6 +143,19 @@ await caso('CA-INV-04', 'Alerta de stock bajo', async () => {
   return 'Libro con stock = mínimo aparece en la alerta';
 });
 
+// --- Caja ---
+await caso('CA-CAJ-01', 'El POS exige turno abierto; se abre con fondo inicial', async () => {
+  const previo = (await A('GET', '/caja/turno-actual')).data?.turno;
+  exigir(!previo, 'El admin tiene un turno abierto: ciérralo antes de correr la aceptación');
+  const sin = await A('POST', '/ventas', { medioPago: 'efectivo', items: [{ libroId, cantidad: 1 }] });
+  exigir(sin.status === 400, 'venta sin turno → ' + sin.status);
+  const abre = await A('POST', '/caja/turnos', { fondoInicial: 500 });
+  exigir(abre.status === 201 && Number(abre.data.fondoInicial) === 500, 'abrir turno ' + abre.status);
+  const doble = await A('POST', '/caja/turnos', { fondoInicial: 100 });
+  exigir(doble.status === 409, 'segundo turno abierto → ' + doble.status);
+  return 'Sin turno: 400 · turno abierto con fondo $500 · segundo turno: 409';
+});
+
 // --- Ventas en tienda ---
 await caso('CA-VEN-01', 'Venta en efectivo: descuenta stock, crea cliente por teléfono y acumula puntos', async () => {
   const r = await A('POST', '/ventas', {
@@ -178,6 +192,7 @@ await caso('CA-VEN-03', 'Canje de puntos como descuento en una venta', async () 
   });
   exigir(r.status === 201, 'POST ventas ' + r.status);
   exigir(Number(r.data.descuentoPuntos) === puntos * valorConfig('tasa_puntos_canje'), 'descuento ' + r.data.descuentoPuntos);
+  ventaCanje = r.data;
   limpieza.push(() => A('POST', '/ventas/' + r.data.id + '/cancelar'));
   return 'Canjeó ' + puntos + ' puntos: descuento $' + r.data.descuentoPuntos;
 });
@@ -279,6 +294,21 @@ await caso('CA-VEN-04', 'Cancelar una venta en tienda repone stock y revierte pu
   const saldoDespues = Number((await A('GET', '/clientes/' + clienteId)).data.puntosSaldo);
   exigir(saldoDespues === saldoAntes - puntosGanadosPOS, 'puntos ' + saldoAntes + ' → ' + saldoDespues);
   return 'Stock ' + antes + ' → ' + despues + '; puntos ' + saldoAntes + ' → ' + saldoDespues + '; venta cancelada';
+});
+
+await caso('CA-CAJ-02', 'Corte de caja: esperado = fondo + efectivo − devoluciones, con diferencia', async () => {
+  const actual = (await A('GET', '/caja/turno-actual')).data.turno;
+  exigir(actual, 'no hay turno abierto');
+  const esperado = 500 + Number(ventaCanje.total);
+  exigir(Math.abs(actual.resumen.efectivoEsperado - esperado) < 0.005, 'esperado ' + actual.resumen.efectivoEsperado + ' ≠ ' + esperado);
+  const cierre = await A('POST', '/caja/turnos/' + actual.id + '/cerrar', { efectivoContado: esperado + 1, notas: 'Aceptación' });
+  exigir(cierre.status === 201 && cierre.data.cerradoEn, 'cerrar ' + cierre.status);
+  exigir(Math.abs(cierre.data.diferencia - 1) < 0.005, 'diferencia ' + cierre.data.diferencia);
+  const otra = await A('POST', '/caja/turnos/' + actual.id + '/cerrar', { efectivoContado: 0 });
+  exigir(otra.status === 400, 'cerrar de nuevo → ' + otra.status);
+  const lista = await A('GET', '/caja/turnos?limit=5');
+  exigir(lista.data.data.some((t) => t.id === actual.id), 'el corte no está en el historial');
+  return 'Esperado $' + esperado + ', contado $' + (esperado + 1) + ', diferencia +$1; segundo cierre: 400; aparece en el historial';
 });
 
 // --- Proveedores y compras ---

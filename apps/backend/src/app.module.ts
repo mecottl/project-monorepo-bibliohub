@@ -13,6 +13,7 @@ import { CatalogoModule } from '@modules/catalogo/catalogo.module';
 import { InventarioModule } from '@modules/inventario/inventario.module';
 import { ClientesModule } from '@modules/clientes/clientes.module';
 import { VentasModule } from '@modules/ventas/ventas.module';
+import { CajaModule } from '@modules/caja/caja.module';
 import { ProveedoresModule } from '@modules/proveedores/proveedores.module';
 import { ReportesModule } from '@modules/reportes/reportes.module';
 import { ConfiguracionModule } from '@modules/configuracion/configuracion.module';
@@ -47,6 +48,7 @@ import { SeoModule } from '@modules/seo/seo.module';
     InventarioModule,
     ClientesModule,
     VentasModule,
+    CajaModule,
     ProveedoresModule,
     ReportesModule,
     ConfiguracionModule,

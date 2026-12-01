@@ -80,6 +80,18 @@
       <div class="pos__col-izquierda">
         <h1 class="font-display pos__titulo">Ventas</h1>
 
+        @if (turnoAbierto() === false) {
+          <div class="pos__turno pos__turno--cerrado" role="alert">
+            <span>Para cobrar necesitas abrir tu turno de caja.</span>
+            <a class="btn-primary" routerLink="/caja">Abrir turno</a>
+          </div>
+        } @else if (turnoAbierto()) {
+          <div class="pos__turno">
+            <span>Turno de caja abierto.</span>
+            <a class="link-btn" routerLink="/caja">Ver caja y cerrar turno</a>
+          </div>
+        }
+
         <app-search-input
           ariaLabel="Buscar libro por título, autor o ISBN"
           placeholder="Buscar"

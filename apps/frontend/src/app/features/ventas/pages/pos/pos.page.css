@@ -479,3 +479,31 @@
   font-size: 14px;
   color: var(--color-negro-suave);
 }
+
+.pos__turno {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-radius: var(--border-radius-md);
+  background: var(--color-exito-fondo);
+  color: var(--color-exito-texto);
+  font-family: var(--font-ui);
+  font-size: 13px;
+}
+
+.pos__turno--cerrado {
+  background: var(--color-aviso-fondo);
+  color: var(--color-aviso-texto);
+}
+
+.pos__turno .btn-primary {
+  width: auto;
+  text-decoration: none;
+}
+
+a.link-btn {
+  text-decoration: none;
+}

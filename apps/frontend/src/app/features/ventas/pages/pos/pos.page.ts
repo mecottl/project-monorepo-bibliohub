@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Subscription, switchMap, takeWhile, timer } from 'rxjs';
+import { RouterLink } from '@angular/router';
 import { SearchInputComponent } from '@shared/ui/search-input/search-input.component';
 import { CatalogoService } from '@domain/catalogo/catalogo.service';
 import { Libro } from '@domain/catalogo/catalogo.model';
@@ -17,6 +18,7 @@ import { VentasService } from '@domain/ventas/ventas.service';
 import { CreateVentaPayload, Venta } from '@domain/ventas/venta.model';
 import { calcularCambio } from '@shared/utils/cambio';
 import { normalizarIsbn } from '@shared/utils/isbn';
+import { CajaService } from '@domain/caja/caja.service';
 
 interface ItemCarrito {
   libro: Libro;
@@ -27,13 +29,14 @@ type MedioPago = 'efectivo' | 'tarjeta';
 
 @Component({
   selector: 'app-pos',
-  imports: [SearchInputComponent],
+  imports: [RouterLink, SearchInputComponent],
   templateUrl: './pos.page.html',
   styleUrl: './pos.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PosPage {
   private readonly catalogoService = inject(CatalogoService);
+  private readonly cajaService = inject(CajaService);
   private readonly buscador = viewChild(SearchInputComponent);
   private readonly ventasService = inject(VentasService);
   private readonly clientesService = inject(ClientesService);
@@ -104,12 +107,23 @@ export class PosPage {
   ultimoRecibido = signal<number | null>(null);
   ultimoCambio = signal<number | null>(null);
 
+  // Control de efectivo: sin turno de caja abierto no se puede cobrar (undefined = aún cargando).
+  turnoAbierto = signal<boolean | undefined>(undefined);
+
   puedeCobrar = computed(
     () =>
+      this.turnoAbierto() === true &&
       this.carrito().length > 0 &&
       !this.cobrando() &&
       (this.medioPago() === 'tarjeta' || this.cambio() !== null),
   );
+
+  constructor() {
+    this.cajaService.turnoActual().subscribe({
+      next: (r) => this.turnoAbierto.set(r.turno !== null),
+      error: () => this.turnoAbierto.set(false),
+    });
+  }
 
   buscar(termino: string): void {
     if (!termino) {

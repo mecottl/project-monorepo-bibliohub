@@ -60,7 +60,7 @@ export class VentasController {
 
   @Roles('admin')
   @Post(':id/cancelar')
-  cancelar(@Param('id') id: string) {
-    return this.ventasService.cancelar(id);
+  cancelar(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.ventasService.cancelar(id, user.id);
   }
 }

@@ -16,6 +16,7 @@ import { ListaDeseosIconComponent } from '@shared/icons/lista-deseos-icon.compon
 import { MisPedidosIconComponent } from '@shared/icons/mis-pedidos-icon.component';
 import { CarritoIconComponent } from '@shared/icons/carrito-icon.component';
 import { UsuarioIconComponent } from '@shared/icons/usuario-icon.component';
+import { CajaIconComponent } from '@shared/icons/caja-icon.component';
 import { BitacoraIconComponent } from '@shared/icons/bitacora-icon.component';
 import { DireccionesIconComponent } from '@shared/icons/direcciones-icon.component';
 import { TarjetasIconComponent } from '@shared/icons/tarjetas-icon.component';
@@ -45,6 +46,7 @@ import { ThemeToggleComponent } from '@shared/ui/theme-toggle/theme-toggle.compo
     VolverIconComponent,
     UsuarioIconComponent,
     BitacoraIconComponent,
+    CajaIconComponent,
     DireccionesIconComponent,
     TarjetasIconComponent,
     PuntosIconComponent,

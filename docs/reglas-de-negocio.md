@@ -49,6 +49,14 @@ HTTP.
 - **Cancelar una venta** (`POST /ventas/:id/cancelar`, solo admin) repone el stock y revierte los
   puntos.
 
+### Caja y turnos (corte de caja)
+
+- Para cobrar en el POS hay que tener un **turno abierto** (`POST /caja/turnos` con el fondo inicial); sin turno, `POST /ventas` responde 400. Cada empleado tiene como máximo un turno abierto (índice único parcial en `turno_caja`).
+- Cada venta queda ligada al turno en que se cobró (`venta.turno_id`); al cancelarla se guarda el turno en el que se devolvió el dinero (`venta.turno_cancelacion_id`).
+- **Efectivo esperado** = fondo inicial + ventas en efectivo del turno (no canceladas) − efectivo devuelto en este turno por ventas de otros turnos. Las ventas con tarjeta se reportan aparte y no entran al efectivo.
+- Al cerrar (`POST /caja/turnos/:id/cerrar`) se guarda el corte: esperado, contado, diferencia y notas; un turno cerrado no se reabre ni se vuelve a cerrar.
+- El administrador ve los cortes de todos y el cajero solo los suyos; cada quien cierra su propio turno (el admin puede cerrar cualquiera).
+
 ## 4. Pedido en línea
 
 1. El cliente arma su carrito (para invitados vive en el navegador).

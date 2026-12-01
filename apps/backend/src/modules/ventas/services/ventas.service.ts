@@ -38,6 +38,14 @@ export class VentasService {
     if ((dto.puntosUsados ?? 0) > 0 && !dto.clienteTelefono) {
       throw new BadRequestException('No se pueden usar puntos sin especificar un cliente.');
     }
+    // Control de efectivo: toda venta de mostrador se liga al turno abierto de quien cobra.
+    const [turno] = await this.dataSource.query<{ id: string }[]>(
+      'SELECT id FROM turno_caja WHERE empleado_id = $1 AND cerrado_en IS NULL',
+      [empleadoId],
+    );
+    if (!turno) {
+      throw new BadRequestException('Abre tu turno de caja antes de cobrar.');
+    }
     if (dto.medioPago === 'tarjeta') await this.validarCobro(dto);
 
     // Cliente "solo teléfono": si el teléfono no existe todavía, se crea aquí mismo.
@@ -68,7 +76,10 @@ export class VentasService {
       throw new BadRequestException(this.mensajeDesdePostgres(error));
     }
 
-    if (dto.cobroId) await this.ventaRepository.update(ventaId, { referenciaPago: dto.cobroId });
+    await this.ventaRepository.update(ventaId, {
+      turnoId: turno.id,
+      ...(dto.cobroId ? { referenciaPago: dto.cobroId } : {}),
+    });
     return this.findOne(ventaId);
   }
 
@@ -255,11 +266,19 @@ export class VentasService {
   // cancelar_venta() ya repone el stock, borra las transacciones de puntos de
   // esta venta y recalcula puntos_saldo desde transaccion_puntos — mismo
   // motivo que crear(): reutilizar la función SQL en vez de reimplementarla.
-  async cancelar(id: string): Promise<{ message: string }> {
+  async cancelar(id: string, empleadoId: string): Promise<{ message: string }> {
     const venta = await this.findOne(id);
 
     try {
       await this.dataSource.query('SELECT cancelar_venta($1)', [id]);
+      // El dinero se devuelve en el turno de la venta si sigue abierto; si no, en el turno de quien cancela.
+      await this.dataSource.query(
+        `UPDATE venta SET turno_cancelacion_id = COALESCE(
+           (SELECT id FROM turno_caja WHERE id = venta.turno_id AND cerrado_en IS NULL),
+           (SELECT id FROM turno_caja WHERE empleado_id = $2 AND cerrado_en IS NULL))
+         WHERE id = $1`,
+        [id, empleadoId],
+      );
     } catch (error) {
       throw new BadRequestException(this.mensajeDesdePostgres(error));
     }

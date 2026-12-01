@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -11,7 +11,6 @@ import { DataTableComponent } from '@shared/ui/data-table/data-table.component';
 import { DataTableColumn } from '@shared/ui/data-table/data-table.model';
 import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
 import { KodamaAvatarComponent } from '@shared/ui/kodama-avatar/kodama-avatar.component';
-import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
 import { Pestana, SectionTabsComponent } from '@shared/ui/section-tabs/section-tabs.component';
 import { ClientesService } from '@domain/clientes/clientes.service';
 import { Cliente, TipoAjustePuntos } from '@domain/clientes/cliente.model';
@@ -38,11 +37,9 @@ const fecha = (v: unknown) => new Date(v as string).toLocaleDateString('es-MX');
     ReactiveFormsModule,
     RouterLink,
     DatePipe,
-    CurrencyPipe,
     DataTableComponent,
     EmptyStateComponent,
     KodamaAvatarComponent,
-    PageHeaderComponent,
     SectionTabsComponent,
   ],
   templateUrl: './cliente-detalle.page.html',

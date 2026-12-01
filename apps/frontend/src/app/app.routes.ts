@@ -44,6 +44,10 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'caja',
+        loadChildren: () => import('@features/caja/caja.routes').then((m) => m.CAJA_ROUTES),
+      },
+      {
         path: 'clientes',
         loadChildren: () =>
           import('@features/clientes/clientes.routes').then((m) => m.CLIENTES_ROUTES),

@@ -1,0 +1,204 @@
+<section class="caja">
+  <app-page-header
+    titulo="Caja"
+    subtitulo="Abre tu turno con el fondo inicial y ciérralo contando el efectivo."
+  />
+
+  @if (error()) {
+    <p class="caja__error" role="alert">{{ error() }}</p>
+  }
+
+  @if (cargandoTurno()) {
+    <p role="status">Cargando turno…</p>
+  } @else if (turno(); as t) {
+    <section class="caja__tarjeta" aria-labelledby="titulo-turno">
+      <div class="caja__cabecera">
+        <div>
+          <h2 id="titulo-turno" class="font-display">Turno abierto</h2>
+          <span class="caja__sub"
+            >Desde {{ t.abiertoEn | date: "dd/MM/yyyy 'a las' HH:mm" }} ·
+            {{ t.empleadoNombre }}</span
+          >
+        </div>
+        <a class="btn-outline caja__ir" routerLink="/ventas">Ir a ventas</a>
+      </div>
+
+      <div class="caja__stats">
+        <app-stat-card label="Fondo inicial" [value]="(t.fondoInicial | currency) ?? ''" />
+        <app-stat-card
+          label="Ventas en efectivo"
+          [value]="(t.resumen.ventasEfectivo | currency) ?? ''"
+          [hint]="t.resumen.numVentas + ' ventas en el turno'"
+        />
+        <app-stat-card
+          label="Ventas con tarjeta"
+          [value]="(t.resumen.ventasTarjeta | currency) ?? ''"
+        />
+        <app-stat-card
+          label="Devoluciones en efectivo"
+          [value]="(t.resumen.devolucionesEfectivo | currency) ?? ''"
+        />
+        <app-stat-card
+          label="Efectivo esperado"
+          [value]="(t.resumen.efectivoEsperado | currency) ?? ''"
+        />
+      </div>
+
+      <form class="caja__cierre" (ngSubmit)="confirmandoCierre.set(true)">
+        <h3 class="font-display">Corte de caja</h3>
+        <div class="caja__campos">
+          <div class="field">
+            <label for="contado">Efectivo contado</label>
+            <input
+              id="contado"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              placeholder="0.00"
+              [ngModel]="efectivoContado()"
+              (ngModelChange)="efectivoContado.set($event)"
+              name="contado"
+            />
+          </div>
+          <div class="field caja__notas">
+            <label for="notas">Notas (opcional)</label>
+            <input
+              id="notas"
+              type="text"
+              maxlength="500"
+              [ngModel]="notas()"
+              (ngModelChange)="notas.set($event)"
+              name="notas"
+            />
+          </div>
+        </div>
+
+        @if (diferencia() !== null) {
+          <p
+            class="caja__diferencia"
+            [class.caja__diferencia--ok]="diferencia() === 0"
+            [class.caja__diferencia--mal]="diferencia() !== 0"
+            role="status"
+          >
+            @if (diferencia() === 0) {
+              La caja cuadra: el efectivo contado coincide con el esperado.
+            } @else if (diferencia()! > 0) {
+              Sobran {{ diferencia() | currency }} respecto al efectivo esperado.
+            } @else {
+              Faltan {{ -diferencia()! | currency }} respecto al efectivo esperado.
+            }
+          </p>
+        }
+
+        @if (!confirmandoCierre()) {
+          <div class="caja__acciones">
+            <button type="submit" class="btn-primary" [disabled]="diferencia() === null">
+              Cerrar turno
+            </button>
+          </div>
+        } @else {
+          <div class="caja__confirmar" role="alertdialog" aria-label="Confirmar cierre">
+            <span
+              >Al cerrar el turno ya no podrás cobrar hasta abrir otro. ¿Confirmas el corte?</span
+            >
+            <div class="caja__acciones">
+              <button type="button" class="btn-outline" (click)="confirmandoCierre.set(false)">
+                Seguir contando
+              </button>
+              <button
+                type="button"
+                class="btn-primary"
+                [disabled]="trabajando()"
+                (click)="cerrarTurno()"
+              >
+                {{ trabajando() ? 'Cerrando…' : 'Sí, cerrar turno' }}
+              </button>
+            </div>
+          </div>
+        }
+      </form>
+    </section>
+  } @else {
+    <section class="caja__tarjeta" aria-labelledby="titulo-abrir">
+      <h2 id="titulo-abrir" class="font-display">Abrir turno</h2>
+      <p class="caja__sub">
+        No tienes un turno abierto: el punto de venta no deja cobrar hasta que lo abras.
+      </p>
+      @if (ultimoCorte(); as c) {
+        <p class="caja__ultimo" role="status">
+          Último corte: esperado {{ c.resumen.efectivoEsperado | currency }}, contado
+          {{ c.efectivoContado | currency }}
+          @if (c.diferencia === 0) {
+            (la caja cuadró).
+          } @else {
+            (diferencia {{ c.diferencia | currency }}).
+          }
+        </p>
+      }
+      <form class="caja__abrir" (ngSubmit)="abrirTurno()">
+        <div class="field">
+          <label for="fondo">Fondo inicial en caja</label>
+          <input
+            id="fondo"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="0.00"
+            [ngModel]="fondoInicial()"
+            (ngModelChange)="fondoInicial.set($event)"
+            name="fondo"
+          />
+        </div>
+        <button type="submit" class="btn-primary" [disabled]="trabajando()">
+          {{ trabajando() ? 'Abriendo…' : 'Abrir turno' }}
+        </button>
+      </form>
+    </section>
+  }
+
+  <section class="caja__tarjeta" aria-labelledby="titulo-historial">
+    <div class="caja__cabecera">
+      <h2 id="titulo-historial" class="font-display">
+        {{ auth.isAdmin() ? 'Cortes de todos los cajeros' : 'Mis cortes' }}
+      </h2>
+      <button type="button" class="btn-outline caja__ir" (click)="exportar()">
+        Descargar Excel
+      </button>
+    </div>
+
+    <div class="filtros-bar">
+      <label>
+        Desde
+        <input
+          type="date"
+          [ngModel]="desde()"
+          (ngModelChange)="desde.set($event); filtrar()"
+          name="desde"
+        />
+      </label>
+      <label>
+        Hasta
+        <input
+          type="date"
+          [ngModel]="hasta()"
+          (ngModelChange)="hasta.set($event); filtrar()"
+          name="hasta"
+        />
+      </label>
+    </div>
+
+    <app-data-table
+      [columns]="columnas()"
+      [data]="turnos()"
+      [loading]="cargandoHistorial()"
+      trackByKey="id"
+    >
+      <app-empty-state emptyState icono="registros" title="Aún no hay turnos en este periodo" />
+    </app-data-table>
+    <app-pagination
+      [page]="page()"
+      [totalPages]="totalPages()"
+      (pageChange)="cambiarPagina($event)"
+    />
+  </section>
+</section>

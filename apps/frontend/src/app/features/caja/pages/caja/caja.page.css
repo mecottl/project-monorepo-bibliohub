@@ -1,0 +1,131 @@
+.caja {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 1100px;
+}
+
+.caja__tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 22px;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-beige);
+  border-radius: var(--border-radius-lg);
+  box-shadow: 0 1px 2px rgba(60, 40, 20, 0.04);
+}
+
+.caja__tarjeta h2,
+.caja__cierre h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.caja__cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.caja__sub {
+  margin: 4px 0 0;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--color-gris-oscuro);
+}
+
+.caja__ir {
+  width: auto;
+  text-decoration: none;
+}
+
+.caja__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px;
+}
+
+.caja__cierre,
+.caja__abrir {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-beige);
+}
+
+.caja__abrir {
+  max-width: 360px;
+  border-top: none;
+  padding-top: 0;
+}
+
+.caja__campos {
+  display: grid;
+  grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
+  gap: 16px;
+}
+
+@media (max-width: 700px) {
+  .caja__campos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.caja__diferencia {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--border-radius-md);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.caja__diferencia--ok {
+  background: var(--color-exito-fondo);
+  color: var(--color-exito-texto);
+}
+
+.caja__diferencia--mal {
+  background: var(--color-aviso-fondo);
+  color: var(--color-aviso-texto);
+}
+
+.caja__acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.caja__acciones .btn-primary,
+.caja__acciones .btn-outline {
+  width: auto;
+}
+
+.caja__confirmar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-cafe-claro);
+  border-radius: var(--border-radius-md);
+  background: var(--color-crema);
+  font-size: 14px;
+}
+
+.caja__ultimo {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-gris-oscuro);
+}
+
+.caja__error {
+  margin: 0;
+  color: var(--color-error-texto);
+  font-size: 14px;
+}
