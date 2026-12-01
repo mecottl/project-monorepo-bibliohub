@@ -18,7 +18,13 @@ function crear(opciones: { existe?: boolean; juntos?: string[]; similares?: stri
       .mockResolvedValueOnce((opciones.juntos ?? []).map((libro_id) => ({ libro_id })))
       .mockResolvedValueOnce((opciones.similares ?? []).map((id) => ({ id }))),
   };
-  const servicio = new LibrosService(repo as never, dataSource as never, {} as never, {} as never);
+  const servicio = new LibrosService(
+    repo as never,
+    dataSource as never,
+    {} as never,
+    {} as never,
+    {} as never,
+  );
   return { servicio, dataSource };
 }
 

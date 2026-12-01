@@ -1,5 +1,11 @@
 import { BitacoraService } from '@modules/bitacora/services/bitacora.service';
-import { Injectable, Inject, NotFoundException, ConflictException } from '@nestjs/common';
+import {
+  Injectable,
+  Inject,
+  NotFoundException,
+  ConflictException,
+  BadRequestException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource, SelectQueryBuilder } from 'typeorm';
 import { Libro } from '../entities/libro.entity';
@@ -7,9 +13,26 @@ import { QueryLibroDto } from '../dto/query-libro.dto';
 import { LibroConImagen, PaginatedLibros } from '../interfaces/catalogo.interface';
 import { CreateLibroDto } from '../dto/create-libro.dto';
 import { LibroAutor } from '../entities/libro-autor.entity';
+import { Autor } from '../entities/autor.entity';
+import { IsbnLookupService, MetadatosIsbn, normalizarIsbn } from './isbn-lookup.service';
 import { UpdateLibroDto } from '../dto/update-libro.dto';
 import { STORAGE_SERVICE } from '@infra/storage/storage.interface';
 import type { StorageService } from '@infra/storage/storage.interface';
+
+export interface ConsultaIsbn {
+  isbn: string;
+  existente: { id: string; titulo: string; stockActual: number } | null;
+  metadatos: MetadatosIsbn | null;
+}
+
+const HOSTS_PORTADA = [
+  'books.google.com',
+  'books.googleusercontent.com',
+  'covers.openlibrary.org',
+  'archive.org',
+];
+const TIPOS_PORTADA = ['image/jpeg', 'image/png', 'image/webp'];
+const TAMANO_MAXIMO_PORTADA = 2 * 1024 * 1024;
 
 @Injectable()
 export class LibrosService {
@@ -30,6 +53,7 @@ export class LibrosService {
     private readonly bitacora: BitacoraService,
     @Inject(STORAGE_SERVICE)
     private readonly storageService: StorageService,
+    private readonly isbnLookup: IsbnLookupService,
   ) {}
 
   async findAll(query: QueryLibroDto, baseUrl: string): Promise<PaginatedLibros> {
@@ -216,6 +240,7 @@ export class LibrosService {
         precioCosto: dto.precioCosto,
         stockActual: dto.stockActual,
         stockMinimo: dto.stockMinimo ?? 5,
+        sinopsis: dto.sinopsis,
         activo: true,
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -223,15 +248,28 @@ export class LibrosService {
 
       const libroGuardado = await manager.save(Libro, libro);
 
-      if (dto.autores?.length) {
-        const relaciones = dto.autores.map((a) =>
-          manager.create(LibroAutor, {
-            libroId: libroGuardado.id,
-            autorId: a.autorId,
-            rol: a.rol,
-          }),
+      const relacionesAutores = new Map<string, string>(
+        (dto.autores ?? []).map((a) => [a.autorId, a.rol]),
+      );
+      // Autores por nombre (alta por ISBN): se reutiliza el existente o se crea.
+      for (const nombre of new Set(
+        (dto.autoresNombres ?? []).map((n) => n.trim()).filter(Boolean),
+      )) {
+        const existente = await manager
+          .createQueryBuilder(Autor, 'a')
+          .where('LOWER(a.nombre) = LOWER(:nombre)', { nombre })
+          .getOne();
+        const autor =
+          existente ?? (await manager.save(Autor, manager.create(Autor, { nombre, activo: true })));
+        if (!relacionesAutores.has(autor.id)) relacionesAutores.set(autor.id, 'autor');
+      }
+      if (relacionesAutores.size) {
+        await manager.save(
+          LibroAutor,
+          [...relacionesAutores].map(([autorId, rol]) =>
+            manager.create(LibroAutor, { libroId: libroGuardado.id, autorId, rol }),
+          ),
         );
-        await manager.save(LibroAutor, relaciones);
       }
 
       const libroCompleto = await manager.findOne(Libro, {
@@ -308,6 +346,71 @@ export class LibrosService {
       antes: { titulo: libro.titulo, isbn: libro.isbn },
     });
     return { message: 'Libro eliminado físicamente (sin registros asociados).' };
+  }
+
+  // Alta rápida: el libro local (si ya existe) y los metadatos del servicio externo (si responde).
+  async consultarIsbn(texto: string): Promise<ConsultaIsbn> {
+    const isbn = normalizarIsbn(texto);
+    if (!isbn) throw new BadRequestException('El ISBN debe tener 10 o 13 dígitos.');
+
+    const existente = await this.libroRepository.findOne({ where: { isbn } });
+    if (existente) {
+      return {
+        isbn,
+        existente: {
+          id: existente.id,
+          titulo: existente.titulo,
+          stockActual: existente.stockActual,
+        },
+        metadatos: null,
+      };
+    }
+    return { isbn, existente: null, metadatos: await this.isbnLookup.buscar(isbn) };
+  }
+
+  // Descarga la portada sugerida al almacenamiento propio. Solo https y solo hosts de las fuentes
+  // conocidas (también tras redirecciones), con tope de tamaño: no es un proxy abierto.
+  async actualizarPortadaDesdeUrl(
+    id: string,
+    url: string,
+    baseUrl: string,
+  ): Promise<LibroConImagen> {
+    const permitido = (u: string) => {
+      try {
+        const { protocol, hostname } = new URL(u);
+        return (
+          protocol === 'https:' &&
+          HOSTS_PORTADA.some((h) => hostname === h || hostname.endsWith(`.${h}`))
+        );
+      } catch {
+        return false;
+      }
+    };
+    if (!permitido(url))
+      throw new BadRequestException('La portada debe venir de Google Books u Open Library.');
+
+    let res: Response;
+    try {
+      res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    } catch {
+      throw new BadRequestException('No se pudo descargar la portada.');
+    }
+    const tipo = (res.headers.get('content-type') ?? '').split(';')[0].trim();
+    if (!res.ok || !permitido(res.url) || !TIPOS_PORTADA.includes(tipo)) {
+      throw new BadRequestException('La portada no está disponible o no es una imagen válida.');
+    }
+    const buffer = Buffer.from(await res.arrayBuffer());
+    if (buffer.length > TAMANO_MAXIMO_PORTADA) {
+      throw new BadRequestException('La portada supera 2 MB.');
+    }
+
+    const archivo = {
+      buffer,
+      mimetype: tipo,
+      size: buffer.length,
+      originalname: `portada.${tipo === 'image/png' ? 'png' : tipo === 'image/webp' ? 'webp' : 'jpg'}`,
+    } as Express.Multer.File;
+    return this.actualizarPortada(id, archivo, baseUrl);
   }
 
   async actualizarPortada(

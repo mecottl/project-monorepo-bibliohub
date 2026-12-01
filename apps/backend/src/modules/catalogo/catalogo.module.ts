@@ -7,6 +7,7 @@ import { Editorial } from './entities/editorial.entity';
 import { Categoria } from './entities/categoria.entity';
 import { CatalogoController } from './controllers/catalogo.controller';
 import { LibrosService } from './services/libros.service';
+import { IsbnLookupService } from './services/isbn-lookup.service';
 import { AutoresEditorialesService } from './services/autores-editoriales.service';
 import { CategoriasService } from './services/categorias.service';
 import { STORAGE_SERVICE, StorageService } from '@infra/storage/storage.interface';
@@ -17,6 +18,7 @@ import { LocalStorageService } from '@infra/storage/local-storage.service';
   controllers: [CatalogoController],
   providers: [
     LibrosService,
+    IsbnLookupService,
     AutoresEditorialesService,
     CategoriasService,
     {

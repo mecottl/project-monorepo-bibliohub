@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CurrencyPipe, DatePipe } from '@angular/common';
@@ -21,6 +28,7 @@ import { CatalogoService } from '@domain/catalogo/catalogo.service';
 import { Categoria, Editorial, Libro, LibroAutor } from '@domain/catalogo/catalogo.model';
 import { InventarioService } from '../../services/inventario.service';
 import { imprimirEtiquetas } from '@shared/utils/etiquetas';
+import { categoriaSugerida, coincidirPorNombre, normalizarIsbn } from '@shared/utils/isbn';
 import { MovimientoInventario, TipoMovimiento } from '../../models/movimiento.model';
 
 const TIPOS_VALIDOS = ['image/jpeg', 'image/png', 'image/webp'];
@@ -77,6 +85,7 @@ export class LibrosListadoPage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   readonly auth = inject(AuthService);
+  private readonly buscador = viewChild(SearchInputComponent);
 
   readonly pestanas: Pestana[] = [
     { etiqueta: 'Libros', ruta: '/inventario' },
@@ -159,6 +168,120 @@ export class LibrosListadoPage {
 
   limpiarEtiquetas(): void {
     this.etiquetasSel.set(new Map());
+  }
+
+  // --- Alta rápida por ISBN / lector de código de barras ---
+  consultandoIsbn = signal(false);
+  avisoIsbn = signal<string | null>(null);
+  isbnExistente = signal<{ id: string; titulo: string; stockActual: number } | null>(null);
+  autoresSugeridos = signal<string[]>([]);
+  portadaUrlSugerida = signal<string | null>(null);
+  editorialSugerida = signal<string | null>(null);
+
+  private limpiarSugerenciasIsbn(): void {
+    this.avisoIsbn.set(null);
+    this.isbnExistente.set(null);
+    this.autoresSugeridos.set([]);
+    this.portadaUrlSugerida.set(null);
+    this.editorialSugerida.set(null);
+  }
+
+  consultarIsbn(): void {
+    const isbn = normalizarIsbn(this.libroForm.controls.isbn.value);
+    this.limpiarSugerenciasIsbn();
+    if (!isbn) {
+      this.avisoIsbn.set('Escribe un ISBN válido de 10 o 13 dígitos.');
+      return;
+    }
+    this.libroForm.controls.isbn.setValue(isbn);
+    this.consultandoIsbn.set(true);
+    this.catalogoService.consultarIsbn(isbn).subscribe({
+      next: (r) => {
+        this.consultandoIsbn.set(false);
+        if (r.existente) {
+          this.isbnExistente.set(r.existente);
+          return;
+        }
+        const datos = r.metadatos;
+        if (!datos) {
+          this.avisoIsbn.set('No se encontraron datos para este ISBN. Captúralos a mano.');
+          return;
+        }
+        const editorial = coincidirPorNombre(datos.editorial, this.editoriales());
+        const categoria = categoriaSugerida(datos.categorias, this.categorias());
+        this.libroForm.patchValue({
+          titulo: datos.titulo,
+          sinopsis: (datos.sinopsis ?? '').slice(0, 2000),
+          editorialId: editorial?.id ?? '',
+          categoriaId: categoria?.id ?? '',
+        });
+        this.autoresSugeridos.set(datos.autores);
+        this.editorialSugerida.set(!editorial && datos.editorial ? datos.editorial : null);
+        if (datos.portadaUrl && !this.portadaFile()) {
+          this.portadaUrlSugerida.set(datos.portadaUrl);
+          this.portadaPreviewUrl.set(datos.portadaUrl);
+        }
+        this.avisoIsbn.set(
+          `Datos de ${datos.fuente === 'google_books' ? 'Google Books' : 'Open Library'}. Revísalos antes de guardar.`,
+        );
+      },
+      error: (err: HttpErrorResponse) => {
+        this.consultandoIsbn.set(false);
+        this.avisoIsbn.set(
+          err.status === 400
+            ? 'El ISBN debe tener 10 o 13 dígitos.'
+            : 'No se pudo consultar el servicio de ISBN. Captura los datos a mano.',
+        );
+      },
+    });
+  }
+
+  crearEditorialSugerida(): void {
+    const nombre = this.editorialSugerida();
+    if (!nombre) return;
+    this.catalogoService.crearEditorial({ nombre } as never).subscribe({
+      next: (editorial) => {
+        this.editoriales.update((lista) => [...lista, editorial]);
+        this.libroForm.controls.editorialId.setValue(editorial.id);
+        this.editorialSugerida.set(null);
+      },
+      error: () => this.avisoIsbn.set('No se pudo crear la editorial; elige una de la lista.'),
+    });
+  }
+
+  abrirExistente(accion: 'editar' | 'stock'): void {
+    const existente = this.isbnExistente();
+    if (!existente) return;
+    this.catalogoService.obtenerLibro(existente.id).subscribe((libro) => {
+      if (accion === 'stock') this.abrirMovimiento(libro);
+      else this.abrirEditarLibro(libro);
+    });
+  }
+
+  // Lector de código de barras (teclado HID): teclea el ISBN y cierra con Enter.
+  alEscanear(texto: string): void {
+    const isbn = normalizarIsbn(texto);
+    if (!isbn) {
+      this.onSearch(texto);
+      return;
+    }
+    this.catalogoService.buscarLibros({ isbn, limit: 1 }).subscribe({
+      next: (res) => {
+        this.buscador()?.clear();
+        const libro = res.data[0];
+        if (libro) {
+          if (this.auth.isCajero()) void this.router.navigate(['/libro', libro.id]);
+          else this.abrirMovimiento(libro);
+        } else if (!this.auth.isCajero()) {
+          this.abrirCrearLibro();
+          this.libroForm.patchValue({ isbn });
+          this.consultarIsbn();
+        } else {
+          this.toast.error('No hay un libro con ese ISBN en el inventario.');
+        }
+      },
+      error: () => this.toast.error('No se pudo buscar el ISBN.'),
+    });
   }
 
   // --- Crear/editar libro (modal) ---
@@ -308,6 +431,7 @@ export class LibrosListadoPage {
   // --- Crear/editar libro ---
 
   abrirCrearLibro(): void {
+    this.limpiarSugerenciasIsbn();
     this.editandoLibro.set(null);
     this.errorLibro.set(null);
     this.portadaFile.set(null);
@@ -330,6 +454,7 @@ export class LibrosListadoPage {
   }
 
   abrirEditarLibro(libro: Libro): void {
+    this.limpiarSugerenciasIsbn();
     this.editandoLibro.set(libro);
     this.errorLibro.set(null);
     this.portadaFile.set(null);
@@ -378,6 +503,7 @@ export class LibrosListadoPage {
       return;
     }
 
+    this.portadaUrlSugerida.set(null);
     const anterior = this.portadaFile() ? this.portadaPreviewUrl() : null;
     if (anterior) URL.revokeObjectURL(anterior);
 
@@ -409,7 +535,10 @@ export class LibrosListadoPage {
 
     const peticion = edicion
       ? this.catalogoService.actualizarLibro(edicion.id, cambios)
-      : this.catalogoService.crearLibro(valores);
+      : this.catalogoService.crearLibro({
+          ...valores,
+          autoresNombres: this.autoresSugeridos().length ? this.autoresSugeridos() : undefined,
+        });
 
     peticion.subscribe({
       next: (libro) => this.subirPortadaSiHay(libro.id),
@@ -424,6 +553,18 @@ export class LibrosListadoPage {
 
   private subirPortadaSiHay(id: string): void {
     const archivo = this.portadaFile();
+    const urlSugerida = this.portadaUrlSugerida();
+    if (!archivo && urlSugerida && !this.editandoLibro()) {
+      // La portada sugerida se descarga al almacenamiento propio; si falla, el libro ya está guardado.
+      this.catalogoService.portadaDesdeUrl(id, urlSugerida).subscribe({
+        next: () => this.terminarGuardado(),
+        error: () => {
+          this.terminarGuardado();
+          this.toast.error('El libro se guardó, pero no se pudo descargar la portada sugerida.');
+        },
+      });
+      return;
+    }
     if (!archivo) {
       this.guardandoLibro.set(false);
       this.cerrarFormLibro();
@@ -444,6 +585,12 @@ export class LibrosListadoPage {
         );
       },
     });
+  }
+
+  private terminarGuardado(): void {
+    this.guardandoLibro.set(false);
+    this.cerrarFormLibro();
+    this.cargar();
   }
 
   // --- Movimiento de inventario ---

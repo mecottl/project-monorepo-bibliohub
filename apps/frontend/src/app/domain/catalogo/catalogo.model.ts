@@ -94,6 +94,25 @@ export interface CreateLibroPayload {
   stockActual: number;
   stockMinimo?: number;
   autores?: AutorRolPayload[];
+  /** Autores por nombre (alta por ISBN): el servidor reutiliza o crea cada uno. */
+  autoresNombres?: string[];
+}
+
+export interface MetadatosIsbn {
+  isbn: string;
+  titulo: string;
+  autores: string[];
+  editorial: string | null;
+  categorias: string[];
+  sinopsis: string | null;
+  portadaUrl: string | null;
+  fuente: 'google_books' | 'open_library';
+}
+
+export interface ConsultaIsbn {
+  isbn: string;
+  existente: { id: string; titulo: string; stockActual: number } | null;
+  metadatos: MetadatosIsbn | null;
 }
 
 export type UpdateLibroPayload = Partial<Omit<CreateLibroPayload, 'isbn'>>;

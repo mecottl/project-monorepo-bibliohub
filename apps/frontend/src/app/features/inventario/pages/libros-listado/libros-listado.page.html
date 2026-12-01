@@ -13,6 +13,7 @@
     ariaLabel="Buscar libro por título, autor o ISBN"
     placeholder="Buscar por título, autor o ISBN…"
     (search)="onSearch($event)"
+    (enviar)="alEscanear($event)"
   />
 
   <div class="chips">
@@ -119,7 +120,54 @@
 
       <div class="field">
         <label for="libroIsbn">ISBN</label>
-        <input id="libroIsbn" type="text" formControlName="isbn" />
+        <div class="libros-listado__isbn">
+          <input
+            id="libroIsbn"
+            type="text"
+            inputmode="numeric"
+            formControlName="isbn"
+            (keydown.enter)="$event.preventDefault(); !editandoLibro() && consultarIsbn()"
+          />
+          @if (!editandoLibro()) {
+            <button
+              type="button"
+              class="btn-outline"
+              [disabled]="consultandoIsbn()"
+              (click)="consultarIsbn()"
+            >
+              {{ consultandoIsbn() ? 'Buscando…' : 'Buscar datos' }}
+            </button>
+          }
+        </div>
+        @if (!editandoLibro()) {
+          <span class="libros-listado__ayuda"
+            >Escribe o escanea el ISBN y pulsa Enter: se autocompletan los datos.</span
+          >
+        }
+        @if (avisoIsbn()) {
+          <p class="libros-listado__aviso" role="status">{{ avisoIsbn() }}</p>
+        }
+        @if (isbnExistente(); as existente) {
+          <div class="libros-listado__existente" role="status">
+            <span
+              >Este ISBN ya existe: <strong>{{ existente.titulo }}</strong> (stock
+              {{ existente.stockActual }}).</span
+            >
+            <span class="libros-listado__existente-acciones">
+              <button type="button" class="link-btn" (click)="abrirExistente('stock')">
+                Sumar stock
+              </button>
+              <button type="button" class="link-btn" (click)="abrirExistente('editar')">
+                Abrir libro
+              </button>
+            </span>
+          </div>
+        }
+        @if (autoresSugeridos().length) {
+          <span class="libros-listado__ayuda"
+            >Autores que se registrarán: {{ autoresSugeridos().join(', ') }}</span
+          >
+        }
       </div>
 
       <div class="field">
@@ -152,6 +200,14 @@
             <option [value]="editorial.id">{{ editorial.nombre }}</option>
           }
         </select>
+        @if (editorialSugerida(); as sugerida) {
+          <span class="libros-listado__ayuda">
+            La fuente indica «{{ sugerida }}», que no está registrada.
+            <button type="button" class="link-btn" (click)="crearEditorialSugerida()">
+              Crear editorial
+            </button>
+          </span>
+        }
       </div>
 
       <div class="field">

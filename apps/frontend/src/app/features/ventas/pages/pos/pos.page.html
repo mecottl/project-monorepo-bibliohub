@@ -84,6 +84,7 @@
           ariaLabel="Buscar libro por título, autor o ISBN"
           placeholder="Buscar"
           (search)="buscar($event)"
+          (enviar)="alEscanear($event)"
         />
 
         @if (resultados().length > 0) {

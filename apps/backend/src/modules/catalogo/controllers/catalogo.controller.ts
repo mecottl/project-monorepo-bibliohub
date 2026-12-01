@@ -27,6 +27,7 @@ import { QueryLibroDto } from '../dto/query-libro.dto';
 import { Roles } from '@common/auth/roles.decorator';
 import { CreateLibroDto } from '../dto/create-libro.dto';
 import { UpdateLibroDto } from '../dto/update-libro.dto';
+import { PortadaUrlDto } from '../dto/portada-url.dto';
 import { CreateAutorDto } from '../dto/create-autor.dto';
 import { UpdateAutorDto } from '../dto/update-autor.dto';
 import { CreateEditorialDto } from '../dto/create-editorial.dto';
@@ -67,6 +68,22 @@ export class CatalogoController {
   @Post('libros')
   create(@Body() dto: CreateLibroDto, @Req() req: Request) {
     return this.librosService.create(dto, this.baseUrl(req));
+  }
+
+  @Roles('admin')
+  @Get('isbn/:isbn')
+  consultarIsbn(@Param('isbn') isbn: string) {
+    return this.librosService.consultarIsbn(isbn);
+  }
+
+  @Roles('admin')
+  @Post('libros/:id/portada-desde-url')
+  portadaDesdeUrl(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: PortadaUrlDto,
+    @Req() req: Request,
+  ) {
+    return this.librosService.actualizarPortadaDesdeUrl(id, dto.url, this.baseUrl(req));
   }
 
   @Roles('admin')

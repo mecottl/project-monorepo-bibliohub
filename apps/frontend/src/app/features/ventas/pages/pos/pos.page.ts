@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Subscription, switchMap, takeWhile, timer } from 'rxjs';
 import { SearchInputComponent } from '@shared/ui/search-input/search-input.component';
@@ -9,6 +16,7 @@ import { ConsultaTelefono } from '@domain/clientes/cliente.model';
 import { VentasService } from '@domain/ventas/ventas.service';
 import { CreateVentaPayload, Venta } from '@domain/ventas/venta.model';
 import { calcularCambio } from '@shared/utils/cambio';
+import { normalizarIsbn } from '@shared/utils/isbn';
 
 interface ItemCarrito {
   libro: Libro;
@@ -26,6 +34,7 @@ type MedioPago = 'efectivo' | 'tarjeta';
 })
 export class PosPage {
   private readonly catalogoService = inject(CatalogoService);
+  private readonly buscador = viewChild(SearchInputComponent);
   private readonly ventasService = inject(VentasService);
   private readonly clientesService = inject(ClientesService);
 
@@ -103,14 +112,39 @@ export class PosPage {
   );
 
   buscar(termino: string): void {
-    this.buscoAlgunaVez.set(true);
     if (!termino) {
+      this.buscoAlgunaVez.set(false);
       this.resultados.set([]);
       return;
     }
+    this.buscoAlgunaVez.set(true);
     this.catalogoService.buscarLibros({ titulo: termino, limit: 8 }).subscribe({
       next: (res) => this.resultados.set(res.data),
       error: () => this.resultados.set([]),
+    });
+  }
+
+  // Lector de código de barras (teclado HID): ISBN + Enter agrega el libro al ticket.
+  alEscanear(texto: string): void {
+    const isbn = normalizarIsbn(texto);
+    if (!isbn) {
+      this.buscar(texto);
+      return;
+    }
+    this.errorMensaje.set(null);
+    this.catalogoService.buscarLibros({ isbn, limit: 1 }).subscribe({
+      next: (res) => {
+        const libro = res.data[0];
+        this.buscador()?.clear();
+        if (!libro) {
+          this.errorMensaje.set('No hay un libro con ese ISBN.');
+        } else if (this.cantidadEnCarrito(libro.id) >= libro.stockActual) {
+          this.errorMensaje.set(`Sin existencias suficientes de «${libro.titulo}».`);
+        } else {
+          this.agregarAlCarrito(libro);
+        }
+      },
+      error: () => this.errorMensaje.set('No se pudo buscar el ISBN.'),
     });
   }
 

@@ -9,6 +9,8 @@ import {
   //   IsBoolean,
   MaxLength,
   ArrayMinSize,
+  ArrayMaxSize,
+  IsArray,
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -78,6 +80,19 @@ export class CreateLibroDto {
   @IsString()
   @MaxLength(2000)
   sinopsis?: string;
+
+  @ApiPropertyOptional({
+    type: [String],
+    example: ['Gabriel García Márquez'],
+    description: 'Autores por nombre: se reutiliza el existente o se crea, con el rol «autor»',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(8)
+  @IsString({ each: true })
+  @IsNotEmpty({ each: true })
+  @MaxLength(150, { each: true })
+  autoresNombres?: string[];
 
   @ApiPropertyOptional({ type: [AutorRolDto] })
   @IsOptional()

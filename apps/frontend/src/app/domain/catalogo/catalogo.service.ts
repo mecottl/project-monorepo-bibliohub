@@ -8,6 +8,7 @@ import {
   CreateAutorPayload,
   CreateCategoriaPayload,
   CreateEditorialPayload,
+  ConsultaIsbn,
   CreateLibroPayload,
   Editorial,
   Libro,
@@ -112,6 +113,14 @@ export class CatalogoService {
     const formData = new FormData();
     formData.append('archivo', archivo);
     return this.http.post<Libro>(`${this.baseUrl}/libros/${id}/portada`, formData);
+  }
+
+  consultarIsbn(isbn: string): Observable<ConsultaIsbn> {
+    return this.http.get<ConsultaIsbn>(`${this.baseUrl}/isbn/${encodeURIComponent(isbn)}`);
+  }
+
+  portadaDesdeUrl(id: string, url: string): Observable<Libro> {
+    return this.http.post<Libro>(`${this.baseUrl}/libros/${id}/portada-desde-url`, { url });
   }
 
   eliminarPortada(id: string): Observable<Libro> {
