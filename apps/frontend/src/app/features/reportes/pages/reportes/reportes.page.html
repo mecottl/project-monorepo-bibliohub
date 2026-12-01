@@ -33,13 +33,21 @@
     <section class="reportes__tarjeta">
       <h2 class="font-display">Ventas por día</h2>
       <div class="reportes__chart">
-        <app-chart [config]="chartVentasDia()" />
+        @if (ventasPorDia().length) {
+          <app-chart [config]="chartVentasDia()" />
+        } @else {
+          <app-empty-state icono="archivo" title="Sin ventas en el período" />
+        }
       </div>
     </section>
     <section class="reportes__tarjeta">
       <h2 class="font-display">Más vendidos del período</h2>
       <div class="reportes__chart">
-        <app-chart [config]="chartTopPeriodo()" />
+        @if (resumen()?.masVendidos?.length) {
+          <app-chart [config]="chartTopPeriodo()" />
+        } @else {
+          <app-empty-state icono="libros" title="Sin libros vendidos en el período" />
+        }
       </div>
     </section>
   </div>

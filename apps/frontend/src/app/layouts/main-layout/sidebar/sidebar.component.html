@@ -58,7 +58,7 @@
             Empleados
           </a>
           <a routerLink="/bitacora" routerLinkActive="is-active" class="sidebar__nav-item">
-            <svg-reportes class="sidebar__nav-icon" />
+            <svg-bitacora class="sidebar__nav-icon" />
             Bitácora
           </a>
         }
@@ -90,6 +90,18 @@
               }
               @case ('pedidos') {
                 <svg-mis-pedidos class="sidebar__nav-icon" />
+              }
+              @case ('seguridad') {
+                <svg-seguridad class="sidebar__nav-icon" />
+              }
+              @case ('direcciones') {
+                <svg-direcciones class="sidebar__nav-icon" />
+              }
+              @case ('tarjetas') {
+                <svg-tarjetas class="sidebar__nav-icon" />
+              }
+              @case ('puntos') {
+                <svg-puntos class="sidebar__nav-icon" />
               }
               @default {
                 <svg-reportes class="sidebar__nav-icon" />

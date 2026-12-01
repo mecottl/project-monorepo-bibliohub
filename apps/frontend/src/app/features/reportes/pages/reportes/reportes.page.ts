@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import type { ChartConfiguration } from 'chart.js';
+import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
 import { ChartComponent } from '@shared/ui/chart/chart.component';
 import { COLOR_PRIMARIO, gradienteArea, moneda, monedaCorta } from '@shared/ui/chart/tremor-theme';
 import { FormsModule } from '@angular/forms';
@@ -33,6 +34,7 @@ function haceDiasISO(dias: number): string {
   imports: [
     FormsModule,
     ChartComponent,
+    EmptyStateComponent,
     DataTableComponent,
     StatCardComponent,
     PageHeaderComponent,
@@ -79,6 +81,7 @@ export class ReportesPage {
           backgroundColor: gradienteArea(COLOR_PRIMARIO),
           fill: true,
           cubicInterpolationMode: 'monotone',
+          pointRadius: 3,
           pointBackgroundColor: '#ffffff',
           pointBorderColor: COLOR_PRIMARIO,
         },

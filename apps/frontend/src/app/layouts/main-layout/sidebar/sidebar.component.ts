@@ -16,6 +16,11 @@ import { ListaDeseosIconComponent } from '@shared/icons/lista-deseos-icon.compon
 import { MisPedidosIconComponent } from '@shared/icons/mis-pedidos-icon.component';
 import { CarritoIconComponent } from '@shared/icons/carrito-icon.component';
 import { UsuarioIconComponent } from '@shared/icons/usuario-icon.component';
+import { BitacoraIconComponent } from '@shared/icons/bitacora-icon.component';
+import { DireccionesIconComponent } from '@shared/icons/direcciones-icon.component';
+import { TarjetasIconComponent } from '@shared/icons/tarjetas-icon.component';
+import { PuntosIconComponent } from '@shared/icons/puntos-icon.component';
+import { SeguridadIconComponent } from '@shared/icons/seguridad-icon.component';
 import { VolverIconComponent } from '@shared/icons/volver-icon.component';
 import { LogoutIconComponent } from '@shared/icons/logout-icon.component';
 import { ThemeToggleComponent } from '@shared/ui/theme-toggle/theme-toggle.component';
@@ -39,6 +44,11 @@ import { ThemeToggleComponent } from '@shared/ui/theme-toggle/theme-toggle.compo
     MisPedidosIconComponent,
     VolverIconComponent,
     UsuarioIconComponent,
+    BitacoraIconComponent,
+    DireccionesIconComponent,
+    TarjetasIconComponent,
+    PuntosIconComponent,
+    SeguridadIconComponent,
     CarritoIconComponent,
     LogoutIconComponent,
     ThemeToggleComponent,
@@ -54,9 +64,9 @@ export class SidebarComponent {
   mostrarAdminChrome = input.required<boolean>();
   readonly enlacesCuenta = [
     { ruta: '/cuenta/perfil', texto: 'Perfil', icono: 'usuario' },
-    { ruta: '/cuenta/seguridad', texto: 'Correo y contraseña', icono: 'configuracion' },
-    { ruta: '/cuenta/direcciones', texto: 'Direcciones', icono: 'inicio' },
-    { ruta: '/cuenta/tarjetas', texto: 'Facturación', icono: 'ventas' },
+    { ruta: '/cuenta/seguridad', texto: 'Correo y contraseña', icono: 'seguridad' },
+    { ruta: '/cuenta/direcciones', texto: 'Direcciones', icono: 'direcciones' },
+    { ruta: '/cuenta/tarjetas', texto: 'Facturación', icono: 'tarjetas' },
     { ruta: '/cuenta/compras', texto: 'Compras y rastreo', icono: 'pedidos' },
     { ruta: '/cuenta/puntos', texto: 'Mis puntos', icono: 'puntos' },
   ];
