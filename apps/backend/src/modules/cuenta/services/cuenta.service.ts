@@ -20,6 +20,7 @@ import { cerrarOtrasSesiones } from '@common/sesiones';
 import { Venta } from '@modules/ventas/entities/venta.entity';
 import { asignarDefinidos } from '@common/asignar-definidos';
 import { CambiarPasswordClienteDto, UpdatePerfilDto } from '../dto/cuenta.dto';
+import { portadaUrl } from '@infra/storage/portada-url';
 
 export interface Perfil {
   id: string;
@@ -103,7 +104,7 @@ export class CuentaService {
           id: detalle.libro.id,
           titulo: detalle.libro.titulo,
           imagenUrl: detalle.libro.imagenKey
-            ? `${baseUrl}/uploads/portadas/${detalle.libro.imagenKey}`
+            ? portadaUrl(detalle.libro.imagenKey, baseUrl)
             : null,
         },
       })),

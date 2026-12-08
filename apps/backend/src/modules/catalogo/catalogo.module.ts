@@ -13,6 +13,7 @@ import { AutoresEditorialesService } from './services/autores-editoriales.servic
 import { CategoriasService } from './services/categorias.service';
 import { STORAGE_SERVICE, StorageService } from '@infra/storage/storage.interface';
 import { LocalStorageService } from '@infra/storage/local-storage.service';
+import { SupabaseStorageService } from '@infra/storage/supabase-storage.service';
 
 @Module({
   imports: [BitacoraModule, TypeOrmModule.forFeature([Libro, Autor, Editorial, Categoria])],
@@ -28,7 +29,8 @@ import { LocalStorageService } from '@infra/storage/local-storage.service';
       useFactory: (): StorageService => {
         const driver = process.env.STORAGE_DRIVER ?? 'local';
         switch (driver) {
-          // Cuando exista S3StorageService, se agrega aquí: case 's3': return new S3StorageService();
+          case 'supabase':
+            return new SupabaseStorageService();
           case 'local':
           default:
             return new LocalStorageService();

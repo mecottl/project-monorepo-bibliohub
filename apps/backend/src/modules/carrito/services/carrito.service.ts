@@ -6,6 +6,7 @@ import { ItemCarrito } from '../entities/item-carrito.entity';
 import { Libro } from '@modules/catalogo/entities/libro.entity';
 import { AgregarItemCarritoDto } from '../dto/agregar-item-carrito.dto';
 import { CarritoConItems } from '../interfaces/carrito.interface';
+import { portadaUrl } from '@infra/storage/portada-url';
 
 @Injectable()
 export class CarritoService {
@@ -130,7 +131,7 @@ export class CarritoService {
         precioVenta: item.libro.precioVenta,
         stockActual: item.libro.stockActual,
         imagenUrl: item.libro.imagenKey
-          ? `${baseUrl}/uploads/portadas/${item.libro.imagenKey}`
+          ? portadaUrl(item.libro.imagenKey, baseUrl)
           : null,
       },
       subtotal: item.cantidad * Number(item.libro.precioVenta),

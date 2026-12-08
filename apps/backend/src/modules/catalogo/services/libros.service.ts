@@ -18,6 +18,7 @@ import { IsbnLookupService, MetadatosIsbn, normalizarIsbn } from './isbn-lookup.
 import { UpdateLibroDto } from '../dto/update-libro.dto';
 import { STORAGE_SERVICE } from '@infra/storage/storage.interface';
 import type { StorageService } from '@infra/storage/storage.interface';
+import { portadaUrl } from '@infra/storage/portada-url';
 
 export interface ConsultaIsbn {
   isbn: string;
@@ -476,7 +477,7 @@ export class LibrosService {
     const { imagenKey, ...resto } = libro;
     return {
       ...resto,
-      imagenUrl: imagenKey ? `${baseUrl}/uploads/portadas/${imagenKey}` : null,
+      imagenUrl: imagenKey ? portadaUrl(imagenKey, baseUrl) : null,
     };
   }
 

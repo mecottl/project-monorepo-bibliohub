@@ -6,6 +6,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { PedidoLinea } from '../entities/pedido-linea.entity';
 import type { EstadoPedidoLinea } from '../entities/pedido-linea.entity';
+import { portadaUrl } from '@infra/storage/portada-url';
 
 // Consulta y gestión de pedidos en línea (historial del cliente y administración).
 @Injectable()
@@ -156,7 +157,7 @@ export class PedidosService {
           ...detalle,
           libro: {
             ...libro,
-            imagenUrl: imagenKey ? `${baseUrl}/uploads/portadas/${imagenKey}` : null,
+            imagenUrl: imagenKey ? portadaUrl(imagenKey, baseUrl) : null,
           },
         };
       }),

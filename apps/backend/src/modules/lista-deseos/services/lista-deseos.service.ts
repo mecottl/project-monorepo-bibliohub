@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ListaDeseos } from '../entities/lista-deseos.entity';
 import { Libro } from '@modules/catalogo/entities/libro.entity';
+import { portadaUrl } from '@infra/storage/portada-url';
 
 @Injectable()
 export class ListaDeseosService {
@@ -34,7 +35,7 @@ export class ListaDeseosService {
         const { imagenKey, ...resto } = libro;
         return {
           ...resto,
-          imagenUrl: imagenKey ? `${baseUrl}/uploads/portadas/${imagenKey}` : null,
+          imagenUrl: imagenKey ? portadaUrl(imagenKey, baseUrl) : null,
         };
       });
   }
