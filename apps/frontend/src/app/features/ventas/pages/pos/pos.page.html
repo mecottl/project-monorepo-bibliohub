@@ -78,17 +78,20 @@
   <section class="pos">
     <div class="pos__grid">
       <div class="pos__col-izquierda">
-        <h1 class="font-display pos__titulo">Ventas</h1>
+        <div class="pos__encabezado">
+          <h1 class="font-display pos__titulo">Ventas</h1>
+          @if (turnoAbierto()) {
+            <a class="pos__turno-chip" routerLink="/caja" title="Ver caja y cerrar turno">
+              <span class="pos__turno-punto" aria-hidden="true"></span>
+              Turno abierto
+            </a>
+          }
+        </div>
 
         @if (turnoAbierto() === false) {
           <div class="pos__turno pos__turno--cerrado" role="alert">
             <span>Para cobrar necesitas abrir tu turno de caja.</span>
             <a class="btn-primary" routerLink="/caja">Abrir turno</a>
-          </div>
-        } @else if (turnoAbierto()) {
-          <div class="pos__turno">
-            <span>Turno de caja abierto.</span>
-            <a class="link-btn" routerLink="/caja">Ver caja y cerrar turno</a>
           </div>
         }
 
