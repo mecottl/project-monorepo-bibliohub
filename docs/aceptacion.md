@@ -7,7 +7,7 @@ a través de pruebas unitarias, de integración y de aceptación con usuarios.*
 
 | Capa | Herramienta | Resultado | Qué cubre |
 |---|---|---|---|
-| Backend, unitarias | Jest | 22 suites, **111 pruebas** | Servicios de pagos y checkout (webhook, pago fallido, idempotencia), cuenta y tarjetas, SEO, recomendaciones, historial de precios, reportes, consulta de ISBN, importación de libros, corte de caja, devoluciones parciales y seguridad de sesión |
+| Backend, unitarias | Jest | 23 suites, **117 pruebas** | Servicios de pagos y checkout (webhook, pago fallido, idempotencia), cuenta y tarjetas, SEO, recomendaciones, historial de precios, reportes, consulta de ISBN, almacenamiento de portadas, importación de libros, corte de caja, devoluciones parciales y seguridad de sesión |
 | Backend, integración (e2e) | Jest + PostgreSQL | 2 suites, **26 pruebas** | Mapa de rutas con sus roles (acceso público, admin, cajero, cliente) y paridad con las funciones SQL (`confirmar_venta_pos`, `confirmar_pedido_linea`, `cancelar_venta`) |
 | Web | Vitest (Angular) | 13 archivos, **52 pruebas** | Aceptación de términos, páginas legales, etiquetas con código de barras, comprobantes, reportes en PDF, cambio en caja, ISBN, precios de proveedores, carrito y SEO |
 | Móvil | `flutter test` | **134 pruebas** | Modelos, autenticación, catálogo, carrito, checkout, pedidos, cuenta y lista de deseos |
