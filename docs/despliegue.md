@@ -31,6 +31,24 @@ Variables (ver `apps/backend/.env.example`):
 - Primer administrador: `ADMIN_USUARIO=admin ADMIN_PASSWORD='una-contraseña-larga' node apps/backend/scripts/crear-admin.mjs` (lee las variables `DB_*`).
 - Tras cambiar el esquema, regenerar el volcado: `pnpm --filter backend db:dump` (necesita `pg_dump`).
 
+### Base de datos y portadas en Supabase
+
+El esquema y los parámetros se cargan como en cualquier base nueva (`db/bibliohub_estructura.sql` y `apps/backend/seed/configuracion.sql`, con `psql` y la cadena _Session pooler_ de Supabase). Después de cargar el esquema se activa RLS en las tablas y se revoca el acceso de `anon` y `authenticated` (el backend entra como `postgres` y no se ve afectado).
+
+Las portadas viven en el bucket público `portadas` de Supabase Storage. Con `STORAGE_DRIVER=supabase`, `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` en el backend, las portadas nuevas se suben ahí y las URLs apuntan al bucket.
+
+Para copiar el catálogo de la base local a la nube (editoriales, categorías, autores, libros y portadas), idempotente y sin tocar clientes, ventas ni empleados:
+
+```bash
+cd apps/backend
+export DESTINO_DB_URL="postgresql://postgres.<ref>:<contraseña>@<host-pooler>:5432/postgres"
+export SUPABASE_URL="https://<ref>.supabase.co"
+export SUPABASE_SERVICE_ROLE_KEY="<clave service_role>"
+bash scripts/cargar-catalogo-nube.sh
+```
+
+Para cargar libros nuevos en masa (por ejemplo 200), importarlos por CSV desde el panel con el backend apuntando a la base de Supabase; las portadas que se agreguen quedan en el bucket.
+
 ## Frontend
 
 `NG_APP_API_BASE_URL` y `NG_APP_STRIPE_PUBLISHABLE_KEY` se resuelven **en tiempo de build** (`apps/frontend/.env.production`). Cualquier servidor de estáticos sirve el resultado, con fallback a `index.html` para las rutas de Angular.
