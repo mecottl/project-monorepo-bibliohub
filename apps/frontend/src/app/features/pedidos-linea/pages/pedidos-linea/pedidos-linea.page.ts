@@ -53,7 +53,10 @@ const FILTROS: (EstadoPedidoLinea | 'activos')[] = [
       </div>
 
       @if (error()) {
-        <p class="cuenta-error">{{ error() }}</p>
+        <p class="cuenta-error" role="alert">
+          {{ error() }}
+          <button type="button" class="btn-outline" (click)="cargar()">Reintentar</button>
+        </p>
       }
 
       @if (cargando()) {
@@ -159,13 +162,21 @@ export class PedidosLineaPage {
   );
 
   constructor() {
+    this.cargar();
+  }
+
+  cargar(): void {
+    this.cargando.set(true);
+    this.error.set(null);
     this.pedidosService.listarPedidosAdmin().subscribe({
       next: (data) => {
         this.pedidos.set(data);
         this.cargando.set(false);
       },
       error: () => {
-        this.error.set('No se pudieron cargar los pedidos.');
+        this.error.set(
+          'No se pudieron cargar los pedidos. Revisa tu conexión e inténtalo de nuevo.',
+        );
         this.cargando.set(false);
       },
     });

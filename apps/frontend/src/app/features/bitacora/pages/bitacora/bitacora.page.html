@@ -29,7 +29,10 @@
   </div>
 
   @if (error()) {
-    <p class="bit__error" role="alert">{{ error() }}</p>
+    <p class="bit__error" role="alert">
+      {{ error() }}
+      <button type="button" class="btn-outline" (click)="cargar()">Reintentar</button>
+    </p>
   }
 
   <app-data-table
