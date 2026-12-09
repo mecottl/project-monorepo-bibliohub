@@ -34,13 +34,7 @@ class InicioPage extends ConsumerWidget {
           ],
         ),
         actions: [
-          if (haySesion)
-            IconButton(
-              tooltip: 'Mi cuenta',
-              icon: const Icon(Icons.account_circle_outlined),
-              onPressed: () => context.go('/cuenta'),
-            )
-          else
+          if (!haySesion)
             TextButton(
               onPressed: () => context.push('/login'),
               child: const Text('Iniciar sesión'),
