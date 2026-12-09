@@ -6,6 +6,7 @@ import {
   computed,
   signal,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 const CARPETA = '/login';
 const EXTENSIONES = ['png'];
@@ -16,6 +17,7 @@ const RATIO_POR_DEFECTO = 4 / 3;
 @Component({
   selector: 'app-auth-slideshow',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink],
   templateUrl: './auth-slideshow.component.html',
   styleUrl: './auth-slideshow.component.css',
 })

@@ -12,51 +12,65 @@ interface CampoPuntos {
   clave: string;
   etiqueta: string;
   ayuda: string;
+  grupo: string;
 }
 
 const CAMPOS: CampoPuntos[] = [
   {
     clave: 'tasa_puntos_acumulacion',
+    grupo: 'Tasas',
     etiqueta: 'Pesos por punto ganado',
     ayuda: 'Cada cuántos pesos de compra se gana 1 punto.',
   },
   {
     clave: 'tasa_puntos_canje',
+    grupo: 'Tasas',
     etiqueta: 'Pesos por punto canjeado',
     ayuda: 'Cuántos pesos descuenta 1 punto al canjearlo.',
   },
   {
     clave: 'dias_expiracion_puntos',
+    grupo: 'Caducidad',
     etiqueta: 'Caducidad de los puntos (días)',
     ayuda:
       '0 = los puntos no caducan. Si no se usan, vencen estos días después de ganarse. Al activarla, los puntos ya más antiguos que el plazo vencen en la siguiente corrida (revisa antes el aviso previo).',
   },
   {
     clave: 'dias_aviso_expiracion',
+    grupo: 'Caducidad',
     etiqueta: 'Aviso previo (días)',
     ayuda: 'Con cuántos días de anticipación se avisa al cliente de puntos por vencer.',
   },
   {
     clave: 'nivel_plata_desde',
+    grupo: 'Niveles',
     etiqueta: 'Nivel Plata desde (MXN)',
     ayuda: 'Compras de los últimos 12 meses para llegar a Plata.',
   },
   {
     clave: 'multiplicador_plata',
+    grupo: 'Niveles',
     etiqueta: 'Multiplicador Plata',
     ayuda: 'Por cuánto se multiplican los puntos ganados en nivel Plata (p. ej. 1.25).',
   },
   {
     clave: 'nivel_oro_desde',
+    grupo: 'Niveles',
     etiqueta: 'Nivel Oro desde (MXN)',
     ayuda: 'Compras de los últimos 12 meses para llegar a Oro.',
   },
   {
     clave: 'multiplicador_oro',
+    grupo: 'Niveles',
     etiqueta: 'Multiplicador Oro',
     ayuda: 'Por cuánto se multiplican los puntos ganados en nivel Oro (p. ej. 1.5).',
   },
 ];
+
+const GRUPOS = ['Tasas', 'Caducidad', 'Niveles'].map((titulo) => ({
+  titulo,
+  campos: CAMPOS.filter((c) => c.grupo === titulo),
+}));
 
 /** Parámetros del programa de lealtad: tasas, caducidad y niveles (solo administrador). */
 @Component({
@@ -73,19 +87,24 @@ const CAMPOS: CampoPuntos[] = [
       }
 
       <form class="configuracion__form" (ngSubmit)="guardar()">
-        @for (c of campos; track c.clave) {
-          <div class="field">
-            <label [for]="'p-' + c.clave">{{ c.etiqueta }}</label>
-            <input
-              [id]="'p-' + c.clave"
-              type="text"
-              inputmode="decimal"
-              autocomplete="off"
-              [name]="c.clave"
-              [ngModel]="valores()[c.clave] ?? ''"
-              (ngModelChange)="cambiar(c.clave, $event)"
-            />
-            <small class="ayuda-contrasena">{{ c.ayuda }}</small>
+        @for (g of grupos; track g.titulo) {
+          <div class="configuracion__grupo" role="group" [attr.aria-label]="g.titulo">
+            <h3>{{ g.titulo }}</h3>
+            @for (c of g.campos; track c.clave) {
+              <div class="field">
+                <label [for]="'p-' + c.clave">{{ c.etiqueta }}</label>
+                <input
+                  [id]="'p-' + c.clave"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  [name]="c.clave"
+                  [ngModel]="valores()[c.clave] ?? ''"
+                  (ngModelChange)="cambiar(c.clave, $event)"
+                />
+                <small class="ayuda-contrasena">{{ c.ayuda }}</small>
+              </div>
+            }
           </div>
         }
         <button type="submit" class="btn-primary" [disabled]="!hayCambios() || guardando()">
@@ -112,7 +131,7 @@ export class ParametrosPuntosComponent {
   private readonly puntos = inject(PuntosService);
   private readonly toast = inject(ToastService);
 
-  readonly campos = CAMPOS;
+  readonly grupos = GRUPOS;
   private original = signal<Record<string, string>>({});
   valores = signal<Record<string, string>>({});
   error = signal<string | null>(null);

@@ -16,7 +16,9 @@
   <div class="slideshow__scrim-bottom"></div>
 
   <div class="slideshow__brand">
-    <img src="/logo_blanco.png" alt="BiblioHub" class="slideshow__brand-mark" />
+    <a routerLink="/inicio" aria-label="BiblioHub, volver al catálogo">
+      <img src="/logo_blanco.png" alt="" class="slideshow__brand-mark" />
+    </a>
   </div>
 
   @if (slides().length === 0) {
